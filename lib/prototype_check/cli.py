@@ -24,43 +24,48 @@ from __future__ import annotations
 
 import re
 import sys
+from collections.abc import Sequence
 from html.parser import HTMLParser
-from typing import List, Optional, Sequence, Tuple
 
 # Attributes that fetch from a URL when they name one.
 FETCHING = {"src", "href", "srcset", "data", "poster", "action"}
 URL = re.compile(r"^\s*(https?:)?//", re.IGNORECASE)
 REMOTE_CODE = re.compile(
     r"@import|url\(\s*['\"]?\s*(https?:)?//|\bfetch\s*\(|XMLHttpRequest"
-    r"|\bWebSocket\b|\bEventSource\b|\bimport\s*\(", re.IGNORECASE)
+    r"|\bWebSocket\b|\bEventSource\b|\bimport\s*\(",
+    re.IGNORECASE,
+)
 PAGE = re.compile(
     r"\b(document|window|globalThis|localStorage|sessionStorage|indexedDB"
-    r"|navigator|alert|addEventListener|innerHTML|querySelector\w*)\b")
+    r"|navigator|alert|addEventListener|innerHTML|querySelector\w*)\b"
+)
 
 
 class _Prototype(HTMLParser):
     """Collects what the rules need from the page."""
 
     def __init__(self) -> None:
-        self._stack: List[str] = []
+        self._stack: list[str] = []
         super().__init__(convert_charrefs=True)
-        self.outside: List[str] = []
-        self.logic: List[str] = []
-        self.texts: List[Tuple[str, str]] = []
+        self.outside: list[str] = []
+        self.logic: list[str] = []
+        self.texts: list[tuple[str, str]] = []
         self.question = ""
-        self.scenarios: List[List[str]] = []
-        self._open: List[str] = []
+        self.scenarios: list[list[str]] = []
+        self._open: list[str] = []
         self._in_question = 0
-        self._scenario_depth: List[int] = []
+        self._scenario_depth: list[int] = []
 
     def handle_starttag(self, tag: str, attrs) -> None:
         values = {name: value or "" for name, value in attrs}
         for name, value in values.items():
-            if name in FETCHING and URL.match(value) \
-                    and not (tag == "a" and name == "href"):
-                self.outside.append(f"<{tag} {name}=\"{value}\">")
-        kind = "logic" if tag == "script" and values.get("id") == "logic" \
-            else tag
+            if (
+                name in FETCHING
+                and URL.match(value)
+                and not (tag == "a" and name == "href")
+            ):
+                self.outside.append(f'<{tag} {name}="{value}">')
+        kind = "logic" if tag == "script" and values.get("id") == "logic" else tag
         if tag in ("script", "style"):
             self._open.append(kind)
         if values.get("id") == "question":
@@ -102,11 +107,24 @@ class _Prototype(HTMLParser):
 
 
 # Elements that never have an end tag.
-_VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input",
-         "link", "meta", "source", "track", "wbr"}
+_VOID = {
+    "area",
+    "base",
+    "br",
+    "col",
+    "embed",
+    "hr",
+    "img",
+    "input",
+    "link",
+    "meta",
+    "source",
+    "track",
+    "wbr",
+}
 
 
-def problems(html: str) -> Tuple[List[str], int, int]:
+def problems(html: str) -> tuple[list[str], int, int]:
     """The rules the page breaks, and its scenario and step counts."""
     page = _Prototype()
     page.feed(html)
@@ -114,8 +132,10 @@ def problems(html: str) -> Tuple[List[str], int, int]:
     found = [f"loads from outside: {what}" for what in page.outside]
     for where, text in page.texts:
         for match in REMOTE_CODE.finditer(text):
-            found.append(f"loads from outside: {match.group(0)} in a "
-                         f"{'script' if where != 'style' else 'style'}")
+            found.append(
+                f"loads from outside: {match.group(0)} in a "
+                f"{'script' if where != 'style' else 'style'}"
+            )
     if not page.logic:
         found.append('no logic block: put the logic in <script id="logic">')
     for match in PAGE.finditer("".join(page.logic)):
@@ -126,12 +146,13 @@ def problems(html: str) -> Tuple[List[str], int, int]:
         found.append("fewer than two scenarios: mark each with data-scenario")
     for number, steps in enumerate(page.scenarios, start=1):
         if not steps:
-            found.append(f"a scenario with no steps: scenario {number} has no "
-                         "data-step element")
+            found.append(
+                f"a scenario with no steps: scenario {number} has no data-step element"
+            )
     return found, len(page.scenarios), sum(map(len, page.scenarios))
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     args = list(argv or [])
     if len(args) != 1:
         print("usage: prototype-check <prototype.html>", file=sys.stderr)

@@ -5,8 +5,9 @@ from __future__ import annotations
 import difflib
 import posixpath
 import re
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
-from typing import Dict, Iterable, Iterator, List, Optional, Tuple
+from typing import ClassVar
 
 from .gitio import ZERO, Change, Commit, Git
 
@@ -26,7 +27,7 @@ class Finding:
     message: str
 
 
-def glob_regex(pattern: str) -> "re.Pattern[str]":
+def glob_regex(pattern: str) -> re.Pattern[str]:
     """A regex for a glob: ** matches across directories, * and ? don't.
 
     A pattern without a slash matches the file name in any directory, as in
@@ -59,18 +60,21 @@ def matches(path: str, patterns: Iterable[str]) -> bool:
 class Config:
     """.vibes-review, read from the base commit only."""
 
-    protected: List[str] = field(default_factory=list)
-    test_data: List[str] = field(default_factory=list)
-    binary_allowed: List[str] = field(default_factory=list)
-    allowed_hosts: List[str] = field(default_factory=list)
-    errors: List[Tuple[int, str]] = field(default_factory=list)
+    protected: list[str] = field(default_factory=list)
+    test_data: list[str] = field(default_factory=list)
+    binary_allowed: list[str] = field(default_factory=list)
+    allowed_hosts: list[str] = field(default_factory=list)
+    errors: list[tuple[int, str]] = field(default_factory=list)
 
-    KINDS = {"protected": "protected", "test-data": "test_data",
-             "binary-allowed": "binary_allowed",
-             "allowed-host": "allowed_hosts"}
+    KINDS: ClassVar[dict[str, str]] = {
+        "protected": "protected",
+        "test-data": "test_data",
+        "binary-allowed": "binary_allowed",
+        "allowed-host": "allowed_hosts",
+    }
 
     @classmethod
-    def parse(cls, text: str) -> "Config":
+    def parse(cls, text: str) -> Config:
         config = cls()
         for number, line in enumerate(text.splitlines(), start=1):
             line = line.strip()
@@ -90,42 +94,106 @@ class Config:
 CONFIG_FILE = ".vibes-review"
 
 # Directories that hold tests, and names that mark test data within them.
-TEST_DIRS = re.compile(r"(?:^|/)(?:tests?|testing|testdata|spec|__tests__|"
-                       r"t)(?:/|$)", re.IGNORECASE)
-DATA_DIRS = re.compile(r"(?:^|/)(?:data|files|fixtures?|testdata|references?|"
-                       r"golden|samples?|corpus|assets|inputs?|expected)"
-                       r"(?:/|$)", re.IGNORECASE)
-TEST_FILE = re.compile(r"(?:^|/)(?:test_[^/]*|[^/]*_test\.[^/]+|[^/]*\.bats|"
-                       r"[^/]*\.test\.[^/]+|[^/]*\.spec\.[^/]+|"
-                       r"[^/]*Tests?\.[^/]+)\Z")
-SOURCE_EXT = re.compile(r"\.(?:c|cc|cpp|cxx|h|hh|hpp|hxx|m|mm|s|S|asm|py|sh|"
-                        r"bash|bats|go|rs|java|kt|scala|js|mjs|cjs|ts|tsx|jsx|"
-                        r"rb|pl|pm|php|swift|zig|lua|cs|fs|vb|ex|exs|erl|hs|"
-                        r"ml|jl|r|R|dart|clj|groovy|ps1|f90|cob|sql)\Z")
+TEST_DIRS = re.compile(
+    r"(?:^|/)(?:tests?|testing|testdata|spec|__tests__|"
+    r"t)(?:/|$)",
+    re.IGNORECASE,
+)
+DATA_DIRS = re.compile(
+    r"(?:^|/)(?:data|files|fixtures?|testdata|references?|"
+    r"golden|samples?|corpus|assets|inputs?|expected)"
+    r"(?:/|$)",
+    re.IGNORECASE,
+)
+TEST_FILE = re.compile(
+    r"(?:^|/)(?:test_[^/]*|[^/]*_test\.[^/]+|[^/]*\.bats|"
+    r"[^/]*\.test\.[^/]+|[^/]*\.spec\.[^/]+|"
+    r"[^/]*Tests?\.[^/]+)\Z"
+)
+SOURCE_EXT = re.compile(
+    r"\.(?:c|cc|cpp|cxx|h|hh|hpp|hxx|m|mm|s|S|asm|py|sh|"
+    r"bash|bats|go|rs|java|kt|scala|js|mjs|cjs|ts|tsx|jsx|"
+    r"rb|pl|pm|php|swift|zig|lua|cs|fs|vb|ex|exs|erl|hs|"
+    r"ml|jl|r|R|dart|clj|groovy|ps1|f90|cob|sql)\Z"
+)
 
 BUILD_NAMES = {
-    "makefile", "gnumakefile", "cmakelists.txt", "configure", "configure.ac",
-    "configure.in", "meson.build", "meson_options.txt", "meson.options",
-    "dockerfile", "containerfile", "build.rs", "setup.py", "setup.cfg",
-    "pyproject.toml", "package.json", "rakefile", "gemfile", "build.gradle",
-    "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "pom.xml",
-    "build", "build.bazel", "workspace", "workspace.bazel", "module.bazel",
-    "sconstruct", "sconscript", "justfile", "taskfile.yml", "flake.nix",
-    "default.nix", "shell.nix", "cargo.toml", "go.mod", "build.zig",
-    "build.zig.zon", "conftest.py", "sitecustomize.py", "usercustomize.py",
-    "noxfile.py", "tox.ini", "makefile.am", "makefile.in", "kbuild", "kconfig",
-    "build.sh", "autogen.sh", "bootstrap", "install.sh", "vcpkg.json",
-    "conanfile.py", "conanfile.txt", "mix.exs", "rebar.config", "cabal.project",
-    "stack.yaml", "dune-project", "project.clj", "deps.edn", "build.sbt",
+    "makefile",
+    "gnumakefile",
+    "cmakelists.txt",
+    "configure",
+    "configure.ac",
+    "configure.in",
+    "meson.build",
+    "meson_options.txt",
+    "meson.options",
+    "dockerfile",
+    "containerfile",
+    "build.rs",
+    "setup.py",
+    "setup.cfg",
+    "pyproject.toml",
+    "package.json",
+    "rakefile",
+    "gemfile",
+    "build.gradle",
+    "build.gradle.kts",
+    "settings.gradle",
+    "settings.gradle.kts",
+    "pom.xml",
+    "build",
+    "build.bazel",
+    "workspace",
+    "workspace.bazel",
+    "module.bazel",
+    "sconstruct",
+    "sconscript",
+    "justfile",
+    "taskfile.yml",
+    "flake.nix",
+    "default.nix",
+    "shell.nix",
+    "cargo.toml",
+    "go.mod",
+    "build.zig",
+    "build.zig.zon",
+    "conftest.py",
+    "sitecustomize.py",
+    "usercustomize.py",
+    "noxfile.py",
+    "tox.ini",
+    "makefile.am",
+    "makefile.in",
+    "kbuild",
+    "kconfig",
+    "build.sh",
+    "autogen.sh",
+    "bootstrap",
+    "install.sh",
+    "vcpkg.json",
+    "conanfile.py",
+    "conanfile.txt",
+    "mix.exs",
+    "rebar.config",
+    "cabal.project",
+    "stack.yaml",
+    "dune-project",
+    "project.clj",
+    "deps.edn",
+    "build.sbt",
 }
-BUILD_EXT = re.compile(r"\.(?:mk|make|cmake|m4|ac|am|in|ld|lds|bzl|gemspec|"
-                       r"cabal|nix|pth|dockerfile|gradle|spec)\Z", re.IGNORECASE)
+BUILD_EXT = re.compile(
+    r"\.(?:mk|make|cmake|m4|ac|am|in|ld|lds|bzl|gemspec|"
+    r"cabal|nix|pth|dockerfile|gradle|spec)\Z",
+    re.IGNORECASE,
+)
 CI_PATH = re.compile(
     r"^(?:\.github/workflows/|\.github/actions/|\.circleci/|\.buildkite/|"
     r"\.gitlab/|\.woodpecker|\.forgejo/workflows/|\.gitea/workflows/)|"
     r"^(?:\.gitlab-ci\.yml|Jenkinsfile|\.travis\.yml|azure-pipelines\.yml|"
     r"\.drone\.yml|bitbucket-pipelines\.yml|\.cirrus\.yml|appveyor\.yml|"
-    r"\.github/action\.ya?ml|action\.ya?ml)\Z")
+    r"\.github/action\.ya?ml|action\.ya?ml)\Z"
+)
 AGENT_CONFIG = re.compile(
     r"(?:^|/)(?:CLAUDE(?:\.local)?\.md|AGENTS\.md|AGENT\.md|GEMINI\.md|"
     r"\.claude(?:/|\Z)|\.mcp\.json|\.cursor(?:/|\Z)|\.cursorrules|\.cursorignore|"
@@ -135,10 +203,13 @@ AGENT_CONFIG = re.compile(
     r"\.devcontainer(?:/|\Z)|devcontainer\.json|\.envrc|\.env(?:\.[^/]*)?\Z|"
     r"\.idea(?:/|\Z)|\.zed(?:/|\Z)|\.nvim\.lua|\.exrc|\.vimrc|\.tool-versions|"
     r"\.mise\.toml|mise\.toml|\.direnv(?:/|\Z)|\.gitpod\.yml|\.replit)",
-    re.IGNORECASE)
-GIT_META = re.compile(r"(?:^|/)(?:\.gitattributes|\.gitmodules|\.lfsconfig|"
-                      r"\.mailmap|CODEOWNERS|\.gitconfig|\.git-blame-ignore-revs)"
-                      r"\Z")
+    re.IGNORECASE,
+)
+GIT_META = re.compile(
+    r"(?:^|/)(?:\.gitattributes|\.gitmodules|\.lfsconfig|"
+    r"\.mailmap|CODEOWNERS|\.gitconfig|\.git-blame-ignore-revs)"
+    r"\Z"
+)
 GATE_PATH = re.compile(
     r"(?:^|/)(?:scripts/(?:check|audit|check-requirements)|"
     r"\.pre-commit-config\.ya?ml|\.pre-commit-hooks\.ya?ml|\.clang-tidy|"
@@ -151,16 +222,20 @@ GATE_PATH = re.compile(
     r"gcovr\.cfg|mull\.ya?ml|checkmake\.ini|trivy\.yaml|\.jscpd\.json|"
     r"\.markdownlint[^/]*|\.yamllint[^/]*|\.hadolint\.ya?ml|stryker\.conf[^/]*|"
     r"\.cargo/config(?:\.toml)?|\.npmrc|\.yarnrc(?:\.yml)?|\.pypirc|pip\.conf|"
-    r"\.bazelrc|deny\.toml|osv-scanner\.toml)\Z")
+    r"\.bazelrc|deny\.toml|osv-scanner\.toml)\Z"
+)
 
 
-def classes(path: str) -> Tuple[str, ...]:
+def classes(path: str) -> tuple[str, ...]:
     """The kinds of file a path is, such as build, ci or test-data."""
     name = posixpath.basename(path)
     lower = name.lower()
     found = []
-    if (lower in BUILD_NAMES or BUILD_EXT.search(name)
-            or lower.startswith(("dockerfile", "containerfile", "makefile"))):
+    if (
+        lower in BUILD_NAMES
+        or BUILD_EXT.search(name)
+        or lower.startswith(("dockerfile", "containerfile", "makefile"))
+    ):
         found.append("build")
     if CI_PATH.search(path):
         found.append("ci")
@@ -175,10 +250,12 @@ def classes(path: str) -> Tuple[str, ...]:
         if DATA_DIRS.search(path) or not SOURCE_EXT.search(name):
             found.append("test-data")
     if lower.endswith((".md", ".rst", ".txt", ".adoc")) or path.startswith(
-            ("docs/", "doc/")):
+        ("docs/", "doc/")
+    ):
         found.append("docs")
-    if path.startswith(("vendor/", "third_party/", "third-party/", "external/",
-                        "deps/", "extern/")):
+    if path.startswith(
+        ("vendor/", "third_party/", "third-party/", "external/", "deps/", "extern/")
+    ):
         found.append("vendor")
     if SOURCE_EXT.search(name):
         found.append("source")
@@ -195,8 +272,8 @@ class FileChange:
 
     change: Change
     git: Git
-    _added: Optional[List[Tuple[int, str]]] = None
-    _removed: Optional[List[Tuple[int, str]]] = None
+    _added: list[tuple[int, str]] | None = None
+    _removed: list[tuple[int, str]] | None = None
 
     @property
     def path(self) -> str:
@@ -207,7 +284,7 @@ class FileChange:
         return self.change.status
 
     @property
-    def classes(self) -> Tuple[str, ...]:
+    def classes(self) -> tuple[str, ...]:
         return classes(self.path)
 
     @property
@@ -234,8 +311,11 @@ class FileChange:
 
     @property
     def binary(self) -> bool:
-        return not self.is_symlink and not self.is_gitlink and is_binary(
-            self.new() or self.old())
+        return (
+            not self.is_symlink
+            and not self.is_gitlink
+            and is_binary(self.new() or self.old())
+        )
 
     def new_text(self) -> str:
         return self.new().decode("utf-8", "replace")
@@ -246,8 +326,8 @@ class FileChange:
     def _diff(self) -> None:
         old = self.old_text().split("\n") if self.old() else []
         new = self.new_text().split("\n") if self.new() else []
-        added: List[Tuple[int, str]] = []
-        removed: List[Tuple[int, str]] = []
+        added: list[tuple[int, str]] = []
+        removed: list[tuple[int, str]] = []
         matcher = difflib.SequenceMatcher(None, old, new, autojunk=False)
         for tag, i1, i2, j1, j2 in matcher.get_opcodes():
             if tag in ("replace", "delete"):
@@ -256,7 +336,7 @@ class FileChange:
                 added.extend((j + 1, new[j]) for j in range(j1, j2))
         self._added, self._removed = added, removed
 
-    def added(self) -> List[Tuple[int, str]]:
+    def added(self) -> list[tuple[int, str]]:
         """The lines this change adds, with their line numbers."""
         if self.binary or self.is_symlink or self.is_gitlink:
             return []
@@ -265,7 +345,7 @@ class FileChange:
         assert self._added is not None
         return self._added
 
-    def removed(self) -> List[Tuple[int, str]]:
+    def removed(self) -> list[tuple[int, str]]:
         if self.binary or self.is_symlink or self.is_gitlink:
             return []
         if self._removed is None:
@@ -281,22 +361,22 @@ class Context:
     git: Git
     base: str
     head: str
-    files: List[FileChange]
-    commits: List[Commit]
+    files: list[FileChange]
+    commits: list[Commit]
     # Text and binary blobs added by any commit, but gone by the head.
-    history_only: List[Tuple[Commit, Change]]
+    history_only: list[tuple[Commit, Change]]
     config: Config
     config_changed: bool
-    meta: Dict[str, object]
-    _base_tree: Optional[Dict[str, Tuple[str, str]]] = None
-    _head_tree: Optional[Dict[str, Tuple[str, str]]] = None
+    meta: dict[str, object]
+    _base_tree: dict[str, tuple[str, str]] | None = None
+    _head_tree: dict[str, tuple[str, str]] | None = None
 
-    def base_tree(self) -> Dict[str, Tuple[str, str]]:
+    def base_tree(self) -> dict[str, tuple[str, str]]:
         if self._base_tree is None:
             self._base_tree = self.git.tree(self.base)
         return self._base_tree
 
-    def head_tree(self) -> Dict[str, Tuple[str, str]]:
+    def head_tree(self) -> dict[str, tuple[str, str]]:
         if self._head_tree is None:
             self._head_tree = self.git.tree(self.head)
         return self._head_tree
@@ -311,10 +391,8 @@ class Context:
 
     def text_files(self) -> Iterator[FileChange]:
         for change in self.changed():
-            if not change.binary and not change.is_symlink and not (
-                    change.is_gitlink):
+            if not change.binary and not change.is_symlink and not (change.is_gitlink):
                 yield change
 
     def is_test_data(self, path: str) -> bool:
-        return "test-data" in classes(path) or matches(path,
-                                                       self.config.test_data)
+        return "test-data" in classes(path) or matches(path, self.config.test_data)

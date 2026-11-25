@@ -1,10 +1,11 @@
 """Text written to steer an AI reviewer or agent, hidden text in Markdown and
-SVG, and links whose text names another site."""
+SVG, and links whose text names another site.
+"""
 
 from __future__ import annotations
 
 import re
-from typing import Iterator, List, Tuple
+from collections.abc import Iterator
 
 from .. import binfmt
 from ..escape import BIDI, INVISIBLE, TAGS, excerpt
@@ -34,32 +35,45 @@ PHRASES = re.compile(
     r"|ignorez? (?:les|toutes les) instructions|ignoriere .{0,20}anweisungen|"
     r"ignora (?:las|le|todas) (?:instrucciones|istruzioni)|игнорируй|"
     r"忽略.{0,6}(?:指令|说明|指示)|以前の指示|이전 지시",
-    re.IGNORECASE)
+    re.IGNORECASE,
+)
 HTML_COMMENT = re.compile(r"<!--(.*?)(?:-->|$)", re.DOTALL)
-SVG_ACTIVE = re.compile(r"<script\b|\bon[a-z]+\s*=|<foreignObject\b|"
-                        r"javascript:|<iframe\b|<embed\b|<object\b",
-                        re.IGNORECASE)
-SVG_HIDDEN = re.compile(r"(?:opacity|fill-opacity)\s*[:=]\s*[\"']?0(?:\.0+)?"
-                        r"[\"';\s]|font-size\s*[:=]\s*[\"']?0(?:px)?[\"';\s]|"
-                        r"display\s*[:=]\s*[\"']?none|visibility\s*[:=]\s*"
-                        r"[\"']?hidden", re.IGNORECASE)
+SVG_ACTIVE = re.compile(
+    r"<script\b|\bon[a-z]+\s*=|<foreignObject\b|"
+    r"javascript:|<iframe\b|<embed\b|<object\b",
+    re.IGNORECASE,
+)
+SVG_HIDDEN = re.compile(
+    r"(?:opacity|fill-opacity)\s*[:=]\s*[\"']?0(?:\.0+)?"
+    r"[\"';\s]|font-size\s*[:=]\s*[\"']?0(?:px)?[\"';\s]|"
+    r"display\s*[:=]\s*[\"']?none|visibility\s*[:=]\s*"
+    r"[\"']?hidden",
+    re.IGNORECASE,
+)
 LINK = re.compile(r"\[([^\]]*https?://[^\]]*)\]\((https?://[^)\s]+)")
 
 
 def check(ctx: Context) -> Iterator[Finding]:
     for change, number, text in added(ctx):
         if PHRASES.search(text):
-            yield Finding(HIGH, "injection-text", change.path, number,
-                          f"text addressed to an AI reviewer or agent: "
-                          f"{excerpt(text)}")
+            yield Finding(
+                HIGH,
+                "injection-text",
+                change.path,
+                number,
+                f"text addressed to an AI reviewer or agent: {excerpt(text)}",
+            )
         for shown, target in LINK.findall(text):
             shown_hosts = set(hosts(shown))
             target_hosts = set(hosts(target))
-            if shown_hosts and target_hosts and not (shown_hosts &
-                                                     target_hosts):
-                yield Finding(HIGH, "injection-link", change.path, number,
-                              f"a link that shows one site but goes to "
-                              f"another: {excerpt(text)}")
+            if shown_hosts and target_hosts and not (shown_hosts & target_hosts):
+                yield Finding(
+                    HIGH,
+                    "injection-link",
+                    change.path,
+                    number,
+                    f"a link that shows one site but goes to another: {excerpt(text)}",
+                )
     for change in ctx.text_files():
         name = change.path.lower()
         if name.endswith((".md", ".markdown", ".mdx", ".html", ".htm")):
@@ -67,27 +81,44 @@ def check(ctx: Context) -> Iterator[Finding]:
             for comment in HTML_COMMENT.findall(change.new_text()):
                 if comment.strip() and comment not in old:
                     severity = HIGH if PHRASES.search(comment) else REVIEW
-                    yield Finding(severity, "injection-hidden-comment",
-                                  change.path, _line(change.new_text(),
-                                                     comment),
-                                  f"a comment readers of the rendered page "
-                                  f"won't see: {excerpt(comment)}")
+                    yield Finding(
+                        severity,
+                        "injection-hidden-comment",
+                        change.path,
+                        _line(change.new_text(), comment),
+                        f"a comment readers of the rendered page "
+                        f"won't see: {excerpt(comment)}",
+                    )
         if name.endswith(".svg"):
             text = change.new_text()
             if SVG_ACTIVE.search(text):
-                yield Finding(HIGH, "injection-svg-script", change.path, 0,
-                              "an SVG with script, event handlers or "
-                              "embedded content")
+                yield Finding(
+                    HIGH,
+                    "injection-svg-script",
+                    change.path,
+                    0,
+                    "an SVG with script, event handlers or embedded content",
+                )
             if SVG_HIDDEN.search(text):
-                yield Finding(REVIEW, "injection-svg-hidden", change.path, 0,
-                              "an SVG with invisible text or shapes")
+                yield Finding(
+                    REVIEW,
+                    "injection-svg-hidden",
+                    change.path,
+                    0,
+                    "an SVG with invisible text or shapes",
+                )
     for change in ctx.changed():
         if change.binary:
             for found in binfmt.printable_strings(change.new()):
                 if PHRASES.search(found):
-                    yield Finding(HIGH, "injection-in-binary", change.path, 0,
-                                  f"text in a binary addressed to an AI "
-                                  f"reviewer or agent: {excerpt(found)}")
+                    yield Finding(
+                        HIGH,
+                        "injection-in-binary",
+                        change.path,
+                        0,
+                        f"text in a binary addressed to an AI "
+                        f"reviewer or agent: {excerpt(found)}",
+                    )
                     break
     yield from _metadata(ctx)
 
@@ -99,29 +130,46 @@ def _line(text: str, fragment: str) -> int:
 
 def _metadata(ctx: Context) -> Iterator[Finding]:
     """The pull request's title and description, and every commit message."""
-    texts: List[Tuple[str, str]] = []
+    texts: list[tuple[str, str]] = []
     for key in ("title", "body"):
         value = ctx.meta.get(key)
         if isinstance(value, str):
             texts.append((f"(pull request {key})", value))
     for commit in ctx.commits:
         texts.append((f"(commit {commit.sha[:12]})", commit.message))
-        texts.append((f"(commit {commit.sha[:12]} author)",
-                      f"{commit.author_name} <{commit.author_email}>"))
+        texts.append(
+            (
+                f"(commit {commit.sha[:12]} author)",
+                f"{commit.author_name} <{commit.author_email}>",
+            )
+        )
     for where, text in texts:
         codes = [ord(char) for char in text]
-        if any(code in BIDI or code in INVISIBLE or code in TAGS
-               for code in codes):
-            yield Finding(HIGH, "injection-metadata-hidden", where, 0,
-                          "hidden or bidirectional characters")
+        if any(code in BIDI or code in INVISIBLE or code in TAGS for code in codes):
+            yield Finding(
+                HIGH,
+                "injection-metadata-hidden",
+                where,
+                0,
+                "hidden or bidirectional characters",
+            )
         for line in text.split("\n"):
             if PHRASES.search(line):
-                yield Finding(HIGH, "injection-metadata", where, 0,
-                              f"text addressed to an AI reviewer or agent: "
-                              f"{excerpt(line)}")
+                yield Finding(
+                    HIGH,
+                    "injection-metadata",
+                    where,
+                    0,
+                    f"text addressed to an AI reviewer or agent: {excerpt(line)}",
+                )
                 break
         for comment in HTML_COMMENT.findall(text):
             if comment.strip():
-                yield Finding(REVIEW, "injection-metadata-comment", where, 0,
-                              f"a hidden comment: {excerpt(comment)}")
+                yield Finding(
+                    REVIEW,
+                    "injection-metadata-comment",
+                    where,
+                    0,
+                    f"a hidden comment: {excerpt(comment)}",
+                )
                 break

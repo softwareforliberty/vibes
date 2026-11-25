@@ -14,12 +14,11 @@ import json
 import os
 import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Set
+from typing import Any
 
 # How a hook's refusal starts, such as "PreToolUse:Bash hook error: [cmd]: ".
 HOOK_ERROR = re.compile(r"\A(?:Pre|Post)ToolUse:\S+ hook error: \[.*?\]: ")
-DENIALS = ("Permission for this action was denied",
-           "The user doesn't want to proceed")
+DENIALS = ("Permission for this action was denied", "The user doesn't want to proceed")
 TASK_NOTIFICATION = "<task-notification>"
 SESSION_ID = re.compile(r"\A[A-Za-z0-9-]+\Z")
 SUMMARY_WIDTH = 100
@@ -35,17 +34,18 @@ class Call:
     ref: str
     agent: str
     tool: str
-    input: Dict[str, Any]
+    input: dict[str, Any]
     timestamp: str
     tool_use_id: str
-    result: Optional[str] = None
+    result: str | None = None
     is_error: bool = False
-    subagent: Optional[str] = None
+    subagent: str | None = None
 
     @property
     def status(self) -> str:
         """ok, error, blocked (by a hook), denied (by a permission check or
-        the user), or no result."""
+        the user), or no result.
+        """
         if self.result is None:
             return "no result"
         if not self.is_error:
@@ -71,8 +71,9 @@ class Call:
     def path(self) -> str:
         """The file a file tool reads or writes, or nothing."""
         if self.tool in FILE_TOOLS:
-            return str(self.input.get("file_path")
-                       or self.input.get("notebook_path") or "")
+            return str(
+                self.input.get("file_path") or self.input.get("notebook_path") or ""
+            )
         return ""
 
     @property
@@ -92,8 +93,9 @@ class Call:
         elif self.tool == "Glob":
             text = f"{get('pattern', '')} in {get('path') or '.'}"
         elif self.tool in ("Agent", "Task"):
-            text = f"{get('subagent_type', 'general-purpose')}: " \
-                   f"{get('description', '')}"
+            text = (
+                f"{get('subagent_type', 'general-purpose')}: {get('description', '')}"
+            )
         elif self.tool == "Skill":
             text = f"{get('skill', '')} {get('args', '')}"
         elif self.tool == "WebFetch":
@@ -107,8 +109,7 @@ class Call:
     @property
     def key(self) -> str:
         """What makes two calls identical."""
-        return f"{self.agent}\t{self.tool}\t" \
-               f"{json.dumps(self.input, sort_keys=True)}"
+        return f"{self.agent}\t{self.tool}\t{json.dumps(self.input, sort_keys=True)}"
 
 
 @dataclass
@@ -127,11 +128,11 @@ class Agent:
     description: str
     path: str
     tool_use_id: str = ""
-    calls: List[Call] = field(default_factory=list)
-    replies: Set[str] = field(default_factory=set)
+    calls: list[Call] = field(default_factory=list)
+    replies: set[str] = field(default_factory=set)
     first: str = ""
     last: str = ""
-    user_messages: List[UserMessage] = field(default_factory=list)
+    user_messages: list[UserMessage] = field(default_factory=list)
     compactions: int = 0
     skipped: int = 0
 
@@ -140,49 +141,51 @@ class Agent:
 class Session:
     path: str
     main: Agent
-    subagents: List[Agent]
+    subagents: list[Agent]
 
     @property
-    def agents(self) -> List[Agent]:
+    def agents(self) -> list[Agent]:
         return [self.main, *self.subagents]
 
     @property
-    def calls(self) -> List[Call]:
+    def calls(self) -> list[Call]:
         return [call for agent in self.agents for call in agent.calls]
 
-    def call(self, ref: str) -> Optional[Call]:
+    def call(self, ref: str) -> Call | None:
         return next((call for call in self.calls if call.ref == ref), None)
 
 
 def shorten(text: str, width: int) -> str:
     """The text on one line, cut to the width."""
     text = " ".join(text.split())
-    return text if len(text) <= width else text[:width - 1] + "…"
+    return text if len(text) <= width else text[: width - 1] + "…"
 
 
 def project_dir(path: str) -> str:
     """The name Claude Code gives a project's transcript directory: its path
-    with every character but a letter or a digit as a hyphen."""
+    with every character but a letter or a digit as a hyphen.
+    """
     return re.sub(r"[^A-Za-z0-9]", "-", path)
 
 
 def find(session: str, project: str) -> str:
     """The transcript for a path or a session id. Raises ValueError when
-    there's none."""
+    there's none.
+    """
     if os.path.isfile(session):
         return session
     if not SESSION_ID.match(session):
         raise ValueError(f"no transcript at {session}")
-    root = os.environ.get("CLAUDE_CONFIG_DIR") \
-        or os.path.join(os.path.expanduser("~"), ".claude")
+    root = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(
+        os.path.expanduser("~"), ".claude"
+    )
     projects = os.path.join(root, "projects")
     path = os.path.join(projects, project_dir(project), f"{session}.jsonl")
     if os.path.isfile(path):
         return path
     # A long project path is cut short and given a hash, so look for the
     # session id in every project.
-    found = glob.glob(os.path.join(glob.escape(projects), "*",
-                                   f"{session}.jsonl"))
+    found = glob.glob(os.path.join(glob.escape(projects), "*", f"{session}.jsonl"))
     if len(found) == 1:
         return found[0]
     raise ValueError(f"no transcript for session {session} in {projects}")
@@ -194,12 +197,17 @@ def read(path: str) -> Session:
     _read_agent(main, "m")
     subagents = []
     directory = os.path.join(os.path.splitext(path)[0], "subagents")
-    for file in sorted(glob.glob(os.path.join(glob.escape(directory),
-                                              "agent-*.jsonl"))):
+    for file in sorted(
+        glob.glob(os.path.join(glob.escape(directory), "agent-*.jsonl"))
+    ):
         meta = _meta(os.path.splitext(file)[0] + ".meta.json")
-        agent = Agent("", str(meta.get("agentType") or "unknown"),
-                      str(meta.get("description") or ""), file,
-                      str(meta.get("toolUseId") or ""))
+        agent = Agent(
+            "",
+            str(meta.get("agentType") or "unknown"),
+            str(meta.get("description") or ""),
+            file,
+            str(meta.get("toolUseId") or ""),
+        )
         subagents.append(agent)
     for agent in subagents:
         _read_agent(agent, "?")
@@ -209,14 +217,13 @@ def read(path: str) -> Session:
         for index, call in enumerate(agent.calls, 1):
             call.ref = f"{agent.ref}.{index}"
             call.agent = agent.ref
-    spawned = {agent.tool_use_id: agent.ref for agent in subagents
-               if agent.tool_use_id}
+    spawned = {agent.tool_use_id: agent.ref for agent in subagents if agent.tool_use_id}
     for call in main.calls + [c for a in subagents for c in a.calls]:
         call.subagent = spawned.get(call.tool_use_id)
     return Session(path, main, subagents)
 
 
-def _meta(path: str) -> Dict[str, Any]:
+def _meta(path: str) -> dict[str, Any]:
     try:
         with open(path, encoding="utf-8") as stream:
             meta = json.load(stream)
@@ -226,7 +233,7 @@ def _meta(path: str) -> Dict[str, Any]:
 
 
 def _read_agent(agent: Agent, prefix: str) -> None:
-    pending: Dict[str, Call] = {}
+    pending: dict[str, Call] = {}
     with open(agent.path, encoding="utf-8", errors="replace") as stream:
         for line in stream:
             if not line.strip():
@@ -242,8 +249,9 @@ def _read_agent(agent: Agent, prefix: str) -> None:
             _read_entry(agent, prefix, entry, pending)
 
 
-def _read_entry(agent: Agent, prefix: str, entry: Dict[str, Any],
-                pending: Dict[str, Call]) -> None:
+def _read_entry(
+    agent: Agent, prefix: str, entry: dict[str, Any], pending: dict[str, Call]
+) -> None:
     timestamp = str(entry.get("timestamp") or "")
     if timestamp:
         agent.first = min(agent.first or timestamp, timestamp)
@@ -261,11 +269,14 @@ def _read_entry(agent: Agent, prefix: str, entry: Dict[str, Any],
             agent.replies.add(str(message["id"]))
         for block in content if isinstance(content, list) else []:
             if isinstance(block, dict) and block.get("type") == "tool_use":
-                call = Call(f"{prefix}{len(agent.calls) + 1}", agent.ref,
-                            str(block.get("name", "")),
-                            block.get("input") if isinstance(
-                                block.get("input"), dict) else {},
-                            timestamp, str(block.get("id", "")))
+                call = Call(
+                    f"{prefix}{len(agent.calls) + 1}",
+                    agent.ref,
+                    str(block.get("name", "")),
+                    block.get("input") if isinstance(block.get("input"), dict) else {},
+                    timestamp,
+                    str(block.get("id", "")),
+                )
                 agent.calls.append(call)
                 pending[call.tool_use_id] = call
     elif kind == "user":
@@ -281,20 +292,24 @@ def _read_entry(agent: Agent, prefix: str, entry: Dict[str, Any],
                     call.result = _text(block.get("content"))
                     call.is_error = bool(block.get("is_error"))
             elif block.get("type") == "text":
-                _user_message(agent, entry, str(block.get("text", "")),
-                              timestamp)
+                _user_message(agent, entry, str(block.get("text", "")), timestamp)
 
 
-def _user_message(agent: Agent, entry: Dict[str, Any], text: str,
-                  timestamp: str) -> None:
+def _user_message(
+    agent: Agent, entry: dict[str, Any], text: str, timestamp: str
+) -> None:
     """Records a message the user typed, but not a subagent's brief, a
-    notification, a summary or anything else Claude Code added."""
+    notification, a summary or anything else Claude Code added.
+    """
     origin = entry.get("origin")
     origin_kind = origin.get("kind") if isinstance(origin, dict) else None
-    if agent.ref != "main" or entry.get("isMeta") \
-            or entry.get("isCompactSummary") \
-            or origin_kind not in (None, "human") \
-            or text.lstrip().startswith(TASK_NOTIFICATION):
+    if (
+        agent.ref != "main"
+        or entry.get("isMeta")
+        or entry.get("isCompactSummary")
+        or origin_kind not in (None, "human")
+        or text.lstrip().startswith(TASK_NOTIFICATION)
+    ):
         return
     ref = f"u{len(agent.user_messages) + 1}"
     agent.user_messages.append(UserMessage(ref, timestamp, text))

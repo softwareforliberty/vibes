@@ -1,0 +1,16 @@
+{
+  "format": ["python", "bash", "yaml"],
+  "minTokens": 50,
+  "exitCode": 1,
+  "reporters": ["console"],
+  "gitignore": true,
+  "ignore": [
+    "**/build/**",
+    "**/dist/**",
+    "**/vendor/**",
+    "**/node_modules/**",
+    "evals/fixtures/**",
+    "evals/source/**",
+    "guides/**"
+  ]
+}

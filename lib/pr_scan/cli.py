@@ -24,18 +24,17 @@ import os
 import re
 import sys
 from collections import Counter
-from typing import Dict, List, Optional, Sequence, Set, Tuple
+from collections.abc import Sequence
 
 from . import forge, report, rules, snapshot
 from .escape import ascii_only
 from .gitio import Change, Commit, Git
-from .model import (CONFIG_FILE, SEVERITIES, Config, Context, FileChange,
-                    Finding)
+from .model import CONFIG_FILE, SEVERITIES, Config, Context, FileChange, Finding
 
 SHA = re.compile(r"\A[0-9a-f]{40}\Z")
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="pr-scan")
     commands = parser.add_subparsers(dest="command", required=True)
     scan = commands.add_parser("scan")
@@ -45,8 +44,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     scan.add_argument("--out", required=True)
     scan.add_argument("--meta")
     record = commands.add_parser("record")
-    record.add_argument("--forge", required=True,
-                        choices=("github", "gitlab", "forgejo"))
+    record.add_argument(
+        "--forge", required=True, choices=("github", "gitlab", "forgejo")
+    )
     record.add_argument("--meta", required=True)
     listing = commands.add_parser("commits")
     listing.add_argument("--forge", required=True, choices=("gitlab",))
@@ -57,8 +57,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.command == "scan":
-            return run_scan(args.repo, args.base, args.head, args.out,
-                            args.meta)
+            return run_scan(args.repo, args.base, args.head, args.out, args.meta)
         if args.command == "record":
             return write_record(args.forge, args.meta)
         if args.command == "commits":
@@ -73,8 +72,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
 def write_record(name: str, directory: str) -> int:
     record = forge.checked(forge.load(name, directory))
-    with open(os.path.join(directory, "pr.json"), "w",
-              encoding="utf-8") as stream:
+    with open(os.path.join(directory, "pr.json"), "w", encoding="utf-8") as stream:
         json.dump(record, stream, indent=2)
     print(f"HEAD {record['head']}")
     print(f"BASE {record['base_ref']}")
@@ -82,10 +80,11 @@ def write_record(name: str, directory: str) -> int:
     return 0
 
 
-def load_meta(directory: Optional[str]) -> Dict[str, object]:
+def load_meta(directory: str | None) -> dict[str, object]:
     """The forge's record of the pull request, from pr.json, or from the
-    raw GitHub files an earlier pr-prepare saved."""
-    meta: Dict[str, object] = {}
+    raw GitHub files an earlier pr-prepare saved.
+    """
+    meta: dict[str, object] = {}
     if not directory:
         return meta
     path = os.path.join(directory, "pr.json")
@@ -97,10 +96,11 @@ def load_meta(directory: Optional[str]) -> Dict[str, object]:
     return with_record(meta)
 
 
-def with_record(meta: Dict[str, object]) -> Dict[str, object]:
-    """meta with its record, made from GitHub's raw pull and commits when
+def with_record(meta: dict[str, object]) -> dict[str, object]:
+    """Meta with its record, made from GitHub's raw pull and commits when
     that's what it holds, and the record's title and body for the rules
-    that read text."""
+    that read text.
+    """
     if "record" not in meta and isinstance(meta.get("pull"), dict):
         meta["record"] = forge.from_github(meta["pull"], meta.get("commits"))
     record = meta.get("record")
@@ -110,8 +110,9 @@ def with_record(meta: Dict[str, object]) -> Dict[str, object]:
     return meta
 
 
-def context(repo: str, base_name: str, head_name: str,
-            meta: Dict[str, object]) -> Context:
+def context(
+    repo: str, base_name: str, head_name: str, meta: dict[str, object]
+) -> Context:
     git = Git(repo)
     head = git.rev(head_name)
     base = git.merge_base(git.rev(base_name), head)
@@ -121,13 +122,22 @@ def context(repo: str, base_name: str, head_name: str,
     changes = git.diff(base, head)
     commits = git.commits(base, head)
     config, config_changed = read_config(git, base, changes)
-    return Context(git, base, head, [FileChange(c, git) for c in changes],
-                   commits, history_only(git, commits, head), config,
-                   config_changed, with_record(meta))
+    return Context(
+        git,
+        base,
+        head,
+        [FileChange(c, git) for c in changes],
+        commits,
+        history_only(git, commits, head),
+        config,
+        config_changed,
+        with_record(meta),
+    )
 
 
-def run_scan(repo: str, base_name: str, head_name: str, out: str,
-             meta_dir: Optional[str]) -> int:
+def run_scan(
+    repo: str, base_name: str, head_name: str, out: str, meta_dir: str | None
+) -> int:
     ctx = context(repo, base_name, head_name, load_meta(meta_dir))
     base, head = ctx.base, ctx.head
     findings = rules.run(ctx)
@@ -143,25 +153,29 @@ def run_scan(repo: str, base_name: str, head_name: str, out: str,
     return 1 if findings else 0
 
 
-def read_config(git: Git, base: str,
-                changes: List[Change]) -> Tuple[Config, bool]:
+def read_config(git: Git, base: str, changes: list[Change]) -> tuple[Config, bool]:
     entry = git.tree(base).get(CONFIG_FILE)
     text = git.blob(entry[1]).decode("utf-8", "replace") if entry else ""
     changed = any(CONFIG_FILE in (c.path, c.old_path) for c in changes)
     return Config.parse(text), changed
 
 
-def history_only(git: Git, commits: List[Commit],
-                 head: str) -> List[Tuple[Commit, Change]]:
+def history_only(
+    git: Git, commits: list[Commit], head: str
+) -> list[tuple[Commit, Change]]:
     """Blobs a commit added that the head no longer has, once each."""
-    final: Set[str] = {sha for _, sha in git.tree(head).values()}
-    seen: Set[str] = set()
+    final: set[str] = {sha for _, sha in git.tree(head).values()}
+    seen: set[str] = set()
     found = []
     for commit in commits:
         for change in git.commit_changes(commit):
             sha = change.new_sha
-            if change.status == "D" or sha in final or sha in seen or \
-                    change.new_mode == "160000":
+            if (
+                change.status == "D"
+                or sha in final
+                or sha in seen
+                or change.new_mode == "160000"
+            ):
                 continue
             seen.add(sha)
             found.append((commit, change))
@@ -169,11 +183,18 @@ def history_only(git: Git, commits: List[Commit],
 
 
 # Families that judge the pull request as a whole, not one commit's change.
-WHOLE = ("config-", "history-", "external-", "injection-metadata",
-         "binary-history-only", "gitlevel-history-only", "gitlevel-merge")
+WHOLE = (
+    "config-",
+    "history-",
+    "external-",
+    "injection-metadata",
+    "binary-history-only",
+    "gitlevel-history-only",
+    "gitlevel-merge",
+)
 
 
-def per_commit(ctx: Context, final: List[Finding]) -> List[Finding]:
+def per_commit(ctx: Context, final: list[Finding]) -> list[Finding]:
     """HIGH findings in a commit's own change that the head no longer has.
 
     A payload added in one commit and removed in a later one stays in
@@ -182,36 +203,59 @@ def per_commit(ctx: Context, final: List[Finding]) -> List[Finding]:
     if len(ctx.commits) < 2:
         return []
     known = {(f.rule, f.path, f.message) for f in final}
-    found: List[Finding] = []
+    found: list[Finding] = []
     for commit in ctx.commits:
         parent = commit.parents[0] if commit.parents else ctx.base
-        sub = Context(ctx.git, parent, commit.sha,
-                      [FileChange(c, ctx.git) for c in ctx.git.diff(
-                          parent, commit.sha)],
-                      [], [], ctx.config, False, {})
+        sub = Context(
+            ctx.git,
+            parent,
+            commit.sha,
+            [FileChange(c, ctx.git) for c in ctx.git.diff(parent, commit.sha)],
+            [],
+            [],
+            ctx.config,
+            False,
+            {},
+        )
         for finding in rules.run(sub):
             key = (finding.rule, finding.path, finding.message)
-            if finding.severity != "HIGH" or key in known or \
-                    finding.rule.startswith(WHOLE):
+            if (
+                finding.severity != "HIGH"
+                or key in known
+                or finding.rule.startswith(WHOLE)
+            ):
                 continue
             known.add(key)
-            found.append(Finding(
-                "HIGH", finding.rule, finding.path, finding.line,
-                f"in commit {commit.sha[:12]} only, gone by the head: "
-                f"{finding.message}"))
+            found.append(
+                Finding(
+                    "HIGH",
+                    finding.rule,
+                    finding.path,
+                    finding.line,
+                    f"in commit {commit.sha[:12]} only, gone by the head: "
+                    f"{finding.message}",
+                )
+            )
     return found
 
 
-def write_scan(out: str, base: str, head: str,
-               findings: List[Finding]) -> None:
+def write_scan(out: str, base: str, head: str, findings: list[Finding]) -> None:
     counts = Counter(f.severity for f in findings)
-    lines = ["SCAN", f"base: {base}", f"head: {head}",
-             "findings: " + ", ".join(f"{s} {counts.get(s, 0)}"
-                                      for s in SEVERITIES), ""]
+    lines = [
+        "SCAN",
+        f"base: {base}",
+        f"head: {head}",
+        "findings: " + ", ".join(f"{s} {counts.get(s, 0)}" for s in SEVERITIES),
+        "",
+    ]
     for finding in findings:
-        lines.append(safe(f"[{finding.severity}] {ascii_only(finding.path)}:"
-                          f"{finding.line}: {finding.rule}: "
-                          f"{finding.message}"))
+        lines.append(
+            safe(
+                f"[{finding.severity}] {ascii_only(finding.path)}:"
+                f"{finding.line}: {finding.rule}: "
+                f"{finding.message}"
+            )
+        )
     with open(os.path.join(out, "scan.md"), "w", encoding="ascii") as stream:
         stream.write("\n".join(lines) + "\n")
 
@@ -223,26 +267,30 @@ def safe(line: str) -> str:
 
 def write_guides_input(out: str, ctx: Context) -> None:
     """Each changed path and the file to read its first line from, for
-    bin/pr-prepare to pass to guides::for_file."""
-    with open(os.path.join(out, "guides-input.tsv"), "w",
-              encoding="ascii") as stream:
+    bin/pr-prepare to pass to guides::for_file.
+    """
+    with open(os.path.join(out, "guides-input.tsv"), "w", encoding="ascii") as stream:
         for change in ctx.changed():
             view = os.path.join(out, "blobs", f"{change.change.new_sha}.txt")
             stream.write(f"{ascii_only(change.path)}\t{view}\n")
 
 
-def summary(base: str, head: str, ctx: Context,
-            findings: List[Finding]) -> None:
+def summary(base: str, head: str, ctx: Context, findings: list[Finding]) -> None:
     counts = Counter(f.severity for f in findings)
     by_rule = Counter(f.rule for f in findings)
     print(f"pr-scan: base {base} head {head}")
-    print(f"pr-scan: {len(ctx.files)} files changed, {len(ctx.commits)} "
-          f"commits, {len(ctx.history_only)} files only in history")
-    print("pr-scan: findings " + " ".join(f"{s} {counts.get(s, 0)}"
-                                          for s in SEVERITIES))
+    print(
+        f"pr-scan: {len(ctx.files)} files changed, {len(ctx.commits)} "
+        f"commits, {len(ctx.history_only)} files only in history"
+    )
+    print(
+        "pr-scan: findings " + " ".join(f"{s} {counts.get(s, 0)}" for s in SEVERITIES)
+    )
     if by_rule:
-        print("pr-scan: rules " + " ".join(f"{rule}={count}" for rule, count
-                                           in sorted(by_rule.items())))
+        print(
+            "pr-scan: rules "
+            + " ".join(f"{rule}={count}" for rule, count in sorted(by_rule.items()))
+        )
 
 
 if __name__ == "__main__":

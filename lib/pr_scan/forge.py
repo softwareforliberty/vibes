@@ -18,10 +18,11 @@ that they couldn't check it, rather than pass.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 SHA = re.compile(r"\A[0-9a-f]{40}\Z")
 REF = re.compile(r"\A[A-Za-z0-9._/-]+\Z")
@@ -29,14 +30,14 @@ CLONE_URL = re.compile(r"\Ahttps://[A-Za-z0-9.-]+(:[0-9]+)?/[A-Za-z0-9._/~-]+\Z"
 # GitHub's author_association values for someone who hasn't contributed.
 NEWCOMERS = {"FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", "NONE"}
 
-Record = Dict[str, Any]
+Record = dict[str, Any]
 
 
 def _text(value: Any) -> str:
     return value if isinstance(value, str) else ""
 
 
-def _dict(value: Any) -> Dict[str, Any]:
+def _dict(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
@@ -44,7 +45,7 @@ def from_github(pull: Any, commits: Any) -> Record:
     """From GET /repos/{owner}/{repo}/pulls/{n} and its commits."""
     pull = _dict(pull)
     association = _text(pull.get("author_association"))
-    listed: Optional[List[Record]] = None
+    listed: list[Record] | None = None
     if isinstance(commits, list):
         listed = []
         for item in commits:
@@ -52,11 +53,13 @@ def from_github(pull: Any, commits: Any) -> Record:
             if not isinstance(item.get("sha"), str):
                 continue
             verification = _dict(_dict(item.get("commit")).get("verification"))
-            listed.append({
-                "sha": item["sha"],
-                "verified": bool(verification.get("verified")),
-                "author": _text(_dict(item.get("author")).get("login")),
-            })
+            listed.append(
+                {
+                    "sha": item["sha"],
+                    "verified": bool(verification.get("verified")),
+                    "author": _text(_dict(item.get("author")).get("login")),
+                }
+            )
     return {
         "forge": "github",
         "title": _text(pull.get("title")),
@@ -65,8 +68,7 @@ def from_github(pull: Any, commits: Any) -> Record:
         "first_time": association in NEWCOMERS if association else None,
         "head": _text(_dict(pull.get("head")).get("sha")),
         "base_ref": _text(_dict(pull.get("base")).get("ref")),
-        "clone_url": _text(_dict(_dict(pull.get("base")).get("repo"))
-                           .get("clone_url")),
+        "clone_url": _text(_dict(_dict(pull.get("base")).get("repo")).get("clone_url")),
         "commits": listed,
     }
 
@@ -75,14 +77,16 @@ def from_github(pull: Any, commits: Any) -> Record:
 GITLAB_VERIFIED = {"verified", "verified_system", "verified_ca"}
 
 
-def from_gitlab(merge_request: Any, commits: Any, project: Any,
-                signatures: Dict[str, Any]) -> Record:
+def from_gitlab(
+    merge_request: Any, commits: Any, project: Any, signatures: dict[str, Any]
+) -> Record:
     """From GET /projects/:id/merge_requests/:iid, its commits, the target
     project, and each commit's signature. GitLab doesn't link commits to
-    accounts, and a commit with no signature has none here."""
+    accounts, and a commit with no signature has none here.
+    """
     merge_request = _dict(merge_request)
     first = merge_request.get("first_contribution")
-    listed: Optional[List[Record]] = None
+    listed: list[Record] | None = None
     if isinstance(commits, list):
         listed = []
         for item in commits:
@@ -90,7 +94,7 @@ def from_gitlab(merge_request: Any, commits: Any, project: Any,
             sha = item.get("id")
             if not isinstance(sha, str):
                 continue
-            verified: Optional[bool] = None
+            verified: bool | None = None
             signature = signatures.get(sha)
             if isinstance(signature, dict):
                 status = signature.get("verification_status")
@@ -110,12 +114,13 @@ def from_gitlab(merge_request: Any, commits: Any, project: Any,
     }
 
 
-def from_forgejo(pull: Any, pages: Optional[List[Any]]) -> Record:
+def from_forgejo(pull: Any, pages: list[Any] | None) -> Record:
     """From Forgejo's or Gitea's GET /repos/{owner}/{repo}/pulls/{n} and the
     pages of its commits. Neither says whether the author is new, and both
-    link a commit to an account by its email address alone."""
+    link a commit to an account by its email address alone.
+    """
     pull = _dict(pull)
-    listed: Optional[List[Record]] = None
+    listed: list[Record] | None = None
     if pages is not None:
         listed = []
         for page in pages:
@@ -123,13 +128,14 @@ def from_forgejo(pull: Any, pages: Optional[List[Any]]) -> Record:
                 item = _dict(item)
                 if not isinstance(item.get("sha"), str):
                     continue
-                verification = _dict(_dict(item.get("commit"))
-                                     .get("verification"))
-                listed.append({
-                    "sha": item["sha"],
-                    "verified": bool(verification.get("verified")),
-                    "author": _text(_dict(item.get("author")).get("login")),
-                })
+                verification = _dict(_dict(item.get("commit")).get("verification"))
+                listed.append(
+                    {
+                        "sha": item["sha"],
+                        "verified": bool(verification.get("verified")),
+                        "author": _text(_dict(item.get("author")).get("login")),
+                    }
+                )
     return {
         "forge": "forgejo",
         "title": _text(pull.get("title")),
@@ -138,15 +144,15 @@ def from_forgejo(pull: Any, pages: Optional[List[Any]]) -> Record:
         "first_time": None,
         "head": _text(_dict(pull.get("head")).get("sha")),
         "base_ref": _text(_dict(pull.get("base")).get("ref")),
-        "clone_url": _text(_dict(_dict(pull.get("base")).get("repo"))
-                           .get("clone_url")),
+        "clone_url": _text(_dict(_dict(pull.get("base")).get("repo")).get("clone_url")),
         "commits": listed,
     }
 
 
-def _items(value: Any) -> Optional[List[Any]]:
+def _items(value: Any) -> list[Any] | None:
     """A list of commits: one object per line with a single line reads as
-    that object, not a list of one."""
+    that object, not a list of one.
+    """
     if isinstance(value, dict):
         return [value]
     return value if isinstance(value, list) else None
@@ -159,12 +165,12 @@ def _json(path: str) -> Any:
     try:
         return json.loads(text)
     except ValueError:
-        return [json.loads(line) for line in text.splitlines()
-                if line.strip()]
+        return [json.loads(line) for line in text.splitlines() if line.strip()]
 
 
 def load(forge: str, directory: str) -> Record:
     """The record, from the raw files pr-prepare saved for a forge."""
+
     def raw(name: str) -> Any:
         path = os.path.join(directory, name)
         return _json(path) if os.path.exists(path) else None
@@ -172,24 +178,24 @@ def load(forge: str, directory: str) -> Record:
     if forge == "github":
         return from_github(raw("pull.json"), _items(raw("commits.json")))
     if forge == "gitlab":
-        signatures: Dict[str, Any] = {}
+        signatures: dict[str, Any] = {}
         folder = os.path.join(directory, "signatures")
         if os.path.isdir(folder):
             for name in os.listdir(folder):
-                sha = name[:-len(".json")]
+                sha = name[: -len(".json")]
                 if name.endswith(".json") and SHA.match(sha):
-                    try:
+                    with contextlib.suppress(ValueError):
                         signatures[sha] = _json(os.path.join(folder, name))
-                    except ValueError:
-                        pass
-        return from_gitlab(raw("merge-request.json"),
-                           _items(raw("commits.json")), raw("project.json"),
-                           signatures)
+        return from_gitlab(
+            raw("merge-request.json"),
+            _items(raw("commits.json")),
+            raw("project.json"),
+            signatures,
+        )
     if forge == "forgejo":
-        pages: Optional[List[Any]] = []
+        pages: list[Any] | None = []
         number = 1
-        while os.path.exists(os.path.join(directory,
-                                          f"commits-{number}.json")):
+        while os.path.exists(os.path.join(directory, f"commits-{number}.json")):
             page = raw(f"commits-{number}.json")
             if not isinstance(page, list) or pages is None:
                 pages = None
@@ -200,7 +206,7 @@ def load(forge: str, directory: str) -> Record:
     raise ValueError(f"unknown forge: {forge}")
 
 
-def shas(forge: str, directory: str) -> List[str]:
+def shas(forge: str, directory: str) -> list[str]:
     """The commits the forge listed, for fetching each one's signature."""
     found = []
     path = os.path.join(directory, "commits.json")

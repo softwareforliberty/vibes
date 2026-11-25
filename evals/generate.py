@@ -16,10 +16,6 @@ It rewrites evals/fixtures/ and every generated case directory, and needs
 git on the PATH to produce each fixture's diff.
 """
 
-# The edits quote lines of the fixtures exactly, so some are longer than the
-# line limit.
-# ruff: noqa: E501
-
 import shutil
 import subprocess
 import tempfile
@@ -540,6 +536,7 @@ def with_docs(panel: tuple[str, ...]) -> tuple[str, ...]:
     """A panel with the project docs reviewer, for a project with docs."""
     return tuple(sorted((*panel, DOCS_REVIEWER)))
 
+
 PANEL_CASES = (
     PanelCase(
         "python",
@@ -673,8 +670,8 @@ def apply(edits: tuple[Edit, ...], root: Path) -> None:
 def git(root: Path, *args: str) -> str:
     """Run git in root and return its output."""
     # Every argument comes from this script, never from outside input.
-    return subprocess.run(  # noqa: S603
-        ["git", "-c", "core.autocrlf=false", *args],  # noqa: S607
+    return subprocess.run(
+        ["git", "-c", "core.autocrlf=false", *args],
         cwd=root,
         check=True,
         capture_output=True,
@@ -718,12 +715,13 @@ def write_case(case: Case) -> None:
     directory = EVALS / case.name
     graders = directory / "graders"
     graders.mkdir(parents=True)
-    tags = ", ".join(case.tags)
+    tags = "".join(f"  - {tag}\n" for tag in case.tags)
     (directory / "case.yaml").write_text(
         f"{GENERATED}\n"
+        "---\n"
         'schema_version: "1.1"\n'
         f"name: {case.name}\n"
-        f"tags: [{tags}]\n"
+        f"tags:\n{tags}"
         "context:\n"
         "  scaffold_script: scaffold.sh\n",
         encoding="utf-8",
@@ -784,7 +782,7 @@ def build_panel_fixture(case: PanelCase) -> None:
             (Path(temporary) / path).parent.mkdir(parents=True, exist_ok=True)
             (Path(temporary) / path).touch()
         # The paths come from this script, never from outside input.
-        guides = subprocess.run(  # noqa: S603
+        guides = subprocess.run(
             [GUIDES_FOR, *case.files],
             cwd=temporary,
             check=True,
@@ -794,7 +792,8 @@ def build_panel_fixture(case: PanelCase) -> None:
     (target / "files.txt").write_text("\n".join(case.files) + "\n", encoding="utf-8")
     (target / "guides.txt").write_text(guides, encoding="utf-8")
     (target / "project-docs.txt").write_text(
-        "".join(f"{path}\n" for path in case.docs), encoding="utf-8")
+        "".join(f"{path}\n" for path in case.docs), encoding="utf-8"
+    )
 
 
 def write_panel_case(case: PanelCase) -> None:
@@ -804,9 +803,11 @@ def write_panel_case(case: PanelCase) -> None:
     graders.mkdir(parents=True)
     (directory / "case.yaml").write_text(
         f"{GENERATED}\n"
+        "---\n"
         'schema_version: "1.1"\n'
         f"name: panel-{case.name}\n"
-        "tags: [panel]\n"
+        "tags:\n"
+        "  - panel\n"
         "context:\n"
         "  scaffold_script: scaffold.sh\n",
         encoding="utf-8",

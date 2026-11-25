@@ -27,24 +27,24 @@ from __future__ import annotations
 
 import re
 import sys
-from typing import Dict, List, Optional, Sequence, Set, Tuple
+from collections.abc import Sequence
 
 BATCH = re.compile(r"^(\d+)\.\s")
 FIELD = re.compile(r"^\s+(?:-\s+)?(After|Touches):\s*(.*)$", re.IGNORECASE)
 EVERYTHING = "*"
 
 
-def parse(text: str) -> Tuple[List[int], Dict[int, Set[int]],
-                               Dict[int, List[str]]]:
+def parse(text: str) -> tuple[list[int], dict[int, set[int]], dict[int, list[str]]]:
     """The batches in order, what each waits for, and what each touches."""
-    order: List[int] = []
-    after: Dict[int, Set[int]] = {}
-    touches: Dict[int, List[str]] = {}
-    section = re.search(r"^## Batches\s*$(.*?)(?=^## |\Z)", text,
-                        re.MULTILINE | re.DOTALL)
+    order: list[int] = []
+    after: dict[int, set[int]] = {}
+    touches: dict[int, list[str]] = {}
+    section = re.search(
+        r"^## Batches\s*$(.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL
+    )
     if not section:
         raise ValueError("no `## Batches` section")
-    current: Optional[int] = None
+    current: int | None = None
     for line in section.group(1).splitlines():
         start = BATCH.match(line)
         if start:
@@ -57,8 +57,9 @@ def parse(text: str) -> Tuple[List[int], Dict[int, Set[int]],
             if name == "after":
                 after[current] = {int(n) for n in re.findall(r"\d+", value)}
             else:
-                touches[current] = [p.strip().strip("`") for p in
-                                    value.split(",") if p.strip()]
+                touches[current] = [
+                    p.strip().strip("`") for p in value.split(",") if p.strip()
+                ]
     if not order:
         raise ValueError("no batches listed under `## Batches`")
     for index, batch in enumerate(order):
@@ -67,31 +68,39 @@ def parse(text: str) -> Tuple[List[int], Dict[int, Set[int]],
     return order, after, touches
 
 
-def overlap(a: List[str], b: List[str]) -> Optional[str]:
+def overlap(a: list[str], b: list[str]) -> str | None:
     """A path both lists touch, counting a directory as everything in it."""
     for one in a:
         for other in b:
             if EVERYTHING in (one, other):
-                return "everything" if one == other else (
-                    other if one == EVERYTHING else one)
-            if one == other or (one.endswith("/") and other.startswith(one)) \
-                    or (other.endswith("/") and one.startswith(other)):
+                return (
+                    "everything"
+                    if one == other
+                    else (other if one == EVERYTHING else one)
+                )
+            if (
+                one == other
+                or (one.endswith("/") and other.startswith(one))
+                or (other.endswith("/") and one.startswith(other))
+            ):
                 return one if len(one) >= len(other) else other
     return None
 
 
-def reach(after: Dict[int, Set[int]]) -> Dict[int, Set[int]]:
+def reach(after: dict[int, set[int]]) -> dict[int, set[int]]:
     """Every batch each one waits for, directly or not."""
-    found: Dict[int, Set[int]] = {}
+    found: dict[int, set[int]] = {}
 
-    def visit(batch: int, path: Tuple[int, ...]) -> Set[int]:
+    def visit(batch: int, path: tuple[int, ...]) -> set[int]:
         if batch in path:
-            raise ValueError("a cycle: " + " after ".join(
-                map(str, path[path.index(batch):] + (batch,))))
+            raise ValueError(
+                "a cycle: "
+                + " after ".join(map(str, (*path[path.index(batch) :], batch)))
+            )
         if batch not in found:
-            below: Set[int] = set()
+            below: set[int] = set()
             for need in after.get(batch, set()):
-                below |= {need} | visit(need, path + (batch,))
+                below |= {need} | visit(need, (*path, batch))
             found[batch] = below
         return found[batch]
 
@@ -100,26 +109,28 @@ def reach(after: Dict[int, Set[int]]) -> Dict[int, Set[int]]:
     return found
 
 
-def width(order: List[int], after: Dict[int, Set[int]]) -> int:
+def width(order: list[int], after: dict[int, set[int]]) -> int:
     """The most batches that run at once when each starts as soon as it
-    can and all take the same time."""
-    level: Dict[int, int] = {}
+    can and all take the same time.
+    """
+    level: dict[int, int] = {}
     for batch in order:
-        level[batch] = 1 + max((level.get(n, 0) for n in after[batch]),
-                               default=0)
-    counts: Dict[int, int] = {}
+        level[batch] = 1 + max((level.get(n, 0) for n in after[batch]), default=0)
+    counts: dict[int, int] = {}
     for value in level.values():
         counts[value] = counts.get(value, 0) + 1
     return max(counts.values())
 
 
-def report(text: str, done: Set[int], running: Set[int]) -> Tuple[
-        List[str], List[str]]:
+def report(text: str, done: set[int], running: set[int]) -> tuple[list[str], list[str]]:
     """The lines to print, and the problems found."""
     order, after, touches = parse(text)
-    problems = [f"batch {batch} waits for batch {need}, which isn't listed"
-                for batch in order for need in sorted(after[batch])
-                if need not in order]
+    problems = [
+        f"batch {batch} waits for batch {need}, which isn't listed"
+        for batch in order
+        for need in sorted(after[batch])
+        if need not in order
+    ]
     if problems:
         return [], problems
     try:
@@ -127,33 +138,45 @@ def report(text: str, done: Set[int], running: Set[int]) -> Tuple[
     except ValueError as error:
         return [], [str(error)]
     for index, one in enumerate(order):
-        for other in order[index + 1:]:
+        for other in order[index + 1 :]:
             if one in below[other] or other in below[one]:
                 continue
             path = overlap(touches[one], touches[other])
             if path:
-                problems.append(f"batches {one} and {other} both touch "
-                                f"{path}, and neither waits for the other")
-    ready = [b for b in order if b not in done and b not in running
-             and after[b] <= done
-             and not any(overlap(touches[b], touches[r]) for r in running)]
-    lines = [f"READY: {', '.join(map(str, ready)) or 'none'}",
-             f"WIDTH: {width(order, after)}"]
+                problems.append(
+                    f"batches {one} and {other} both touch "
+                    f"{path}, and neither waits for the other"
+                )
+    ready = [
+        b
+        for b in order
+        if b not in done
+        and b not in running
+        and after[b] <= done
+        and not any(overlap(touches[b], touches[r]) for r in running)
+    ]
+    lines = [
+        f"READY: {', '.join(map(str, ready)) or 'none'}",
+        f"WIDTH: {width(order, after)}",
+    ]
     return lines, problems
 
 
-def _numbers(value: str) -> Set[int]:
+def _numbers(value: str) -> set[int]:
     return {int(n) for n in re.findall(r"\d+", value or "")}
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     args = list(argv or [])
     if not args or args[0].startswith("-"):
-        print("usage: plan-graph <rebuild-plan.md> [--done <batches>] "
-              "[--running <batches>]", file=sys.stderr)
+        print(
+            "usage: plan-graph <rebuild-plan.md> [--done <batches>] "
+            "[--running <batches>]",
+            file=sys.stderr,
+        )
         return 2
     path, rest = args[0], args[1:]
-    options: Dict[str, str] = {}
+    options: dict[str, str] = {}
     while rest:
         if rest[0] not in ("--done", "--running") or len(rest) < 2:
             print(f"plan-graph: unknown argument {rest[0]}", file=sys.stderr)
@@ -163,8 +186,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         with open(path, encoding="utf-8") as stream:
             text = stream.read()
-        lines, problems = report(text, _numbers(options.get("--done", "")),
-                                 _numbers(options.get("--running", "")))
+        lines, problems = report(
+            text,
+            _numbers(options.get("--done", "")),
+            _numbers(options.get("--running", "")),
+        )
     except (OSError, ValueError) as error:
         print(f"plan-graph: {error}", file=sys.stderr)
         return 2

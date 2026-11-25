@@ -23,7 +23,7 @@ commit "Candidate"
 git switch -q main
 mkdir -p .vibes/optimise-dedupe
 mkdir -p .vibes
-printf '*\n' > .vibes/.gitignore
+printf '*\n' >.vibes/.gitignore
 cp -R "${fixtures}/optimise-run/." .vibes/optimise-dedupe/
 python3 .vibes/optimise-dedupe/bench/make_data.py
 

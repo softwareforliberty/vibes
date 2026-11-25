@@ -11,7 +11,7 @@ fixtures="${here}/../fixtures"
 git init -q -b main .
 cp -R "${fixtures}/research-project/." .
 mkdir -p .vibes .vibes/research-eval/research .vibes/research-eval/draft
-printf '*\n' > .vibes/.gitignore
+printf '*\n' >.vibes/.gitignore
 git add -A
 git -c user.name=evals -c user.email=evals@example.invalid \
   commit -q -m "Fetch the day's sales"
@@ -22,7 +22,7 @@ mv .vibes/research-eval/tree-now .vibes/research-eval/tree-before
 # Checks the tree, then copies the spec's Assumptions section to its own
 # file, so the judge reads only that, not the open questions about the API
 # above it. One command, so the agent can't run one and forget the other.
-cat > .vibes/research-eval/finish <<'SCRIPT'
+cat >.vibes/research-eval/finish <<'SCRIPT'
 #!/bin/sh
 dir="$(dirname -- "$0")"
 "${dir}/tree-check"

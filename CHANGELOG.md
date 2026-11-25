@@ -8,6 +8,15 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Added
+
+- **vibes checks its own commits.** `scripts/check` formats and lints the
+  repository's Bash, Python, YAML and TOML and runs the fast tests before
+  each commit, `scripts/check --all` adds the slow tests, and
+  `scripts/test-one`, `scripts/check-file` and `scripts/audit` follow the
+  commit-gate skill. The evals' fixtures and the guides' examples are
+  left out. CONTRIBUTING.md says how to run them.
+
 ## [0.8.0] - 2026-11-25
 
 ### Added

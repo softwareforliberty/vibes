@@ -7,7 +7,7 @@ machine of whoever opens the repository: often the maintainer.
 
 from __future__ import annotations
 
-from typing import Iterator
+from collections.abc import Iterator
 
 from ..model import HIGH, REVIEW, Context, Finding
 
@@ -17,11 +17,20 @@ def check(ctx: Context) -> Iterator[Finding]:
         if "agent-config" not in change.classes:
             continue
         if change.deleted:
-            yield Finding(REVIEW, "agentcfg-deleted", change.path, 0,
-                          "agent or editor config deleted: check it didn't "
-                          "hold a protection")
+            yield Finding(
+                REVIEW,
+                "agentcfg-deleted",
+                change.path,
+                0,
+                "agent or editor config deleted: check it didn't hold a protection",
+            )
         else:
-            yield Finding(HIGH, "agentcfg-changed", change.path, 0,
-                          "configures or instructs coding agents or editors: "
-                          "it can run commands, or steer an agent, on the "
-                          "machine of whoever opens the repository")
+            yield Finding(
+                HIGH,
+                "agentcfg-changed",
+                change.path,
+                0,
+                "configures or instructs coding agents or editors: "
+                "it can run commands, or steer an agent, on the "
+                "machine of whoever opens the repository",
+            )

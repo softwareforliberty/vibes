@@ -16,14 +16,14 @@ commit() {
 git init -q -b main .
 cp -R "${fixtures}/survey-project/." .
 mkdir -p .vibes
-printf '*\n' > .vibes/.gitignore
+printf '*\n' >.vibes/.gitignore
 commit "Price and store orders"
 while IFS='|' read -r message paths; do
-  for path in ${paths}; do printf '# %s\n' "${message}" >> "${path}"; done
+  for path in ${paths}; do printf '# %s\n' "${message}" >>"${path}"; done
   commit "${message}"
-done < "${fixtures}/survey-history.txt"
+done <"${fixtures}/survey-history.txt"
 mkdir -p .vibes/survey-eval/designs
-"${here}/../../bin/hotspots" > .vibes/survey-eval/hotspots.txt
+"${here}/../../bin/hotspots" >.vibes/survey-eval/hotspots.txt
 cp "${fixtures}/retro-tools/tree-check" .vibes/survey-eval/
 chmod +x .vibes/survey-eval/tree-check
 .vibes/survey-eval/tree-check >/dev/null

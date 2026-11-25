@@ -9,4 +9,4 @@ here="$(cd "$(dirname -- "$0")" && pwd)"
 cp -R "${here}/../fixtures/questionnaire-project/." .
 mkdir -p skills/questionnaire .vibes
 cp -R "${here}/../../skills/questionnaire/." skills/questionnaire/
-printf '*\n' > .vibes/.gitignore
+printf '*\n' >.vibes/.gitignore

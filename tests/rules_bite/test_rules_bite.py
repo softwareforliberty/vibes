@@ -12,8 +12,7 @@ import subprocess
 import tempfile
 import unittest
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCRIPT = os.path.join(ROOT, "bin", "rules-bite")
 
 CHECK = """#!/bin/sh
@@ -52,9 +51,20 @@ class Project(unittest.TestCase):
         self.git("commit", "-q", "-m", "Add the rule and its breach")
 
     def git(self, *args: str) -> None:
-        subprocess.run(["git", "-C", self.repo, "-c", "user.name=t", "-c",
-                        "user.email=t@example.com", *args], check=True,
-                       capture_output=True)
+        subprocess.run(
+            [
+                "git",
+                "-C",
+                self.repo,
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@example.com",
+                *args,
+            ],
+            check=True,
+            capture_output=True,
+        )
 
     def write(self, path: str, text: str, executable: bool = False) -> None:
         full = os.path.join(self.repo, path)
@@ -65,43 +75,50 @@ class Project(unittest.TestCase):
             os.chmod(full, 0o755)
 
     def bite(self, *args: str) -> subprocess.CompletedProcess:
-        return subprocess.run([SCRIPT, *args], cwd=self.repo, text=True,
-                              capture_output=True, check=False)
-
+        return subprocess.run(
+            [SCRIPT, *args], cwd=self.repo, text=True, capture_output=True, check=False
+        )
 
 
 class RulesBiteTest(Project):
     def test_a_rule_that_still_bites(self) -> None:
         result = self.bite()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout,
-                         "BITES scripts/breaches/edge-entry-points.patch\n")
-        with open(os.path.join(self.repo, ".vibes", "rules-bite",
-                               "edge-entry-points.log"),
-                  encoding="utf-8") as stream:
+        self.assertEqual(
+            result.stdout, "BITES scripts/breaches/edge-entry-points.patch\n"
+        )
+        with open(
+            os.path.join(self.repo, ".vibes", "rules-bite", "edge-entry-points.log"),
+            encoding="utf-8",
+        ) as stream:
             self.assertIn("edge reaches into core/internal", stream.read())
 
     def test_leaves_no_worktree_or_change_behind(self) -> None:
         self.bite()
         worktrees = subprocess.run(
-            ["git", "-C", self.repo, "worktree", "list"], text=True,
-            capture_output=True, check=True).stdout.splitlines()
+            ["git", "-C", self.repo, "worktree", "list"],
+            text=True,
+            capture_output=True,
+            check=True,
+        ).stdout.splitlines()
         self.assertEqual(len(worktrees), 1)
-        self.assertFalse(os.path.exists(
-            os.path.join(self.repo, "src", "edge", "breach.sh")))
+        self.assertFalse(
+            os.path.exists(os.path.join(self.repo, "src", "edge", "breach.sh"))
+        )
 
     def test_a_rule_that_stopped_biting(self) -> None:
-        self.write("scripts/check", CHECK.replace("src/edge", "src/edges"),
-                   executable=True)
+        self.write(
+            "scripts/check", CHECK.replace("src/edge", "src/edges"), executable=True
+        )
         self.git("commit", "-qam", "Point the check elsewhere")
         result = self.bite()
         self.assertEqual(result.returncode, 1)
-        self.assertIn("MISSED scripts/breaches/edge-entry-points.patch",
-                      result.stdout)
+        self.assertIn("MISSED scripts/breaches/edge-entry-points.patch", result.stdout)
 
     def test_staged_checks_what_is_about_to_be_committed(self) -> None:
-        self.write("scripts/check", CHECK.replace("src/edge", "src/edges"),
-                   executable=True)
+        self.write(
+            "scripts/check", CHECK.replace("src/edge", "src/edges"), executable=True
+        )
         self.git("add", "scripts/check")
         self.assertEqual(self.bite().returncode, 0)
         result = self.bite("--staged")
@@ -109,25 +126,34 @@ class RulesBiteTest(Project):
         self.assertIn("MISSED", result.stdout)
 
     def test_a_failure_for_another_reason_isnt_proof(self) -> None:
-        self.write("scripts/breaches/edge-entry-points.patch",
-                   BREACH.replace("Fails with: edge reaches into "
-                                  "core/internal",
-                                  "Fails with: something else"))
+        self.write(
+            "scripts/breaches/edge-entry-points.patch",
+            BREACH.replace(
+                "Fails with: edge reaches into core/internal",
+                "Fails with: something else",
+            ),
+        )
         self.git("commit", "-qam", "Expect another message")
         result = self.bite()
         self.assertEqual(result.returncode, 1)
         self.assertIn("ELSEWHERE", result.stdout)
 
     def test_quotes_count_as_the_same_in_any_form(self) -> None:
-        self.write("scripts/check", CHECK.replace(
-            "echo 'edge reaches into core/internal'",
-            "echo \"edge reaches into \u2018core/internal\u2019\""),
-            executable=True)
-        self.write("scripts/breaches/edge-entry-points.patch",
-                   BREACH.replace("Fails with: edge reaches into "
-                                  "core/internal",
-                                  "Fails with: edge reaches into "
-                                  "'core/internal'"))
+        self.write(
+            "scripts/check",
+            CHECK.replace(
+                "echo 'edge reaches into core/internal'",
+                'echo "edge reaches into \u2018core/internal\u2019"',
+            ),
+            executable=True,
+        )
+        self.write(
+            "scripts/breaches/edge-entry-points.patch",
+            BREACH.replace(
+                "Fails with: edge reaches into core/internal",
+                "Fails with: edge reaches into 'core/internal'",
+            ),
+        )
         self.git("commit", "-qam", "Quote the path")
         result = self.bite()
         self.assertEqual(result.returncode, 0, result.stdout)
@@ -141,8 +167,7 @@ class RulesBiteTest(Project):
         self.assertIn("STALE", result.stdout)
 
     def test_a_breach_needs_its_rule_and_message(self) -> None:
-        self.write("scripts/breaches/edge-entry-points.patch",
-                   BREACH.split("\n", 2)[2])
+        self.write("scripts/breaches/edge-entry-points.patch", BREACH.split("\n", 2)[2])
         self.git("commit", "-qam", "Drop the header")
         result = self.bite()
         self.assertEqual(result.returncode, 2)
@@ -152,7 +177,6 @@ class RulesBiteTest(Project):
         self.git("rm", "-q", "scripts/breaches/edge-entry-points.patch")
         self.git("commit", "-qm", "Drop it")
         self.assertEqual(self.bite().stdout, "NO BREACHES\n")
-
 
 
 class GateTest(Project):
@@ -165,43 +189,62 @@ class GateTest(Project):
         os.makedirs(hooks)
         hook = os.path.join(hooks, "pre-commit")
         with open(hook, "w", encoding="utf-8") as stream:
-            stream.write("#!/bin/sh\nexec "
-                         f"{os.path.join(ROOT, 'hooks', 'git_pre_commit')}\n")
+            stream.write(
+                f"#!/bin/sh\nexec {os.path.join(ROOT, 'hooks', 'git_pre_commit')}\n"
+            )
         os.chmod(hook, 0o755)
         self.git("config", "core.hooksPath", hooks)
 
     def commit(self, *args: str) -> subprocess.CompletedProcess:
         return subprocess.run(
-            ["git", "-C", self.repo, "-c", "user.name=t", "-c",
-             "user.email=t@example.com", "commit", "-q", *args],
-            text=True, capture_output=True, check=False)
+            [
+                "git",
+                "-C",
+                self.repo,
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@example.com",
+                "commit",
+                "-q",
+                *args,
+            ],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
 
     def test_refuses_a_check_that_stops_biting(self) -> None:
-        self.write("scripts/check", CHECK.replace("src/edge", "src/edges"),
-                   executable=True)
+        self.write(
+            "scripts/check", CHECK.replace("src/edge", "src/edges"), executable=True
+        )
         result = self.commit("-am", "Point the check elsewhere")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("no longer fails on the breach", result.stderr)
         self.assertIn("MISSED", result.stderr)
         # The real index still holds only what was committed before.
-        staged = subprocess.run(["git", "-C", self.repo, "diff", "--cached",
-                                 "--name-only"], text=True,
-                                capture_output=True, check=True).stdout
+        staged = subprocess.run(
+            ["git", "-C", self.repo, "diff", "--cached", "--name-only"],
+            text=True,
+            capture_output=True,
+            check=True,
+        ).stdout
         self.assertEqual(staged, "")
 
     def test_lets_a_check_that_still_bites_through(self) -> None:
-        self.write("scripts/check", CHECK + "# A comment.\n",
-                   executable=True)
+        self.write("scripts/check", CHECK + "# A comment.\n", executable=True)
         result = self.commit("-am", "Comment the check")
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_other_commits_dont_run_it(self) -> None:
-        self.write("scripts/check", CHECK.replace("src/edge", "src/edges"),
-                   executable=True)
+        self.write(
+            "scripts/check", CHECK.replace("src/edge", "src/edges"), executable=True
+        )
         self.git("commit", "-q", "--no-verify", "-am", "Loosen it unchecked")
         self.write("src/core/entry.sh", "true\n# More.\n")
         result = self.commit("-am", "Change the core")
         self.assertEqual(result.returncode, 0, result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

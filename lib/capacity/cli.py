@@ -38,7 +38,8 @@ import subprocess
 import sys
 import threading
 import time
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from collections.abc import Sequence
+from typing import Any
 
 CEILING = 4
 HEADROOM = 0.75  # of the memory a pool has, the share builders may use
@@ -46,15 +47,25 @@ MAX_AGE_DAYS = 30
 GROWTH = 0.25  # how much the project may grow before measuring again
 INTERVAL = 1.0
 NEED_MEASURE = 3
-UNITS = {"b": 1, "kb": 1000, "kib": 1024, "mb": 1000 ** 2, "mib": 1024 ** 2,
-         "gb": 1000 ** 3, "gib": 1024 ** 3, "tb": 1000 ** 4, "tib": 1024 ** 4}
+UNITS = {
+    "b": 1,
+    "kb": 1000,
+    "kib": 1024,
+    "mb": 1000**2,
+    "mib": 1024**2,
+    "gb": 1000**3,
+    "gib": 1024**3,
+    "tb": 1000**4,
+    "tib": 1024**4,
+}
 
 
-def _run(*args: str) -> Optional[str]:
+def _run(*args: str) -> str | None:
     """A command's output, or None when it fails or isn't installed."""
     try:
-        done = subprocess.run(args, capture_output=True, text=True,
-                              timeout=30, check=False)
+        done = subprocess.run(
+            args, capture_output=True, text=True, timeout=30, check=False
+        )
     except (OSError, subprocess.TimeoutExpired):
         return None
     return done.stdout if done.returncode == 0 else None
@@ -68,7 +79,7 @@ def size(text: str) -> int:
     return int(float(match.group(1)) * UNITS.get(match.group(2).lower(), 1))
 
 
-def docker_info() -> Optional[Dict[str, int]]:
+def docker_info() -> dict[str, int] | None:
     """The CPUs and memory Docker's engine has, when it's running."""
     out = _run("docker", "info", "--format", "{{.NCPU}} {{.MemTotal}}")
     if not out or len(out.split()) != 2:
@@ -77,15 +88,17 @@ def docker_info() -> Optional[Dict[str, int]]:
     return {"cpus": int(cpus), "memory": int(memory)}
 
 
-def machine() -> Dict[str, Any]:
+def machine() -> dict[str, Any]:
     """What this machine has, and has free now."""
     total = free = 0
     if sys.platform == "darwin":
         total = int(_run("sysctl", "-n", "hw.memsize") or 0)
         vm = _run("vm_stat") or ""
         page = int((re.search(r"page size of (\d+)", vm) or [0, 4096])[1])
-        pages = sum(int(n) for n in re.findall(
-            r"Pages (?:free|inactive|speculative):\s+(\d+)", vm))
+        pages = sum(
+            int(n)
+            for n in re.findall(r"Pages (?:free|inactive|speculative):\s+(\d+)", vm)
+        )
         free = pages * page
     else:
         try:
@@ -95,19 +108,27 @@ def machine() -> Dict[str, Any]:
             free = size(info["MemAvailable"].strip().replace(" kB", "KiB"))
         except (OSError, KeyError, ValueError):
             pass
-    return {"os": f"{platform.system()} {platform.machine()}",
-            "cpus": os.cpu_count() or 1, "memory": total, "free": free,
-            "disk_free": shutil.disk_usage(".").free,
-            "docker": docker_info()}
+    return {
+        "os": f"{platform.system()} {platform.machine()}",
+        "cpus": os.cpu_count() or 1,
+        "memory": total,
+        "free": free,
+        "disk_free": shutil.disk_usage(".").free,
+        "docker": docker_info(),
+    }
 
 
-def fingerprint(info: Dict[str, Any]) -> Dict[str, Any]:
+def fingerprint(info: dict[str, Any]) -> dict[str, Any]:
     """The parts of the machine that change what fits."""
-    return {"os": info["os"], "cpus": info["cpus"], "memory": info["memory"],
-            "docker": info["docker"]}
+    return {
+        "os": info["os"],
+        "cpus": info["cpus"],
+        "memory": info["memory"],
+        "docker": info["docker"],
+    }
 
 
-def project() -> Dict[str, Any]:
+def project() -> dict[str, Any]:
     """The project's gate and size."""
     try:
         with open("scripts/check", "rb") as stream:
@@ -119,11 +140,11 @@ def project() -> Dict[str, Any]:
     return {"gate": gate, "files": len(files), "bytes": total}
 
 
-def tree_memory(roots: List[int]) -> int:
+def tree_memory(roots: list[int]) -> int:
     """The memory, in bytes, of the processes under each root."""
     out = _run("ps", "-A", "-o", "pid=,ppid=,rss=") or ""
-    children: Dict[int, List[int]] = {}
-    rss: Dict[int, int] = {}
+    children: dict[int, list[int]] = {}
+    rss: dict[int, int] = {}
     for line in out.splitlines():
         parts = line.split()
         if len(parts) == 3 and all(p.isdigit() for p in parts):
@@ -141,11 +162,19 @@ def tree_memory(roots: List[int]) -> int:
     return total
 
 
-def docker_stats() -> Dict[str, Tuple[float, int]]:
+def docker_stats() -> dict[str, tuple[float, int]]:
     """Each running container's CPU percentage and memory."""
-    out = _run("docker", "stats", "--no-stream", "--format",
-               "{{.ID}}\t{{.CPUPerc}}\t{{.MemUsage}}") or ""
-    stats: Dict[str, Tuple[float, int]] = {}
+    out = (
+        _run(
+            "docker",
+            "stats",
+            "--no-stream",
+            "--format",
+            "{{.ID}}\t{{.CPUPerc}}\t{{.MemUsage}}",
+        )
+        or ""
+    )
+    stats: dict[str, tuple[float, int]] = {}
     for line in out.splitlines():
         parts = line.split("\t")
         if len(parts) == 3:
@@ -154,7 +183,7 @@ def docker_stats() -> Dict[str, Tuple[float, int]]:
     return stats
 
 
-def measure(trees: List[str], command: List[str]) -> Dict[str, Any]:
+def measure(trees: list[str], command: list[str]) -> dict[str, Any]:
     """Runs the command in each tree at once, sampling as it runs."""
     use_docker = docker_info() is not None
     before = set(docker_stats()) if use_docker else set()
@@ -162,28 +191,34 @@ def measure(trees: List[str], command: List[str]) -> Dict[str, Any]:
     docker_cpu = [0.0]
     done = threading.Event()
 
-    def sample_processes(pids: List[int]) -> None:
+    def sample_processes(pids: list[int]) -> None:
         while not done.wait(INTERVAL):
             peaks["memory"] = max(peaks["memory"], tree_memory(pids))
 
     def sample_docker() -> None:
         last = time.monotonic()
         while not done.is_set():
-            stats = {k: v for k, v in docker_stats().items()
-                     if k not in before}
+            stats = {k: v for k, v in docker_stats().items() if k not in before}
             now = time.monotonic()
-            docker_cpu[0] += sum(c for c, _ in stats.values()) / 100 * (
-                now - last)
+            docker_cpu[0] += sum(c for c, _ in stats.values()) / 100 * (now - last)
             last = now
-            peaks["docker_memory"] = max(peaks["docker_memory"],
-                                         sum(m for _, m in stats.values()))
+            peaks["docker_memory"] = max(
+                peaks["docker_memory"], sum(m for _, m in stats.values())
+            )
             done.wait(INTERVAL)
 
     start = time.monotonic()
-    procs = [subprocess.Popen(command, cwd=tree, stdout=subprocess.DEVNULL,
-                              stderr=subprocess.DEVNULL) for tree in trees]
-    threads = [threading.Thread(target=sample_processes,
-                                args=([p.pid for p in procs],), daemon=True)]
+    procs = [
+        subprocess.Popen(
+            command, cwd=tree, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+        )
+        for tree in trees
+    ]
+    threads = [
+        threading.Thread(
+            target=sample_processes, args=([p.pid for p in procs],), daemon=True
+        )
+    ]
     if use_docker:
         threads.append(threading.Thread(target=sample_docker, daemon=True))
     for thread in threads:
@@ -196,51 +231,65 @@ def measure(trees: List[str], command: List[str]) -> Dict[str, Any]:
     for tree, proc in zip(trees, procs):
         _, status, usage = os.wait4(proc.pid, 0)
         peak += usage.ru_maxrss * (1 if sys.platform == "darwin" else 1024)
-        proc.returncode = os.waitstatus_to_exitcode(status) \
-            if hasattr(os, "waitstatus_to_exitcode") else status >> 8
-        runs.append({"tree": tree, "exit": proc.returncode,
-                     "wall": round(time.monotonic() - start, 2),
-                     "cpu": round(usage.ru_utime + usage.ru_stime, 2)})
+        proc.returncode = (
+            os.waitstatus_to_exitcode(status)
+            if hasattr(os, "waitstatus_to_exitcode")
+            else status >> 8
+        )
+        runs.append(
+            {
+                "tree": tree,
+                "exit": proc.returncode,
+                "wall": round(time.monotonic() - start, 2),
+                "cpu": round(usage.ru_utime + usage.ru_stime, 2),
+            }
+        )
     done.set()
     for thread in threads:
         thread.join(timeout=10)
-    return {"runs": runs, "memory": max(peaks["memory"], peak),
-            "docker_memory": peaks["docker_memory"],
-            "docker_cpu": round(docker_cpu[0], 2)}
+    return {
+        "runs": runs,
+        "memory": max(peaks["memory"], peak),
+        "docker_memory": peaks["docker_memory"],
+        "docker_cpu": round(docker_cpu[0], 2),
+    }
 
 
-def decide(cache: Dict[str, Any]) -> Tuple[int, List[str]]:
+def decide(cache: dict[str, Any]) -> tuple[int, list[str]]:
     """How many builders fit, and why."""
     single = cache.get("single")
     if not single:
         return 1, ["not measured yet"]
     info = cache["machine"]
     wall = max(single["runs"][0]["wall"], 0.01)
-    limits: List[Tuple[int, str]] = [
-        (CEILING, f"the ceiling of {CEILING}")]
+    limits: list[tuple[int, str]] = [(CEILING, f"the ceiling of {CEILING}")]
     if single["memory"]:
-        limits.append((math.floor(info["memory"] * HEADROOM
-                                  / single["memory"]), "memory"))
+        limits.append(
+            (math.floor(info["memory"] * HEADROOM / single["memory"]), "memory")
+        )
     host_cores = single["runs"][0]["cpu"] / wall
     if host_cores >= 0.5:
         limits.append((math.floor(info["cpus"] / host_cores), "CPU"))
     docker = info.get("docker")
     if docker and single.get("docker_memory"):
-        limits.append((math.floor(docker["memory"] * HEADROOM
-                                  / single["docker_memory"]),
-                       "Docker's memory"))
+        limits.append(
+            (
+                math.floor(docker["memory"] * HEADROOM / single["docker_memory"]),
+                "Docker's memory",
+            )
+        )
     docker_cores = single.get("docker_cpu", 0) / wall
     if docker and docker_cores >= 0.5:
-        limits.append((math.floor(docker["cpus"] / docker_cores),
-                       "Docker's CPUs"))
+        limits.append((math.floor(docker["cpus"] / docker_cores), "Docker's CPUs"))
     builders, why = min(limits)
     builders = max(1, builders)
     reasons = [f"{name} allows {n}" for n, name in limits]
     pair = cache.get("pair")
     if pair:
         speedup = 2 * wall / max(max(r["wall"] for r in pair["runs"]), 0.01)
-        reasons.append(f"two at once ran {speedup:.2f} times as fast as "
-                       "one after the other")
+        reasons.append(
+            f"two at once ran {speedup:.2f} times as fast as one after the other"
+        )
         if speedup < 1.2:
             builders = 1
         elif speedup < 1.5:
@@ -249,13 +298,15 @@ def decide(cache: Dict[str, Any]) -> Tuple[int, List[str]]:
     if lowered:
         builders = min(builders, lowered["to"])
         reasons.append(f"lowered to {lowered['to']}: {lowered['reason']}")
-    reasons.insert(0, f"{builders} builders; limited by {why}" if builders > 1
-                   else "1 builder")
+    reasons.insert(
+        0, f"{builders} builders; limited by {why}" if builders > 1 else "1 builder"
+    )
     return builders, reasons
 
 
-def stale(cache: Dict[str, Any], info: Dict[str, Any],
-          now: Dict[str, Any]) -> Optional[str]:
+def stale(
+    cache: dict[str, Any], info: dict[str, Any], now: dict[str, Any]
+) -> str | None:
     """Why the cache must be measured again, or None."""
     if "builders" not in cache or not cache.get("pair"):
         return "not measured yet"
@@ -268,13 +319,12 @@ def stale(cache: Dict[str, Any], info: Dict[str, Any],
         if then[key] and now[key] > then[key] * (1 + GROWTH):
             return f"the project grew: {key} up from {then[key]} to {now[key]}"
     measured = datetime.datetime.fromisoformat(cache["measured_at"])
-    if (datetime.datetime.now(datetime.timezone.utc) - measured).days \
-            > MAX_AGE_DAYS:
+    if (datetime.datetime.now(datetime.timezone.utc) - measured).days > MAX_AGE_DAYS:
         return f"it was measured over {MAX_AGE_DAYS} days ago"
     return None
 
 
-def _load(path: str) -> Dict[str, Any]:
+def _load(path: str) -> dict[str, Any]:
     try:
         with open(path, encoding="utf-8") as stream:
             return json.load(stream)
@@ -282,27 +332,28 @@ def _load(path: str) -> Dict[str, Any]:
         return {}
 
 
-def _save(path: str, cache: Dict[str, Any]) -> None:
+def _save(path: str, cache: dict[str, Any]) -> None:
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w", encoding="utf-8") as stream:
         json.dump(cache, stream, indent=2)
         stream.write("\n")
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     args = list(argv or [])
-    command: List[str] = []
+    command: list[str] = []
     if "--" in args:
-        command = args[args.index("--") + 1:]
-        args = args[:args.index("--")]
+        command = args[args.index("--") + 1 :]
+        args = args[: args.index("--")]
     parser = argparse.ArgumentParser(prog="capacity")
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("measure", "decide", "check", "lower"):
         sub = commands.add_parser(name)
         sub.add_argument("--cache", required=True)
         if name == "measure":
-            sub.add_argument("--as", dest="kind", required=True,
-                             choices=("single", "pair"))
+            sub.add_argument(
+                "--as", dest="kind", required=True, choices=("single", "pair")
+            )
             sub.add_argument("--tree", action="append", required=True)
         if name == "lower":
             sub.add_argument("--to", type=int, required=True)
@@ -319,26 +370,35 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if options.command == "measure":
         trees = options.tree
         if not command or len(trees) != (1 if options.kind == "single" else 2):
-            print("capacity: give a command, and one tree for single or "
-                  "two for pair", file=sys.stderr)
+            print(
+                "capacity: give a command, and one tree for single or two for pair",
+                file=sys.stderr,
+            )
             return 2
         if any(not os.path.isdir(tree) for tree in trees):
             print("capacity: no such tree", file=sys.stderr)
             return 2
         info = machine()
         result = measure(trees, command)
-        cache.update({"machine": info, "fingerprint": fingerprint(info),
-                      "project": project(), options.kind: result,
-                      "measured_at": datetime.datetime.now(
-                          datetime.timezone.utc).isoformat(
-                              timespec="seconds")})
+        cache.update(
+            {
+                "machine": info,
+                "fingerprint": fingerprint(info),
+                "project": project(),
+                options.kind: result,
+                "measured_at": datetime.datetime.now(datetime.timezone.utc).isoformat(
+                    timespec="seconds"
+                ),
+            }
+        )
         cache.pop("lowered", None)
         _save(options.cache, cache)
-        walls = ", ".join(f"{r['wall']}s exit {r['exit']}"
-                          for r in result["runs"])
-        print(f"MEASURED {options.kind}: {walls}; memory "
-              f"{result['memory'] // 2 ** 20} MiB, Docker "
-              f"{result['docker_memory'] // 2 ** 20} MiB")
+        walls = ", ".join(f"{r['wall']}s exit {r['exit']}" for r in result["runs"])
+        print(
+            f"MEASURED {options.kind}: {walls}; memory "
+            f"{result['memory'] // 2**20} MiB, Docker "
+            f"{result['docker_memory'] // 2**20} MiB"
+        )
         return 0
     if options.command == "decide":
         if not cache.get("single"):
@@ -352,8 +412,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print(f"- {reason}")
         return 0
     if options.command == "lower":
-        cache["lowered"] = {"to": max(1, options.to),
-                            "reason": options.reason}
+        cache["lowered"] = {"to": max(1, options.to), "reason": options.reason}
         cache["builders"] = min(cache.get("builders", 1), max(1, options.to))
         _save(options.cache, cache)
         print(f"BUILDERS {cache['builders']}")
@@ -367,8 +426,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     per_builder = cache["single"]["memory"]
     now = builders
     if per_builder and info["free"]:
-        now = max(1, min(builders, math.floor(info["free"] * 0.9
-                                              / per_builder)))
-    print(f"BUILDERS {builders}" + (f", {now} now: memory is in use"
-                                    if now < builders else ""))
+        now = max(1, min(builders, math.floor(info["free"] * 0.9 / per_builder)))
+    print(
+        f"BUILDERS {builders}"
+        + (f", {now} now: memory is in use" if now < builders else "")
+    )
     return 0

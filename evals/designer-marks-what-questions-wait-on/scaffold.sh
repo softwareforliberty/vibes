@@ -11,7 +11,7 @@ fixtures="${here}/../fixtures"
 git init -q -b main .
 cp -R "${fixtures}/research-project/." .
 mkdir -p .vibes .vibes/rounds-eval/draft
-printf '*\n' > .vibes/.gitignore
+printf '*\n' >.vibes/.gitignore
 git add -A
 git -c user.name=evals -c user.email=evals@example.invalid \
   commit -q -m "Fetch the day's sales"

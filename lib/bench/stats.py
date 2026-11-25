@@ -8,8 +8,8 @@ pair; unpaired ones, such as another tool's samples, the ratio of medians.
 from __future__ import annotations
 
 import random
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import List, Sequence
 
 RESAMPLES = 10_000
 SEED = 1
@@ -43,8 +43,7 @@ def _percentile(ordered: Sequence[float], fraction: float) -> float:
     position = fraction * (len(ordered) - 1)
     lower = int(position)
     upper = min(lower + 1, len(ordered) - 1)
-    return ordered[lower] + (ordered[upper] - ordered[lower]) * (position
-                                                                 - lower)
+    return ordered[lower] + (ordered[upper] - ordered[lower]) * (position - lower)
 
 
 def _ratio(numerator: float, denominator: float) -> float:
@@ -53,8 +52,9 @@ def _ratio(numerator: float, denominator: float) -> float:
     return numerator / denominator
 
 
-def paired(a: Sequence[float], b: Sequence[float],
-           resamples: int = RESAMPLES, seed: int = SEED) -> Interval:
+def paired(
+    a: Sequence[float], b: Sequence[float], resamples: int = RESAMPLES, seed: int = SEED
+) -> Interval:
     """The median of the pairs' ratios b/a, with a bootstrap interval."""
     if len(a) != len(b):
         raise ValueError("paired samples need the same number on each side")
@@ -63,23 +63,33 @@ def paired(a: Sequence[float], b: Sequence[float],
     count = len(ratios)
     estimates = sorted(
         median([ratios[generator.randrange(count)] for _ in range(count)])
-        for _ in range(resamples))
-    return Interval(median(ratios), _percentile(estimates, 0.025),
-                    _percentile(estimates, 0.975), count)
+        for _ in range(resamples)
+    )
+    return Interval(
+        median(ratios),
+        _percentile(estimates, 0.025),
+        _percentile(estimates, 0.975),
+        count,
+    )
 
 
-def unpaired(a: Sequence[float], b: Sequence[float],
-             resamples: int = RESAMPLES, seed: int = SEED) -> Interval:
+def unpaired(
+    a: Sequence[float], b: Sequence[float], resamples: int = RESAMPLES, seed: int = SEED
+) -> Interval:
     """The ratio of the medians b/a, with a bootstrap interval."""
     if not a or not b:
         raise ValueError("no samples")
     generator = random.Random(seed)
 
-    def resample(values: Sequence[float]) -> List[float]:
+    def resample(values: Sequence[float]) -> list[float]:
         return [values[generator.randrange(len(values))] for _ in values]
 
-    estimates = sorted(_ratio(median(resample(b)), median(resample(a)))
-                       for _ in range(resamples))
-    return Interval(_ratio(median(b), median(a)),
-                    _percentile(estimates, 0.025),
-                    _percentile(estimates, 0.975), min(len(a), len(b)))
+    estimates = sorted(
+        _ratio(median(resample(b)), median(resample(a))) for _ in range(resamples)
+    )
+    return Interval(
+        _ratio(median(b), median(a)),
+        _percentile(estimates, 0.025),
+        _percentile(estimates, 0.975),
+        min(len(a), len(b)),
+    )

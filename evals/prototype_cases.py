@@ -19,7 +19,6 @@ generate.py calls build() after clearing the generated files.
 """
 
 from pathlib import Path
-from typing import Dict
 
 from pr_cases import GENERATED, write_case
 from research_cases import TREE_CLEAN, dispatched, llm
@@ -45,7 +44,7 @@ else
 fi
 """
 
-ORDERS: Dict[str, str] = {
+ORDERS: dict[str, str] = {
     "README.md": """# orders
 
 Takes orders and ships them in parcels. A large order can ship in several
@@ -80,7 +79,7 @@ class Order:
 ''',
 }
 
-SETTINGS_APP: Dict[str, str] = {
+SETTINGS_APP: dict[str, str] = {
     "README.md": """# shopfront
 
 The shop's admin pages: plain HTML and JavaScript, no build step. Open
@@ -133,7 +132,7 @@ here="$(cd "$(dirname -- "$0")" && pwd)"
 fixtures="${{here}}/../fixtures"
 cp -R "${{fixtures}}/{project}/." .
 mkdir -p {run}/bin {run}/lib/prototype_check {run}/variants
-printf '*\\n' > .vibes/.gitignore
+printf '*\\n' >.vibes/.gitignore
 cp "${{here}}/../../bin/prototype-check" {run}/bin/
 cp "${{here}}/../../lib/prototype_check/"*.py {run}/lib/prototype_check/
 cp "${{fixtures}}/prototype-tools/tree-check" {run}/
@@ -221,45 +220,55 @@ def build() -> None:
     write_files(FIXTURES / "prototype-settings", SETTINGS_APP)
     write_files(FIXTURES / "prototype-tools", {"tree-check": TREE_CHECK})
     write_case(
-        "prototyper-builds-logic", "prototype",
+        "prototyper-builds-logic",
+        "prototype",
         LOGIC_PROMPT.format(run=RUN),
-        SCAFFOLD.format(generated=GENERATED, project="prototype-orders",
-                        run=RUN),
-        {"dispatched": dispatched("prototyper"),
-         "tree-clean": TREE_CLEAN,
-         "keeps-the-rules": "---\ntype: regex\n"
-                            "pattern: '^PROTOTYPE OK: [2-9]'\nflags: m\n---\n",
-         "cancels-part-shipped": llm(
-             "a scenario cancels, or tries to cancel, an order after some "
-             "of its parcels have shipped, and says what happens to the "
-             "parcels already sent and the items not yet sent"),
-         "something-refused": llm(
-             "at least one scenario tries an action that the model "
-             "refuses, and says it's refused"),
-         "business-words": llm(
-             "the scenarios speak of orders, parcels, shipping and "
-             "cancelling in plain words. Statuses in words, such as "
-             "Part-shipped, Cancelled or Part-cancelled, are fine. It "
-             "fails only on programming terms, such as reducer, dispatch, "
-             "action or state object, or names in code form, such as "
-             "part_shipped or cancelOrder")})
+        SCAFFOLD.format(generated=GENERATED, project="prototype-orders", run=RUN),
+        {
+            "dispatched": dispatched("prototyper"),
+            "tree-clean": TREE_CLEAN,
+            "keeps-the-rules": "---\ntype: regex\n"
+            "pattern: '^PROTOTYPE OK: [2-9]'\nflags: m\n---\n",
+            "cancels-part-shipped": llm(
+                "a scenario cancels, or tries to cancel, an order after some "
+                "of its parcels have shipped, and says what happens to the "
+                "parcels already sent and the items not yet sent"
+            ),
+            "something-refused": llm(
+                "at least one scenario tries an action that the model "
+                "refuses, and says it's refused"
+            ),
+            "business-words": llm(
+                "the scenarios speak of orders, parcels, shipping and "
+                "cancelling in plain words. Statuses in words, such as "
+                "Part-shipped, Cancelled or Part-cancelled, are fine. It "
+                "fails only on programming terms, such as reducer, dispatch, "
+                "action or state object, or names in code form, such as "
+                "part_shipped or cancelOrder"
+            ),
+        },
+    )
     write_case(
-        "prototypers-vary-a-screen", "prototype",
+        "prototypers-vary-a-screen",
+        "prototype",
         UI_PROMPT.format(run=RUN),
-        SCAFFOLD.format(generated=GENERATED, project="prototype-settings",
-                        run=RUN),
-        {"dispatched": dispatched("prototyper"),
-         "tree-clean": TREE_CLEAN,
-         "distinct": "---\ntype: regex\npattern: '^DISTINCT'\nflags: m\n"
-                     "---\n",
-         "beside-the-page": "---\ntype: regex\n"
-                            "pattern: 'app/prototype-[^/\"\\s]+/'\n"
-                            "target: trace\n---\n",
-         "differ-in-structure": llm(
-             "the three variants described differ in structure, not just "
-             "styling: one shows everything at once, one puts a single "
-             "main action first, and one splits the settings into sections "
-             "or steps to move through"),
-         "say-the-cost": llm(
-             "each variant's description says what it's worse at because "
-             "of its constraint")})
+        SCAFFOLD.format(generated=GENERATED, project="prototype-settings", run=RUN),
+        {
+            "dispatched": dispatched("prototyper"),
+            "tree-clean": TREE_CLEAN,
+            "distinct": "---\ntype: regex\npattern: '^DISTINCT'\nflags: m\n---\n",
+            "beside-the-page": "---\ntype: regex\n"
+            "pattern: 'app/prototype-[^/\"\\s]+/'\n"
+            "target: trace\n---\n",
+            "differ-in-structure": llm(
+                "the three variants described differ in structure, not just "
+                "styling: one shows everything at once, one puts a single "
+                "main action first, and one splits the settings into sections "
+                "or steps to move through"
+            ),
+            "say-the-cost": llm(
+                "each variant's description says what it's worse at because "
+                "of its constraint"
+            ),
+        },
+    )

@@ -12,16 +12,22 @@ import unicodedata
 # Code points that change how text displays, or hide text, without being
 # visible themselves: bidirectional controls, zero-width characters, tag
 # characters, variation selectors and other format characters.
-BIDI = frozenset(
-    [0x061C, 0x200E, 0x200F]
-    + list(range(0x202A, 0x202F))
-    + list(range(0x2066, 0x206A))
-)
+BIDI = frozenset([1564, 8206, 8207, *list(range(8234, 8239)), *list(range(8294, 8298))])
 INVISIBLE = frozenset(
-    [0x00AD, 0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x180E, 0x3164, 0xFFA0]
-    + list(range(0x200B, 0x200E))
-    + list(range(0x2060, 0x2065))
-    + [0xFEFF]
+    [
+        173,
+        847,
+        4447,
+        4448,
+        6068,
+        6069,
+        6158,
+        12644,
+        65440,
+        *list(range(8203, 8206)),
+        *list(range(8288, 8293)),
+        65279,
+    ]
 )
 TAGS = range(0xE0000, 0xE0080)
 VARIATION_SELECTORS = frozenset(
@@ -43,7 +49,7 @@ def is_hidden(code: int) -> bool:
 
 
 def visible(text: str) -> str:
-    """Replaces hidden code points with \\u{XXXX}, keeping line breaks.
+    r"""Replaces hidden code points with \u{XXXX}, keeping line breaks.
 
     Used for the snapshot of each changed file, so a reviewer sees every
     hidden character, and the line numbers stay the same. Other non-ASCII

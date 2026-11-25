@@ -32,17 +32,27 @@ TRACKER = ".vibes-tracker"
 GUIDES = "# Guides:"
 SHOWN = 10
 # Words that, gained by a changed line, can turn a failure into a pass.
-IGNORES_FAILURE = ("||", "true", ":", "exit", "return", "+e", "--exit-zero",
-                   "--exit-zero-even-if-changed", "--no-fail")
+IGNORES_FAILURE = (
+    "||",
+    "true",
+    ":",
+    "exit",
+    "return",
+    "+e",
+    "--exit-zero",
+    "--exit-zero-even-if-changed",
+    "--no-fail",
+)
 # First words of an added line that can end the checks early or stop a
 # failure from ending them.
 ENDS_EARLY = ("exit", "return")
 
 
 def git(directory, *args):
-    """git's output, or None when it fails."""
-    found = subprocess.run(["git", "-C", directory, *args],
-                           capture_output=True, check=False)
+    """Git's output, or None when it fails."""
+    found = subprocess.run(
+        ["git", "-C", directory, *args], capture_output=True, check=False
+    )
     if found.returncode != 0:
         return None
     return found.stdout.decode("utf-8", "replace")
@@ -50,7 +60,8 @@ def git(directory, *args):
 
 def counts(line):
     """The line's words, unless it's blank or a comment that doesn't
-    matter."""
+    matter.
+    """
     text = line.strip()
     if not text or (text.startswith("#") and not text.startswith(GUIDES)):
         return None
@@ -59,40 +70,46 @@ def counts(line):
 
 def keeps(words, kept):
     """Whether a new line keeps every word of an old one, and gains none
-    that could ignore a failure."""
+    that could ignore a failure.
+    """
     gained = kept - words
     return not words - kept and not any(
-        word in IGNORES_FAILURE or "||" in word for word in gained)
+        word in IGNORES_FAILURE or "||" in word for word in gained
+    )
 
 
 def escapes(line):
     """Whether an added line can end the checks early, such as exit 0, or
-    stop a failure from ending them, such as set +e."""
+    stop a failure from ending them, such as set +e.
+    """
     words = line.split()
-    return bool(words) and (words[0] in ENDS_EARLY
-                            or (words[0] == "set" and "+e" in words[1:]))
+    return bool(words) and (
+        words[0] in ENDS_EARLY or (words[0] == "set" and "+e" in words[1:])
+    )
 
 
 def commands(text):
     """The text's lines, each continued line joined to the one before it,
-    so a command wrapped differently keeps the same words."""
+    so a command wrapped differently keeps the same words.
+    """
     return text.replace("\\\n", " ").splitlines()
 
 
 def loosened(old, new):
     """Each way the new text loosens the old: a line removed or changed,
-    or one added that ends the checks early."""
+    or one added that ends the checks early.
+    """
     old_lines, new_lines = commands(old), commands(new)
     gone, added, found = [], [], []
-    matcher = difflib.SequenceMatcher(None, old_lines, new_lines,
-                                      autojunk=False)
+    matcher = difflib.SequenceMatcher(None, old_lines, new_lines, autojunk=False)
     for tag, i1, i2, j1, j2 in matcher.get_opcodes():
         if tag in ("delete", "replace"):
             gone += old_lines[i1:i2]
         if tag in ("insert", "replace"):
             added += [c for c in map(counts, new_lines[j1:j2]) if c]
-            found += [f"adds `{line.strip()}`" for line in new_lines[j1:j2]
-                      if escapes(line)]
+            found += [
+                f"adds `{line.strip()}`" for line in new_lines[j1:j2] if escapes(line)
+            ]
     for line in gone:
         words = counts(line)
         if words and not any(keeps(words, kept) for kept in added):
@@ -105,8 +122,7 @@ def loosenings(directory):
     if root is None:
         return []
     root = root.strip()
-    branch = (git(root, "symbolic-ref", "--quiet", "--short", "HEAD")
-              or "").strip()
+    branch = (git(root, "symbolic-ref", "--quiet", "--short", "HEAD") or "").strip()
     if branch.startswith("spike/"):
         return []
     found = []
@@ -121,10 +137,10 @@ def loosenings(directory):
         if not staged or not os.path.isfile(full):
             found.append(f"{path}: deleted")
             continue
-        if executable and (staged.split()[0] != "100755"
-                           or not os.access(full, os.X_OK)):
-            found.append(f"{path}: no longer executable, which turns "
-                         "the gate off")
+        if executable and (
+            staged.split()[0] != "100755" or not os.access(full, os.X_OK)
+        ):
+            found.append(f"{path}: no longer executable, which turns the gate off")
         versions = [git(root, "show", f":{path}") or ""]
         with open(full, encoding="utf-8", errors="replace") as stream:
             versions.append(stream.read())
@@ -135,13 +151,14 @@ def loosenings(directory):
     if git(root, "rev-parse", "--verify", "--quiet", "HEAD") is None:
         tracker = git(root, "ls-files", "--", TRACKER)
     else:
-        tracker = git(root, "diff", "--cached", "--name-only", "HEAD", "--",
-                      TRACKER)
+        tracker = git(root, "diff", "--cached", "--name-only", "HEAD", "--", TRACKER)
     if (tracker or "").strip():
-        found.append(f"{TRACKER}: changes the commands vibes runs against "
-                     "the issue tracker, as you")
+        found.append(
+            f"{TRACKER}: changes the commands vibes runs against "
+            "the issue tracker, as you"
+        )
     if len(found) > SHOWN:
-        found = found[:SHOWN] + [f"and {len(found) - SHOWN} more"]
+        found = [*found[:SHOWN], f"and {len(found) - SHOWN} more"]
     return found
 
 

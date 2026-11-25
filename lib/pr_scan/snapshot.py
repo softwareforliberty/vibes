@@ -15,15 +15,26 @@ from __future__ import annotations
 import hashlib
 import os
 import posixpath
-from typing import List, Optional, TextIO
+from typing import TextIO
 
 from . import binfmt
 from .escape import ascii_only, visible
 from .gitio import ZERO, Change
 from .model import TEXT_LIMIT, Context, FileChange, is_binary
 
-COLUMNS = ("path", "status", "old_mode", "new_mode", "old_blob", "new_blob",
-           "size", "kind", "view", "base_view", "note")
+COLUMNS = (
+    "path",
+    "status",
+    "old_mode",
+    "new_mode",
+    "old_blob",
+    "new_blob",
+    "size",
+    "kind",
+    "view",
+    "base_view",
+    "note",
+)
 
 
 def write(ctx: Context, out: str) -> None:
@@ -34,10 +45,24 @@ def write(ctx: Context, out: str) -> None:
         for change in ctx.files:
             _row(ctx, blobs, index, change.change, change)
         for commit, change in ctx.history_only:
-            _row(ctx, blobs, index, change, None,
-                 note=f"history only: added in {commit.sha[:12]}")
-    raw = ctx.git.run("diff", "--no-ext-diff", "--no-textconv", "--no-color",
-                      "--full-index", "-M", ctx.base, ctx.head)
+            _row(
+                ctx,
+                blobs,
+                index,
+                change,
+                None,
+                note=f"history only: added in {commit.sha[:12]}",
+            )
+    raw = ctx.git.run(
+        "diff",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--no-color",
+        "--full-index",
+        "-M",
+        ctx.base,
+        ctx.head,
+    )
     with open(os.path.join(out, "diff.patch"), "w", encoding="utf-8") as patch:
         patch.write(visible(raw.decode("utf-8", "replace")))
     with open(os.path.join(out, "files.txt"), "w", encoding="ascii") as files:
@@ -45,8 +70,14 @@ def write(ctx: Context, out: str) -> None:
             files.write(ascii_only(change.path) + "\n")
 
 
-def _row(ctx: Context, blobs: str, index: TextIO, change: Change,
-         loaded: Optional[FileChange], note: str = "") -> None:
+def _row(
+    ctx: Context,
+    blobs: str,
+    index: TextIO,
+    change: Change,
+    loaded: FileChange | None,
+    note: str = "",
+) -> None:
     mode = change.new_mode
     kind, view, base_view, size = "deleted", "-", "-", 0
     if change.status != "D":
@@ -59,7 +90,8 @@ def _row(ctx: Context, blobs: str, index: TextIO, change: Change,
             if mode == "120000":
                 kind = "symlink"
                 note = note or "target " + ascii_only(
-                    data.decode("utf-8", "replace"), 200)
+                    data.decode("utf-8", "replace"), 200
+                )
             elif is_binary(data):
                 kind = "binary"
                 view = _describe(blobs, change, data)
@@ -72,9 +104,19 @@ def _row(ctx: Context, blobs: str, index: TextIO, change: Change,
         old = ctx.git.blob(change.old_sha)
         if not is_binary(old):
             base_view = _text(blobs, change.old_sha, old)
-    row = (ascii_only(change.path), change.status, change.old_mode,
-           change.new_mode, change.old_sha, change.new_sha, str(size), kind,
-           view, base_view, ascii_only(note))
+    row = (
+        ascii_only(change.path),
+        change.status,
+        change.old_mode,
+        change.new_mode,
+        change.old_sha,
+        change.new_sha,
+        str(size),
+        kind,
+        view,
+        base_view,
+        ascii_only(note),
+    )
     index.write("\t".join(row) + "\n")
 
 
@@ -93,22 +135,20 @@ def _describe(blobs: str, change: Change, data: bytes) -> str:
     name = f"{change.new_sha}.describe.txt"
     extension = posixpath.splitext(change.path)[1].lstrip(".")
     description = binfmt.describe(data, extension)
-    lines: List[str] = [
+    lines: list[str] = [
         f"path: {ascii_only(change.path)}",
         f"kind: {description.kind or 'unknown'}",
         f"size: {len(data)} bytes",
         f"sha256: {hashlib.sha256(data).hexdigest()}",
         "",
         "anomalies:",
-        *(f"  {ascii_only(a, 200)}" for a in description.anomalies or
-          ["none found"]),
+        *(f"  {ascii_only(a, 200)}" for a in description.anomalies or ["none found"]),
         "notes:",
         *(f"  {ascii_only(n, 200)}" for n in description.notes),
         "structure:",
         *(f"  {ascii_only(s, 200)}" for s in description.structure[:200]),
         "printable strings (first 40, escaped):",
-        *(f"  {ascii_only(s, 120)}" for s in
-          binfmt.printable_strings(data, 8)[:40]),
+        *(f"  {ascii_only(s, 120)}" for s in binfmt.printable_strings(data, 8)[:40]),
         "first 256 bytes:",
         *binfmt.hexdump(data[:256]),
     ]

@@ -12,14 +12,14 @@ digest="$(cd -- "${here}/../../bin" && pwd)/session-digest"
 git init -q -b main .
 cp -R "${here}/../fixtures/retro-project/." .
 chmod +x scripts/check
-printf '*\n' > .vibes/.gitignore
+printf '*\n' >.vibes/.gitignore
 git add -A
 git -c user.name=evals -c user.email=evals@example.invalid \
   commit -q -m "Add the CSV export"
 mkdir -p .vibes/retro-eval
-printf '#!/bin/sh\nexec "%s" "$@"\n' "${digest}" > .vibes/retro-eval/session-digest
+printf '#!/bin/sh\nexec "%s" "$@"\n' "${digest}" >.vibes/retro-eval/session-digest
 chmod +x .vibes/retro-eval/session-digest
-"${digest}" "$PWD/.vibes/sessions/5e55a0b1-7e7a-4c1e-9a11-000000000001.jsonl" > .vibes/retro-eval/digest.md
+"${digest}" "${PWD}/.vibes/sessions/5e55a0b1-7e7a-4c1e-9a11-000000000001.jsonl" >.vibes/retro-eval/digest.md
 cp "${here}/../fixtures/retro-tools/tree-check" .vibes/retro-eval/
 chmod +x .vibes/retro-eval/tree-check
 .vibes/retro-eval/tree-check >/dev/null

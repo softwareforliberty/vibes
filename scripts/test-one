@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+#
+# Run only the tests given, while you work. The gate runs every fast test
+# before each commit.
+#
+# Usage: scripts/test-one <test>...
+#   tests/<tool>/                      every test in a folder
+#   tests/<tool>/test_x.py             every test in a file
+#   tests/<tool>/test_x.py::Class      one test class
+#   tests/<tool>/test_x.py::Class.test one test
+#   bin/<tool>, lib/<tool>/..., hooks/... the tests of that code
+# With no argument, it lists the test files. VIBES_SLOW_TESTS=1 runs the
+# slow tests too.
+
+set -euo pipefail
+
+err() {
+  printf 'test-one: %s\n' "$*" >&2
+}
+
+# Prints the test folder for a file of the code under test, such as
+# tests/pr_scan for bin/pr-scan or lib/pr_scan/model.py, or the path given.
+tests_for() {
+  local path="$1" tool
+  case "${path}" in
+    bin/*) tool="${path#bin/}" ;;
+    lib/*/*) tool="${path#lib/}" ;;
+    hooks/*) tool=hooks ;;
+    *)
+      printf '%s\n' "${path}"
+      return
+      ;;
+  esac
+  tool="${tool%%/*}"
+  tool="${tool//-/_}"
+  if [[ -d "tests/${tool}" ]]; then
+    printf 'tests/%s\n' "${tool}"
+  else
+    printf '%s\n' "${path}"
+  fi
+}
+
+# Runs one named test, folder, file, class or method.
+run_one() {
+  local name="$1" path member="" dir module
+  [[ "${name}" == *::* ]] && member="${name#*::}"
+  path="$(tests_for "${name%%::*}")"
+  path="${path%/}"
+  if [[ -d "${path}" && "${path}" == tests/* && -z "${member}" ]]; then
+    python3 -I -B -m unittest discover -s "${path}" -t "${path}"
+    return
+  fi
+  if [[ ! -f "${path}" || "${path}" != tests/*/test_*.py ]]; then
+    err "no test file or folder: ${path} (use tests/<tool>/test_<name>.py)"
+    return 2
+  fi
+  dir="${path%/*}"
+  module="${path##*/}"
+  module="${module%.py}"
+  # The folder is the top level, so each test imports its folder's support
+  # module, as the gate's run does. -I would leave the folder off the path,
+  # so its parts that matter here, -E and -s, are given instead.
+  (
+    cd -- "${dir}"
+    python3 -E -s -B -m unittest "${module}${member:+.${member}}"
+  )
+}
+
+main() {
+  cd -- "$(git rev-parse --show-toplevel)"
+  if (($# == 0)); then
+    find tests -name 'test_*.py' | sort
+    return
+  fi
+  local name status=0 result
+  for name in "$@"; do
+    result=0
+    run_one "${name}" || result=$?
+    if ((result == 2)); then
+      exit 2
+    fi
+    ((result == 0)) || status=1
+  done
+  exit "${status}"
+}
+
+main "$@"

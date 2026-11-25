@@ -8,8 +8,10 @@ import sys
 import tempfile
 import unittest
 
+# support puts lib/ on the path, so it comes first.
 from support import BENCH
 
+# isort: split
 from bench import samples, verdict
 
 HARNESS = """import sys
@@ -30,20 +32,36 @@ class RunTest(unittest.TestCase):
     def tree(self, name: str, answer: str) -> str:
         path = os.path.join(self.root, name)
         os.makedirs(path)
-        with open(os.path.join(path, "answer.txt"), "w",
-                  encoding="utf-8") as stream:
+        with open(os.path.join(path, "answer.txt"), "w", encoding="utf-8") as stream:
             stream.write(answer)
         return path
 
     def bench(self, *args: str) -> subprocess.CompletedProcess:
-        return subprocess.run([BENCH, *args], capture_output=True, text=True,
-                              check=False)
+        return subprocess.run(
+            [BENCH, *args], capture_output=True, text=True, check=False
+        )
 
     def run_pairs(self, out: str, a: str, b: str, *extra: str):
-        return self.bench("run", "--out", out, "--a", a, "--b", b,
-                          "--pairs", "3", "--max-pairs", "3", "--min-time",
-                          "0", *extra, "--", sys.executable, self.harness,
-                          "{tree}")
+        return self.bench(
+            "run",
+            "--out",
+            out,
+            "--a",
+            a,
+            "--b",
+            b,
+            "--pairs",
+            "3",
+            "--max-pairs",
+            "3",
+            "--min-time",
+            "0",
+            *extra,
+            "--",
+            sys.executable,
+            self.harness,
+            "{tree}",
+        )
 
     def test_measures_each_side_and_its_metrics(self) -> None:
         a, b = self.tree("a", "42"), self.tree("b", "42")
@@ -52,8 +70,7 @@ class RunTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("3 pairs", result.stdout)
         table = samples.by_measure(samples.read_samples(out))
-        for measure in ("wall", "user", "sys", "cpu", "rss_kib",
-                        "metric.items"):
+        for measure in ("wall", "user", "sys", "cpu", "rss_kib", "metric.items"):
             self.assertEqual(len(table[measure][0]), 3, measure)
         self.assertEqual(table["metric.items"][1], [7.0, 7.0, 7.0])
         self.assertGreater(table["rss_kib"][0][0], 1000)
@@ -83,9 +100,18 @@ class RunTest(unittest.TestCase):
 
     def test_the_command_must_name_the_tree(self) -> None:
         a, b = self.tree("a", "42"), self.tree("b", "42")
-        result = self.bench("run", "--out", os.path.join(self.root, "m"),
-                            "--a", a, "--b", b, "--", sys.executable,
-                            self.harness)
+        result = self.bench(
+            "run",
+            "--out",
+            os.path.join(self.root, "m"),
+            "--a",
+            a,
+            "--b",
+            b,
+            "--",
+            sys.executable,
+            self.harness,
+        )
         self.assertEqual(result.returncode, 2)
         self.assertIn("{tree}", result.stderr)
 
@@ -98,8 +124,17 @@ class RunTest(unittest.TestCase):
     def test_tests_records_the_result(self) -> None:
         tree = self.tree("t", "42")
         out = os.path.join(self.root, "m")
-        result = self.bench("tests", "--out", out, "--tree", tree, "--",
-                            sys.executable, "-c", "import sys; sys.exit(3)")
+        result = self.bench(
+            "tests",
+            "--out",
+            out,
+            "--tree",
+            tree,
+            "--",
+            sys.executable,
+            "-c",
+            "import sys; sys.exit(3)",
+        )
         self.assertEqual(result.returncode, 0)
         self.assertIn("FAILED", result.stdout)
         self.assertEqual(samples.read_json(out, samples.TESTS)["status"], 3)
@@ -111,8 +146,7 @@ class RunTest(unittest.TestCase):
             with open(files[-1], "w", encoding="utf-8") as stream:
                 stream.write(values)
         out = os.path.join(self.root, "m")
-        result = self.bench("import", "--out", out, "--a", files[0],
-                            "--b", files[1])
+        result = self.bench("import", "--out", out, "--a", files[0], "--b", files[1])
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(verdict.interval(out, "wall").ratio, 0.5)
 

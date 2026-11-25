@@ -17,15 +17,35 @@ import sys
 LIMIT = 50
 SEPARATORS = {";", "&", "&&", "|", "||", "\n"}
 # git's options that come before the subcommand and take a value.
-GIT_VALUE_OPTIONS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace",
-                     "--exec-path", "--config-env", "--super-prefix"}
+GIT_VALUE_OPTIONS = {
+    "-C",
+    "-c",
+    "--git-dir",
+    "--work-tree",
+    "--namespace",
+    "--exec-path",
+    "--config-env",
+    "--super-prefix",
+}
 # git commit's options that take the message from elsewhere.
-REUSE_OPTIONS = ("-c", "-C", "--reuse-message", "--reedit-message",
-                 "--fixup", "--squash", "--template", "-t")
-HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)(\w+)\1[^\n]*\n(.*?)\n[ \t]*\2[ \t]*(?:\n|$)",
-                     re.DOTALL)
-CAT_HEREDOC = re.compile(r"\A\$\(\s*cat\s+<<-?[ \t]*(['\"]?)(\w+)\1[ \t]*\n"
-                         r"(.*?)\n[ \t]*\2[ \t]*\n?\s*\)\s*\Z", re.DOTALL)
+REUSE_OPTIONS = (
+    "-c",
+    "-C",
+    "--reuse-message",
+    "--reedit-message",
+    "--fixup",
+    "--squash",
+    "--template",
+    "-t",
+)
+HEREDOC = re.compile(
+    r"<<-?[ \t]*(['\"]?)(\w+)\1[^\n]*\n(.*?)\n[ \t]*\2[ \t]*(?:\n|$)", re.DOTALL
+)
+CAT_HEREDOC = re.compile(
+    r"\A\$\(\s*cat\s+<<-?[ \t]*(['\"]?)(\w+)\1[ \t]*\n"
+    r"(.*?)\n[ \t]*\2[ \t]*\n?\s*\)\s*\Z",
+    re.DOTALL,
+)
 
 
 def subject(message):
@@ -64,7 +84,7 @@ class Commit:
             return 2
         for prefix in ("--message=", "--file="):
             if word.startswith(prefix):
-                self.value(prefix[:-1], word[len(prefix):])
+                self.value(prefix[:-1], word[len(prefix) :])
                 return 1
         if word.startswith(REUSE_OPTIONS):
             self.unknown = True
@@ -72,7 +92,7 @@ class Commit:
         if word.startswith("-") and not word.startswith("--"):
             for i, char in enumerate(word[1:], 1):
                 if char in "mF":
-                    rest = word[i + 1:]
+                    rest = word[i + 1 :]
                     if rest:
                         self.value("-" + char, rest)
                         return 1
@@ -188,8 +208,7 @@ def main(argv):
             words = words_of(command)
         except ValueError:
             return 0
-        messages = [message_of(commit, command, argv[1])
-                    for commit in commits(words)]
+        messages = [message_of(commit, command, argv[1]) for commit in commits(words)]
     for line in long_subjects(messages):
         print(f"{len(line)}\t{line}")
     return 0

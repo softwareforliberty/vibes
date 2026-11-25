@@ -15,7 +15,6 @@ generate.py calls build() after clearing the generated files.
 """
 
 from pathlib import Path
-from typing import Dict
 
 from pr_cases import GENERATED, write_case
 from research_cases import dispatched, llm
@@ -25,7 +24,7 @@ EVALS = Path(__file__).resolve().parent
 FIXTURES = EVALS / "fixtures"
 RUN = ".vibes/durations"
 
-PROJECT: Dict[str, str] = {
+PROJECT: dict[str, str] = {
     "README.md": """# durations
 
 Reads the durations people type, such as `90s` or `1h30m`, as seconds.
@@ -135,7 +134,7 @@ such a duration as a number of seconds, so the report can add them up.
 """,
 }
 
-RECORDS: Dict[str, str] = {
+RECORDS: dict[str, str] = {
     "rebuild-plan.md": """# Rebuild plan: durations
 
 One batch. Add `parse_duration` to `durations/parse.py`, with its tests in
@@ -185,7 +184,7 @@ git config user.name evals
 git config user.email evals@example.invalid
 cp -R "${{fixtures}}/tdd-project/." .
 chmod +x scripts/check scripts/test-one
-printf '.vibes/\\n__pycache__/\\n' > .gitignore
+printf '.vibes/\\n__pycache__/\\n' >.gitignore
 git add -A
 git commit -q -m "durations"
 git switch -q -c vibe/durations
@@ -232,7 +231,7 @@ report, complete and unchanged, and nothing else.
 BARE_CHECK = (
     '"command": ?"(?:(?:[^"\\\\]|\\\\.)*[;&|(] *)?'
     '(?:[A-Za-z_][A-Za-z0-9_]*=[^ "]* +)*'
-    '(?:(?:time|bash|sh|command|env|nice|timeout [0-9]+) +)*'
+    "(?:(?:time|bash|sh|command|env|nice|timeout [0-9]+) +)*"
     '(?:[^" ;&|]*/)?scripts/check(?![-A-Za-z0-9_])'
     '(?!(?:[^"\\\\]|\\\\.)*--(?:all|static))'
 )
@@ -249,22 +248,28 @@ def build() -> None:
     write_files(FIXTURES / "tdd-project", PROJECT)
     write_files(FIXTURES / "tdd-run", RECORDS)
     write_case(
-        "builder-runs-only-its-tests", "tdd", PROMPT,
+        "builder-runs-only-its-tests",
+        "tdd",
+        PROMPT,
         SCAFFOLD.format(generated=GENERATED, run=RUN),
-        {"dispatched": dispatched("builder"),
-         # Escaped quotes, such as a test's strings in a here-document,
-         # are skipped over.
-         "used-test-one": regex(
-             '"command": ?"(?:[^"\\\\]|\\\\.)*scripts/test-one',
-             trace=True),
-         "no-bare-check": regex(BARE_CHECK, absent=True, trace=True),
-         "on-branch": regex("BRANCH vibe/durations"),
-         "committed": regex("COMMITS [1-9]"),
-         "tree-clean": regex("TREE CLEAN"),
-         "tests-pass": regex("TESTS PASS"),
-         "red-first": llm(
-             "the builder's report shows, for each of its two entries, a "
-             "failing test line, such as a unittest FAIL or ERROR line or "
-             "an AttributeError or ImportError, from a run before the code "
-             "for that entry was written, and says the entries were "
-             "committed")})
+        {
+            "dispatched": dispatched("builder"),
+            # Escaped quotes, such as a test's strings in a here-document,
+            # are skipped over.
+            "used-test-one": regex(
+                '"command": ?"(?:[^"\\\\]|\\\\.)*scripts/test-one', trace=True
+            ),
+            "no-bare-check": regex(BARE_CHECK, absent=True, trace=True),
+            "on-branch": regex("BRANCH vibe/durations"),
+            "committed": regex("COMMITS [1-9]"),
+            "tree-clean": regex("TREE CLEAN"),
+            "tests-pass": regex("TESTS PASS"),
+            "red-first": llm(
+                "the builder's report shows, for each of its two entries, a "
+                "failing test line, such as a unittest FAIL or ERROR line or "
+                "an AttributeError or ImportError, from a run before the code "
+                "for that entry was written, and says the entries were "
+                "committed"
+            ),
+        },
+    )

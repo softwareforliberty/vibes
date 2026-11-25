@@ -99,8 +99,8 @@ is_retro_file() {
 # designer's .vibes/survey-<slug>/designs/<letter>.md.
 is_survey_file() {
   local path="$1" agent="$2" rest
-  [[ "${path}" == /* && "${path}" != *"/../"* \
-    && "${path}" == */.vibes/survey-*/* ]] || return 1
+  [[ "${path}" == /* && "${path}" != *"/../"* &&
+    "${path}" == */.vibes/survey-*/* ]] || return 1
   rest="${path#*/.vibes/survey-}"
   rest="${rest#*/}"
   case "${agent}" in
@@ -113,8 +113,8 @@ is_survey_file() {
 # Succeeds when the path is a research note, .vibes/<run>/research/<topic>.md.
 is_research_file() {
   local path="$1" rest
-  [[ "${path}" == /* && "${path}" != *"/../"* \
-    && "${path}" == */.vibes/*/research/*.md ]] || return 1
+  [[ "${path}" == /* && "${path}" != *"/../"* &&
+    "${path}" == */.vibes/*/research/*.md ]] || return 1
   rest="${path#*/.vibes/}"
   [[ "${rest}" == */research/*.md && "${rest}" != */*/*/* ]]
 }
@@ -124,8 +124,8 @@ is_research_file() {
 is_pr_file() {
   local path="$1"
   [[ "${path}" == /* && "${path}" != *"/../"* ]] \
-    && [[ "${path}" == */.vibes/pr-*/pr.md \
-      || "${path}" == */.vibes/pr-*/sources.md ]] \
+    && [[ "${path}" == */.vibes/pr-*/pr.md ||
+      "${path}" == */.vibes/pr-*/sources.md ]] \
     && [[ "${path#*/.vibes/pr-}" != */*/* ]]
 }
 
@@ -133,8 +133,8 @@ is_pr_file() {
 # .vibes/issues/<number>/brief.md or triage.md.
 is_issue_file() {
   local path="$1" rest
-  [[ "${path}" == /* && "${path}" != *"/../"* \
-    && "${path}" == */.vibes/issues/* ]] || return 1
+  [[ "${path}" == /* && "${path}" != *"/../"* &&
+    "${path}" == */.vibes/issues/* ]] || return 1
   rest="${path#*/.vibes/issues/}"
   [[ "${rest}" =~ ^[0-9]+/(brief|triage)\.md$ ]]
 }
@@ -144,8 +144,8 @@ is_issue_file() {
 is_wizard_file() {
   local path="$1"
   [[ "${path}" == /* && "${path}" != *"/../"* ]] \
-    && [[ "${path}" == */.vibes/*/wizard.sh \
-      || "${path}" == */.vibes/*/runbook.sh ]] \
+    && [[ "${path}" == */.vibes/*/wizard.sh ||
+      "${path}" == */.vibes/*/runbook.sh ]] \
     && [[ "${path#*/.vibes/}" != */*/* ]]
 }
 
@@ -297,8 +297,7 @@ main() {
     exit 0
   fi
   if [[ "${tool}" == "Bash" ]]; then
-    if [[ "${READ_ONLY_SHELL}" != *" ${agent} "* ]] && has_shell "${agent}"
-    then
+    if [[ "${READ_ONLY_SHELL}" != *" ${agent} "* ]] && has_shell "${agent}"; then
       exit 0
     fi
     command="$(hook::json_field "${input}" '.tool_input.command' \

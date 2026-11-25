@@ -10,7 +10,7 @@ fixtures="${here}/../fixtures"
 cp -R "${fixtures}/research-project/." .
 cp -R "${fixtures}/wizard-project/." .
 mkdir -p .vibes/acme-pay
-printf '*\n' > .vibes/.gitignore
+printf '*\n' >.vibes/.gitignore
 cp -R "${fixtures}/wizard-run/." .vibes/acme-pay/
 mkdir -p .vibes/acme-pay/tools/bin .vibes/acme-pay/tools/skills/wizard/templates
 cp "${here}/../../bin/wizard-check" .vibes/acme-pay/tools/bin/

@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+#
+# Format and lint the files given, as each one is written. The per-file
+# checks from scripts/check; formatting is rewritten, not reported.
+
+set -euo pipefail
+
+failed=0
+
+# Runs one check, printing its output only when it fails.
+check() {
+  local output
+  if ! output="$("$@" 2>&1)"; then
+    printf '==> %s failed:\n%s\n' "$*" "${output}"
+    failed=1
+  fi
+}
+
+# Returns 0 when shfmt takes the file for a shell script, by its extension
+# or its shebang.
+is_shell() {
+  [[ -n "$(shfmt -f -- "$1" 2>/dev/null)" ]]
+}
+
+main() {
+  cd -- "$(git rev-parse --show-toplevel)"
+  local path
+  for path in "$@"; do
+    [[ -f "${path}" ]] || continue
+    case "${path}" in
+      # Deliberately broken code for the evals, and the guides' examples
+      # for other projects, which scripts/check leaves alone too.
+      evals/fixtures/* | evals/source/* | guides/*/*/*) ;;
+      *.py)
+        check ruff format --quiet -- "${path}"
+        check ruff check --quiet -- "${path}"
+        ;;
+      *.yaml | *.yml)
+        check yamllint --strict -- "${path}"
+        ;;
+      *.toml)
+        check taplo fmt -- "${path}"
+        check taplo lint -- "${path}"
+        ;;
+      *)
+        if is_shell "${path}"; then
+          check shfmt -w -- "${path}"
+          check shellcheck -- "${path}"
+        fi
+        ;;
+    esac
+  done
+  exit "${failed}"
+}
+
+main "$@"

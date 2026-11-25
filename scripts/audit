@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+#
+# Run the checks too slow, or too broad, for every commit: every test,
+# function complexity and duplicated code. Run it before finishing a task,
+# and in CI.
+#
+# gitleaks is left out: with it installed, bin/pr-prepare lets a git
+# filter, driver or hook from the pull request run, and
+# tests/pr_scan/test_safety.py fails. Add it once that's fixed.
+#
+# Usage: scripts/audit
+
+set -euo pipefail
+
+failed=()
+
+# Runs one check, printing its output only when it fails.
+check() {
+  local name="$1" output
+  shift
+  if output="$("$@" 2>&1)"; then
+    printf 'ok: %s\n' "${name}"
+  else
+    printf '==> %s failed:\n%s\n' "${name}" "${output}"
+    failed+=("${name}")
+  fi
+}
+
+main() {
+  cd -- "$(git rev-parse --show-toplevel)"
+
+  check 'all checks and tests' scripts/check --all
+  check 'complexity' lizard -l python -C 10 -L 60 -w lib hooks/lib evals/*.py
+  check 'duplication' jscpd .
+
+  if ((${#failed[@]} > 0)); then
+    printf 'Failed: %s\n' "${failed[*]}" >&2
+    exit 1
+  fi
+}
+
+main "$@"

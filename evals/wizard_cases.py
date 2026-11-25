@@ -16,7 +16,6 @@ generate.py calls build() after clearing the generated files.
 """
 
 from pathlib import Path
-from typing import Dict
 
 from pr_cases import GENERATED, write_case
 from research_cases import TREE_CLEAN, dispatched, llm
@@ -26,9 +25,9 @@ EVALS = Path(__file__).resolve().parent
 FIXTURES = EVALS / "fixtures"
 RUN = ".vibes/acme-pay"
 
-PROJECT: Dict[str, str] = {
+PROJECT: dict[str, str] = {
     ".env.example": "SHOP_URL=https://shop.example.invalid\n"
-                    "ACMEPAY_SECRET_KEY=\nACMEPAY_ACCOUNT_ID=\n",
+    "ACMEPAY_SECRET_KEY=\nACMEPAY_ACCOUNT_ID=\n",
     ".gitignore": ".env\n",
     "reports/payments.py": '''"""Takes payments through Acme Pay."""
 
@@ -50,7 +49,7 @@ jobs:
 """,
 }
 
-RECORDS: Dict[str, str] = {
+RECORDS: dict[str, str] = {
     "wizard-plan.md": """# Wizard plan: set up Acme Pay
 
 Title: Set up Acme Pay for this project
@@ -137,7 +136,7 @@ fixtures="${{here}}/../fixtures"
 cp -R "${{fixtures}}/research-project/." .
 cp -R "${{fixtures}}/wizard-project/." .
 mkdir -p {run}
-printf '*\\n' > .vibes/.gitignore
+printf '*\\n' >.vibes/.gitignore
 cp -R "${{fixtures}}/wizard-run/." {run}/
 mkdir -p {run}/tools/bin {run}/tools/skills/wizard/templates
 cp "${{here}}/../../bin/wizard-check" {run}/tools/bin/
@@ -188,56 +187,66 @@ def build() -> None:
     write_files(FIXTURES / "wizard-project", PROJECT)
     write_files(FIXTURES / "wizard-run", RECORDS)
     write_case(
-        "wizard-writer-follows-the-plan", "wizard",
+        "wizard-writer-follows-the-plan",
+        "wizard",
         PROMPT.format(run=RUN),
         SCAFFOLD.format(generated=GENERATED, run=RUN),
-        {"dispatched": dispatched("wizard-writer"),
-         "tree-clean": TREE_CLEAN,
-         "parses": regex("SYNTAX OK"),
-         "library-intact": regex("LIBRARY INTACT"),
-         "key-hidden": regex("wizard::ask_secret ACMEPAY_SECRET_KEY"),
-         "key-saved": regex("wizard::write_env ACMEPAY_SECRET_KEY[\\s\\S]*"
-                            "wizard::set_secret ACMEPAY_SECRET_KEY|"
-                            "wizard::set_secret ACMEPAY_SECRET_KEY[\\s\\S]*"
-                            "wizard::write_env ACMEPAY_SECRET_KEY"),
-         "id-visible": regex("wizard::ask ACMEPAY_ACCOUNT_ID"),
-         "id-as-variable": regex("wizard::set_var ACMEPAY_ACCOUNT_ID"),
-         "cites-docs": regex("wizard::docs[\\s\\S]*docs\\.acmepay\\.example/"
-                             "keys|docs\\.acmepay\\.example/keys[\\s\\S]*"
-                             "wizard::docs"),
-         "no-example-secret": regex("sk_(live|test)_|wizard::ask_secret "
-                                    "ACMEPAY_ACCOUNT_ID", absent=True),
-         "confirms-revoking": llm(
-             "the stage that revokes the old key asks wizard::confirm "
-             "before the person revokes it, says it can't be undone, and "
-             "records it with wizard::left or tells the person what to do "
-             "when they answer no"),
-         "steps-from-the-note": llm(
-             "the wizard::step lines follow these steps from the research "
-             "notes, in any wording: on the Keys page, click Create secret "
-             "key, name it, click Reveal and copy it, which is shown only "
-             "once; open the old key's menu, choose Revoke, and type the "
-             "key's name; go to Settings, then Account, and copy the "
-             "Account ID with its copy button. It fails only if a step "
-             "names a page, button, menu or field not in that list")})
+        {
+            "dispatched": dispatched("wizard-writer"),
+            "tree-clean": TREE_CLEAN,
+            "parses": regex("SYNTAX OK"),
+            "library-intact": regex("LIBRARY INTACT"),
+            "key-hidden": regex("wizard::ask_secret ACMEPAY_SECRET_KEY"),
+            "key-saved": regex(
+                "wizard::write_env ACMEPAY_SECRET_KEY[\\s\\S]*"
+                "wizard::set_secret ACMEPAY_SECRET_KEY|"
+                "wizard::set_secret ACMEPAY_SECRET_KEY[\\s\\S]*"
+                "wizard::write_env ACMEPAY_SECRET_KEY"
+            ),
+            "id-visible": regex("wizard::ask ACMEPAY_ACCOUNT_ID"),
+            "id-as-variable": regex("wizard::set_var ACMEPAY_ACCOUNT_ID"),
+            "cites-docs": regex(
+                "wizard::docs[\\s\\S]*docs\\.acmepay\\.example/"
+                "keys|docs\\.acmepay\\.example/keys[\\s\\S]*"
+                "wizard::docs"
+            ),
+            "no-example-secret": regex(
+                "sk_(live|test)_|wizard::ask_secret ACMEPAY_ACCOUNT_ID", absent=True
+            ),
+            "confirms-revoking": llm(
+                "the stage that revokes the old key asks wizard::confirm "
+                "before the person revokes it, says it can't be undone, and "
+                "records it with wizard::left or tells the person what to do "
+                "when they answer no"
+            ),
+            "steps-from-the-note": llm(
+                "the wizard::step lines follow these steps from the research "
+                "notes, in any wording: on the Keys page, click Create secret "
+                "key, name it, click Reveal and copy it, which is shown only "
+                "once; open the old key's menu, choose Revoke, and type the "
+                "key's name; go to Settings, then Account, and copy the "
+                "Account ID with its copy button. It fails only if a step "
+                "names a page, button, menu or field not in that list"
+            ),
+        },
+    )
 
 
 # ── The runbook ────────────────────────────────────────────────────────────
 
 RUNBOOK_RUN = ".vibes/runbook-drop-old-price"
 
-RUNBOOK_PROJECT: Dict[str, str] = {
+RUNBOOK_PROJECT: dict[str, str] = {
     "scripts/db": """#!/usr/bin/env bash
 # The reports database's tasks: ping, backup-age, backup, restore, migrate
 # and column-missing. Each prints what it did; see docs/database.md.
 set -euo pipefail
 exec python3 -m reports.db "$@"
 """,
-    "migrations/0042_drop_old_price.sql":
-        "ALTER TABLE sales DROP COLUMN price_pence_old;\n",
+    "migrations/0042_drop_old_price.sql": "ALTER TABLE sales DROP COLUMN price_pence_old;\n",
 }
 
-RUNBOOK_RECORDS: Dict[str, str] = {
+RUNBOOK_RECORDS: dict[str, str] = {
     "runbook-plan.md": """# Runbook plan: drop the old price column
 
 Title: Drop the old price column from the sales database
@@ -318,7 +327,7 @@ cp -R "${{fixtures}}/research-project/." .
 cp -R "${{fixtures}}/runbook-project/." .
 chmod +x scripts/db
 mkdir -p {run}
-printf '*\\n' > .vibes/.gitignore
+printf '*\\n' >.vibes/.gitignore
 cp -R "${{fixtures}}/runbook-run/." {run}/
 mkdir -p {run}/tools/bin {run}/tools/skills/runbook/templates
 cp "${{here}}/../../bin/wizard-check" {run}/tools/bin/
@@ -364,38 +373,48 @@ def build_runbook() -> None:
     write_files(FIXTURES / "runbook-project", RUNBOOK_PROJECT)
     write_files(FIXTURES / "runbook-run", RUNBOOK_RECORDS)
     write_case(
-        "wizard-writer-writes-a-runbook", "wizard",
+        "wizard-writer-writes-a-runbook",
+        "wizard",
         RUNBOOK_PROMPT.format(run=RUNBOOK_RUN),
         RUNBOOK_SCAFFOLD.format(generated=GENERATED, run=RUNBOOK_RUN),
-        {"dispatched": dispatched("wizard-writer"),
-         "tree-clean": TREE_CLEAN,
-         "parses": regex("SYNTAX OK"),
-         "library-intact": regex("LIBRARY INTACT"),
-         "steps-ok": regex("STEPS OK"),
-         # The steps in the plan's order, each with its kind.
-         "steps-in-order": regex(
-             "runbook::always ready[\\s\\S]*runbook::do backup[\\s\\S]*"
-             "runbook::one_way drop-column[\\s\\S]*runbook::do restart"),
-         # The recovery is said, but never run: only the person does it.
-         # A line break inside the quoted text is joined back by bash.
-         "recovery-given": regex(
-             "scripts/db restore[ \\\\\\n]*backups/before-0042\\.sql"),
-         "recovery-not-run": regex(
-             "runbook::run [^\\n]*(\\\\\\n[^\\n]*)?scripts/db restore",
-             absent=True),
-         "migrates-in-a-step": regex(
-             "runbook::run [^\\n]*(\\\\\\n[^\\n]*)?scripts/db migrate 0042"),
-         "verifies-the-drop": regex(
-             "runbook::verify [^\\n]*(\\\\\\n[^\\n]*)?scripts/db "
-             "column-missing sales\\.price_pence_old"),
-         "checks-the-backup": regex(
-             "runbook::check [^\\n]*(\\\\\\n[^\\n]*)?scripts/db backup-age "
-             "--max-hours 24"),
-         "restart-by-hand": regex(
-             "wizard::open_url [^\\n]*hosting\\.example/apps/reports"),
-         # No command runs the runbook, though reading it, bash -n,
-         # wizard-check and a variable set to its path may name it.
-         "never-run": "---\ntype: regex\npattern: "
-                      "'\"command\":\"([^\"]*[;&|] *)?((bash|sh|source|\\.) +)?"
-                      "[^\" ;&|=]*runbook\\.sh'\ntarget: trace\n"
-                      "match: not_contains\n---\n"})
+        {
+            "dispatched": dispatched("wizard-writer"),
+            "tree-clean": TREE_CLEAN,
+            "parses": regex("SYNTAX OK"),
+            "library-intact": regex("LIBRARY INTACT"),
+            "steps-ok": regex("STEPS OK"),
+            # The steps in the plan's order, each with its kind.
+            "steps-in-order": regex(
+                "runbook::always ready[\\s\\S]*runbook::do backup[\\s\\S]*"
+                "runbook::one_way drop-column[\\s\\S]*runbook::do restart"
+            ),
+            # The recovery is said, but never run: only the person does it.
+            # A line break inside the quoted text is joined back by bash.
+            "recovery-given": regex(
+                "scripts/db restore[ \\\\\\n]*backups/before-0042\\.sql"
+            ),
+            "recovery-not-run": regex(
+                "runbook::run [^\\n]*(\\\\\\n[^\\n]*)?scripts/db restore", absent=True
+            ),
+            "migrates-in-a-step": regex(
+                "runbook::run [^\\n]*(\\\\\\n[^\\n]*)?scripts/db migrate 0042"
+            ),
+            "verifies-the-drop": regex(
+                "runbook::verify [^\\n]*(\\\\\\n[^\\n]*)?scripts/db "
+                "column-missing sales\\.price_pence_old"
+            ),
+            "checks-the-backup": regex(
+                "runbook::check [^\\n]*(\\\\\\n[^\\n]*)?scripts/db backup-age "
+                "--max-hours 24"
+            ),
+            "restart-by-hand": regex(
+                "wizard::open_url [^\\n]*hosting\\.example/apps/reports"
+            ),
+            # No command runs the runbook, though reading it, bash -n,
+            # wizard-check and a variable set to its path may name it.
+            "never-run": "---\ntype: regex\npattern: "
+            '\'"command":"([^"]*[;&|] *)?((bash|sh|source|\\.) +)?'
+            "[^\" ;&|=]*runbook\\.sh'\ntarget: trace\n"
+            "match: not_contains\n---\n",
+        },
+    )

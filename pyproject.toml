@@ -1,0 +1,110 @@
+# Tool settings only: vibes isn't a Python package. The settings come from
+# the vibes Python guide, guides/languages/Python/pyproject.toml.
+
+[tool.ruff]
+line-length = 88
+target-version = "py39"
+# Python files only, not the code blocks in Markdown.
+include = ["*.py", "*.pyi"]
+# Deliberately broken code for the evals, and the guides' examples for
+# other projects.
+extend-exclude = ["evals/fixtures", "evals/source", "guides"]
+
+[tool.ruff.format]
+# Its test data holds a /vibes:debug tag, so reformatting it would add lines
+# carrying the tag, which the commit gate refuses. Format it by hand.
+exclude = ["tests/hooks/test_commit_gate.py"]
+
+[tool.ruff.lint]
+select = [
+  "E", # pycodestyle errors
+  "W", # pycodestyle warnings
+  "F", # Pyflakes
+  "I", # import sorting
+  "N", # naming
+  "D", # docstrings
+  "UP", # modern syntax
+  "B", # likely bugs
+  "SIM", # simplifications
+  "S", # security
+  "RUF", # Ruff-specific checks
+]
+ignore = [
+  # Rules that conflict with the formatter.
+  "W191",
+  "E111",
+  "E114",
+  "E117",
+  "D206",
+  "D300",
+  # The formatter wraps the code. What's left are long strings, such as the
+  # text the eval generators write, which read better whole.
+  "E501",
+  # vibes' tools run git and other programs by design, always with a list
+  # of arguments and never through a shell.
+  "S603",
+  "S606",
+  "S607",
+  # The tools and the eval generators write executable scripts.
+  "S103",
+  # Existing debt, from before the gate: the code predates these rules.
+  # Remove a rule here once the code passes it. Missing docstrings:
+  "D101",
+  "D102",
+  "D103",
+  "D105",
+  "D107",
+  # No blank line after a docstring's summary:
+  "D205",
+  # Exception names without an Error suffix:
+  "N818",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+# The tests use assert, and need no docstrings.
+"tests/**" = ["S101", "D"]
+# The benchmark shuffles runs and resamples timings; nothing secret.
+"lib/bench/**" = ["S311"]
+"tests/bench/**" = ["S101", "D", "S311"]
+# The digest prints counts as "3 ×", on purpose.
+"lib/session_digest/**" = ["RUF001"]
+"tests/session_digest/**" = ["S101", "D", "RUF001"]
+# The asserts narrow a cached value's type for mypy.
+"lib/pr_scan/model.py" = ["S101"]
+
+[tool.mypy]
+strict = true
+mypy_path = ["lib", "hooks/lib", "evals"]
+files = ["lib", "hooks/lib", "evals/*.py"]
+exclude = ["^evals/fixtures/", "^evals/source/"]
+
+# Existing debt, from before the gate: these modules don't pass strict
+# type checking yet. Remove a module here once it does.
+[[tool.mypy.overrides]]
+module = [
+  "bench.cli",
+  "bench.verdict",
+  "capacity.cli",
+  "commit_subject",
+  "gate_loosening",
+  "pr_scan.binfmt",
+  "pr_scan.gitio",
+  "pr_scan.report",
+  "pr_scan.rules.binary",
+  "pr_scan.rules.evasion",
+  "pr_scan.rules.history",
+  "pr_scan.rules.hooking",
+  "pr_scan.rules.network",
+  "pr_scan.rules.privilege",
+  "pr_scan.rules.unicode",
+  "pr_scan.snapshot",
+  "prototype_check.cli",
+  "repro.cli",
+  "session_digest.cli",
+  "session_digest.transcript",
+  "setup_needs.cli",
+]
+ignore_errors = true

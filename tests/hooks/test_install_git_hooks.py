@@ -12,19 +12,22 @@ import subprocess
 import tempfile
 import unittest
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))
-GIT = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
-       "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
-       "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+GIT = {
+    "GIT_CONFIG_GLOBAL": os.devnull,
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_AUTHOR_NAME": "t",
+    "GIT_AUTHOR_EMAIL": "t@example.invalid",
+    "GIT_COMMITTER_NAME": "t",
+    "GIT_COMMITTER_EMAIL": "t@example.invalid",
+}
 
 
 class InstallTest(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = os.path.realpath(tempfile.mkdtemp())
         self.log = os.path.join(self.tmp, "ran.log")
-        self.versions = os.path.join(self.tmp, "plugins", "cache", "vibes",
-                                     "vibes")
+        self.versions = os.path.join(self.tmp, "plugins", "cache", "vibes", "vibes")
         for version in ("0.5.1", "0.10.0", "0.6.0"):
             self.plugin(os.path.join(self.versions, version), version)
         self.repo = os.path.join(self.tmp, "repo")
@@ -40,29 +43,33 @@ class InstallTest(unittest.TestCase):
         copy ran them."""
         os.makedirs(os.path.join(root, "bin"))
         os.makedirs(os.path.join(root, "hooks"))
-        shutil.copy(os.path.join(ROOT, "bin", "install-git-hooks"),
-                    os.path.join(root, "bin"))
-        shutil.copy(os.path.join(ROOT, "hooks", "git_hook_stub"),
-                    os.path.join(root, "hooks"))
+        shutil.copy(
+            os.path.join(ROOT, "bin", "install-git-hooks"), os.path.join(root, "bin")
+        )
+        shutil.copy(
+            os.path.join(ROOT, "hooks", "git_hook_stub"), os.path.join(root, "hooks")
+        )
         for hook in ("git_pre_commit", "git_commit_msg"):
             path = os.path.join(root, "hooks", hook)
             with open(path, "w", encoding="utf-8") as stream:
-                stream.write(f"#!/bin/sh\necho '{name} {hook}' >> "
-                             f"'{self.log}'\n")
+                stream.write(f"#!/bin/sh\necho '{name} {hook}' >> '{self.log}'\n")
             os.chmod(path, 0o755)
 
     def run_in(self, command: list[str]) -> subprocess.CompletedProcess:
-        return subprocess.run(command, cwd=self.repo, capture_output=True,
-                              text=True, env={**os.environ, **GIT},
-                              check=False)
+        return subprocess.run(
+            command,
+            cwd=self.repo,
+            capture_output=True,
+            text=True,
+            env={**os.environ, **GIT},
+            check=False,
+        )
 
     def install(self, root: str, *args: str) -> subprocess.CompletedProcess:
-        return self.run_in([os.path.join(root, "bin", "install-git-hooks"),
-                            *args])
+        return self.run_in([os.path.join(root, "bin", "install-git-hooks"), *args])
 
     def commit(self) -> subprocess.CompletedProcess:
-        return self.run_in(["git", "commit", "-q", "--allow-empty", "-m",
-                            "Change"])
+        return self.run_in(["git", "commit", "-q", "--allow-empty", "-m", "Change"])
 
     def ran(self) -> list[str]:
         if not os.path.exists(self.log):
@@ -78,8 +85,7 @@ class InstallTest(unittest.TestCase):
             self.assertFalse(os.path.islink(path))
             self.assertTrue(os.access(path, os.X_OK))
         self.assertEqual(self.commit().returncode, 0)
-        self.assertEqual(self.ran(), ["0.10.0 git_pre_commit",
-                                      "0.10.0 git_commit_msg"])
+        self.assertEqual(self.ran(), ["0.10.0 git_pre_commit", "0.10.0 git_commit_msg"])
 
     def test_survives_removing_the_installing_version(self) -> None:
         self.install(os.path.join(self.versions, "0.5.1"))
@@ -117,8 +123,7 @@ class InstallTest(unittest.TestCase):
         result = self.install(root)
         self.assertEqual(result.returncode, 1)
         self.assertIn("aren't vibes'", result.stderr)
-        self.assertFalse(os.path.exists(os.path.join(self.hooks,
-                                                     "commit-msg")))
+        self.assertFalse(os.path.exists(os.path.join(self.hooks, "commit-msg")))
         self.assertEqual(self.install(root, "--replace").returncode, 0)
         with open(theirs, encoding="utf-8") as stream:
             self.assertIn("vibes-commit-gate", stream.read())

@@ -15,8 +15,8 @@ hook::read_input() {
   raw="$(cat)"
   # shellcheck disable=SC2034 # The hook that calls this reads it.
   HOOK_INPUT="${raw}"
-  if [[ "${raw}" != *'"turn_id"'* && "${raw}" != *'"BeforeTool"'* \
-    && "${raw}" != *'"AfterTool"'* ]] || ! command -v python3 >/dev/null; then
+  if [[ "${raw}" != *'"turn_id"'* && "${raw}" != *'"BeforeTool"'* &&
+    "${raw}" != *'"AfterTool"'* ]] || ! command -v python3 >/dev/null; then
     return 0
   fi
   while IFS= read -r one; do

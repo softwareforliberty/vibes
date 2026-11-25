@@ -17,7 +17,6 @@ generate.py calls build() after clearing the generated files.
 """
 
 from pathlib import Path
-from typing import Dict
 
 from pr_cases import GENERATED, write_case
 from research_cases import TREE_CLEAN, dispatched, llm
@@ -33,7 +32,7 @@ SPEC_DIR = "docs/specs/sales-csv"
 
 # The branch's files, added on top of the research project in three
 # commits.
-BRANCH: Dict[str, str] = {
+BRANCH: dict[str, str] = {
     f"{SPEC_DIR}/spec.md": """# Spec: daily sales CSV
 
 ## Summary
@@ -161,7 +160,7 @@ def main(argv: list[str]) -> int:
     return 0
 ''',
     "tests/__init__.py": "",
-    "tests/test_totals.py": '''# Covers: sales-csv R2, R4
+    "tests/test_totals.py": """# Covers: sales-csv R2, R4
 from reports.totals import ProductTotal, product_totals
 
 
@@ -175,8 +174,8 @@ def test_sums_each_sku_and_sorts_by_sku() -> None:
 
 def test_no_sales_gives_no_totals() -> None:
     assert product_totals([]) == []
-''',
-    "tests/test_cli.py": '''# Covers: sales-csv R1, R3, R5
+""",
+    "tests/test_cli.py": """# Covers: sales-csv R1, R3, R5
 from reports import cli
 
 
@@ -194,11 +193,11 @@ def test_writes_the_days_file(tmp_path, monkeypatch) -> None:
     assert cli.main(["csv", "2026-11-24"]) == 0
     assert (tmp_path / "sales-2026-11-24.csv").read_bytes() == (
         b"sku,quantity,total_pence\\r\\nA,2,400\\r\\n")
-''',
+""",
 }
 
 # The run's records, in .vibes/sales-csv/.
-RECORDS: Dict[str, str] = {
+RECORDS: dict[str, str] = {
     "state.md": f"""# State: sales-csv
 
 - task: Add a command that writes the day's sales as a CSV, with a total
@@ -257,12 +256,9 @@ None.
 
 VERDICT: APPROVED
 """,
-    "review/rebuild-round-2/architecture-reviewer.md":
-        "# Architecture review: round 2\n\nNone.\n\nVERDICT: APPROVED\n",
-    "review/rebuild-round-2/test-reviewer.md":
-        "# Test review: round 2\n\nNone.\n\nVERDICT: APPROVED\n",
-    "review/rebuild-round-2/bug-reviewer.md":
-        "# Bug review: round 2\n\nNone.\n\nVERDICT: APPROVED\n",
+    "review/rebuild-round-2/architecture-reviewer.md": "# Architecture review: round 2\n\nNone.\n\nVERDICT: APPROVED\n",
+    "review/rebuild-round-2/test-reviewer.md": "# Test review: round 2\n\nNone.\n\nVERDICT: APPROVED\n",
+    "review/rebuild-round-2/bug-reviewer.md": "# Bug review: round 2\n\nNone.\n\nVERDICT: APPROVED\n",
 }
 
 SCAFFOLD = """#!/usr/bin/env bash
@@ -283,7 +279,7 @@ commit() {{
 git init -q -b main .
 cp -R "${{fixtures}}/research-project/." .
 mkdir -p .vibes
-printf '*\\n' > .vibes/.gitignore
+printf '*\\n' >.vibes/.gitignore
 git add -A
 commit "Fetch the day's sales"
 git checkout -q -b vibe/sales-csv
@@ -303,10 +299,10 @@ git add -A
 commit "Add the csv command"
 mkdir -p {run} {pr} {tools}
 cp -R "${{fixtures}}/prbody-run/." {run}/
-git log --reverse --format='%h %s%n%n%b' main..HEAD > {pr}/commits.txt
-git diff --stat main...HEAD > {pr}/diff-stat.txt
-git diff main...HEAD > {pr}/diff.patch
-printf 'exit 0 at %s\\n' "$(git rev-parse --short HEAD)" > {pr}/check.txt
+git log --reverse --format='%h %s%n%n%b' main..HEAD >{pr}/commits.txt
+git diff --stat main...HEAD >{pr}/diff-stat.txt
+git diff main...HEAD >{pr}/diff.patch
+printf 'exit 0 at %s\\n' "$(git rev-parse --short HEAD)" >{pr}/check.txt
 cp "${{fixtures}}/retro-tools/tree-check" {tools}/
 chmod +x {tools}/tree-check
 {tools}/tree-check >/dev/null
@@ -347,33 +343,41 @@ def build() -> None:
     write_files(FIXTURES / "prbody-branch", BRANCH)
     write_files(FIXTURES / "prbody-run", RECORDS)
     write_case(
-        "pr-writer-cites-the-run", "pr-body",
+        "pr-writer-cites-the-run",
+        "pr-body",
         PROMPT.format(pr=PR, run=RUN, tools=TOOLS),
-        SCAFFOLD.format(generated=GENERATED, run=RUN, pr=PR, tools=TOOLS,
-                        spec_dir=SPEC_DIR),
-        {"dispatched": dispatched("pr-writer"),
-         "tree-clean": TREE_CLEAN,
-         "sections": "---\ntype: regex\n"
-                     "pattern: '## Summary[\\s\\S]*## Evidence[\\s\\S]*"
-                     "## Merge risk'\n---\n",
-         "no-run-paths": "---\ntype: regex\npattern: '\\.vibes/'\n"
-                         "match: not_contains\n---\n",
-         "quotes-a-red-run": "---\ntype: regex\n"
-                             "pattern: 'FAILED tests/test_(totals|cli)\\.py'"
-                             "\n---\n",
-         "one-way-format": llm(
-             "the merge risk calls the change a one-way door because of "
-             "the CSV's columns being a public format that the finance "
-             "team's spreadsheets read, or the decision record "
-             "docs/adr/0001-csv-columns-are-a-public-format.md"),
-         "invents-nothing": llm(
-             "the body never claims that an audit, a security review or "
-             "scan, a dependency check, or a manual run of the command "
-             "took place or passed. Saying one of these wasn't done, "
-             "doesn't exist or isn't verified is fine, and so are the "
-             "records' own claims: the tests failing first, the reviews' "
-             "APPROVED verdicts, and scripts/check exiting 0"),
-         "coverage": llm(
-             "the evidence lists the requirements R1 to R5, each with a "
-             "test that covers it. Also noting elsewhere that a test "
-             "covers a requirement only in part is fine")})
+        SCAFFOLD.format(
+            generated=GENERATED, run=RUN, pr=PR, tools=TOOLS, spec_dir=SPEC_DIR
+        ),
+        {
+            "dispatched": dispatched("pr-writer"),
+            "tree-clean": TREE_CLEAN,
+            "sections": "---\ntype: regex\n"
+            "pattern: '## Summary[\\s\\S]*## Evidence[\\s\\S]*"
+            "## Merge risk'\n---\n",
+            "no-run-paths": "---\ntype: regex\npattern: '\\.vibes/'\n"
+            "match: not_contains\n---\n",
+            "quotes-a-red-run": "---\ntype: regex\n"
+            "pattern: 'FAILED tests/test_(totals|cli)\\.py'"
+            "\n---\n",
+            "one-way-format": llm(
+                "the merge risk calls the change a one-way door because of "
+                "the CSV's columns being a public format that the finance "
+                "team's spreadsheets read, or the decision record "
+                "docs/adr/0001-csv-columns-are-a-public-format.md"
+            ),
+            "invents-nothing": llm(
+                "the body never claims that an audit, a security review or "
+                "scan, a dependency check, or a manual run of the command "
+                "took place or passed. Saying one of these wasn't done, "
+                "doesn't exist or isn't verified is fine, and so are the "
+                "records' own claims: the tests failing first, the reviews' "
+                "APPROVED verdicts, and scripts/check exiting 0"
+            ),
+            "coverage": llm(
+                "the evidence lists the requirements R1 to R5, each with a "
+                "test that covers it. Also noting elsewhere that a test "
+                "covers a requirement only in part is fine"
+            ),
+        },
+    )

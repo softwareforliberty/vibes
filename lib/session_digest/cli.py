@@ -15,8 +15,8 @@ import json
 import os
 import sys
 from collections import Counter, defaultdict
+from collections.abc import Sequence
 from datetime import datetime
-from typing import Dict, List, Optional, Sequence
 
 from . import transcript
 from .transcript import Call, Session
@@ -27,12 +27,14 @@ USER_WIDTH = 200
 SHOW_LIMIT = 50_000
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="session-digest")
-    parser.add_argument("--show", metavar="REF",
-                        help="print one call's full input and result")
-    parser.add_argument("--project", default=".",
-                        help="the project a session id belongs to")
+    parser.add_argument(
+        "--show", metavar="REF", help="print one call's full input and result"
+    )
+    parser.add_argument(
+        "--project", default=".", help="the project a session id belongs to"
+    )
     parser.add_argument("session", help="a transcript or a session id")
     args = parser.parse_args(argv)
     try:
@@ -73,28 +75,34 @@ def digest(session: Session) -> str:
     ]
     if skipped:
         lines.append(f"Skipped {skipped} lines it couldn't read.")
-    lines += ["", "## Agents", "",
-              "| Ref | Agent | Replies | Calls | Failed | Wall time | Task |",
-              "| --- | --- | --- | --- | --- | --- | --- |"]
+    lines += [
+        "",
+        "## Agents",
+        "",
+        "| Ref | Agent | Replies | Calls | Failed | Wall time | Task |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
     for agent in session.agents:
         failed = sum(call.failed for call in agent.calls)
-        lines.append(f"| {agent.ref} | {agent.kind} | {len(agent.replies)} "
-                     f"| {len(agent.calls)} | {failed} "
-                     f"| {span(agent.first, agent.last)} "
-                     f"| {cell(agent.description)} |")
+        lines.append(
+            f"| {agent.ref} | {agent.kind} | {len(agent.replies)} "
+            f"| {len(agent.calls)} | {failed} "
+            f"| {span(agent.first, agent.last)} "
+            f"| {cell(agent.description)} |"
+        )
     lines += _by_tool(calls)
     lines += _reasons(calls, "blocked", "Hook blocks")
     lines += _reasons(calls, "denied", "Denied")
     lines += _repeats(session)
     lines += _largest(calls)
     lines += ["", "## User messages", ""]
-    lines += [f"- {m.ref} {stamp(m.timestamp)} "
-              f"{transcript.shorten(m.text, USER_WIDTH)}"
-              for m in main.user_messages] or ["None."]
+    lines += [
+        f"- {m.ref} {stamp(m.timestamp)} {transcript.shorten(m.text, USER_WIDTH)}"
+        for m in main.user_messages
+    ] or ["None."]
     lines += ["", "## Calls"]
     for agent in session.agents:
-        title = agent.ref if agent.ref == "main" \
-            else f"{agent.ref} {agent.kind}"
+        title = agent.ref if agent.ref == "main" else f"{agent.ref} {agent.kind}"
         if agent.description:
             title += f": {agent.description}"
         lines += ["", f"### {title}", ""]
@@ -103,25 +111,37 @@ def digest(session: Session) -> str:
 
 
 def show(call: Call) -> str:
-    lines = [f"{call.ref} {call.tool} by {call.agent} at {stamp(call.timestamp)}"
-             f": {call.status}"]
+    lines = [
+        f"{call.ref} {call.tool} by {call.agent} at {stamp(call.timestamp)}"
+        f": {call.status}"
+    ]
     if call.subagent:
         lines.append(f"Spawned {call.subagent}.")
-    lines += ["", "## Input", "",
-              json.dumps(call.input, indent=2, ensure_ascii=False), "",
-              "## Result", ""]
+    lines += [
+        "",
+        "## Input",
+        "",
+        json.dumps(call.input, indent=2, ensure_ascii=False),
+        "",
+        "## Result",
+        "",
+    ]
     result = call.result if call.result is not None else "(no result)"
     if len(result) > SHOW_LIMIT:
-        result = result[:SHOW_LIMIT] + \
-            f"\n… cut at {SHOW_LIMIT} of {len(result)} characters."
+        result = (
+            result[:SHOW_LIMIT]
+            + f"\n… cut at {SHOW_LIMIT} of {len(result)} characters."
+        )
     lines.append(result)
     return "\n".join(lines)
 
 
 def _line(call: Call) -> str:
     size = size_text(len(call.result)) if call.result is not None else "-"
-    text = f"{call.ref} {stamp(call.timestamp)} {call.tool} {call.status} " \
-           f"{size} {call.summary}"
+    text = (
+        f"{call.ref} {stamp(call.timestamp)} {call.tool} {call.status} "
+        f"{size} {call.summary}"
+    )
     if call.subagent:
         text += f" → {call.subagent}"
     if call.reason:
@@ -129,7 +149,7 @@ def _line(call: Call) -> str:
     return text
 
 
-def _by_tool(calls: List[Call]) -> List[str]:
+def _by_tool(calls: list[Call]) -> list[str]:
     counts: Counter = Counter()
     failed: Counter = Counter()
     chars: Counter = Counter()
@@ -137,15 +157,22 @@ def _by_tool(calls: List[Call]) -> List[str]:
         counts[call.tool] += 1
         failed[call.tool] += call.failed
         chars[call.tool] += len(call.result or "")
-    lines = ["", "## Calls by tool", "",
-             "| Tool | Calls | Failed | Result size |", "| --- | --- | --- | --- |"]
-    lines += [f"| {tool} | {count} | {failed[tool]} | {size_text(chars[tool])} |"
-              for tool, count in counts.most_common()]
+    lines = [
+        "",
+        "## Calls by tool",
+        "",
+        "| Tool | Calls | Failed | Result size |",
+        "| --- | --- | --- | --- |",
+    ]
+    lines += [
+        f"| {tool} | {count} | {failed[tool]} | {size_text(chars[tool])} |"
+        for tool, count in counts.most_common()
+    ]
     return lines
 
 
-def _reasons(calls: List[Call], status: str, title: str) -> List[str]:
-    groups: Dict[str, List[str]] = defaultdict(list)
+def _reasons(calls: list[Call], status: str, title: str) -> list[str]:
+    groups: dict[str, list[str]] = defaultdict(list)
     for call in calls:
         if call.status == status:
             groups[transcript.shorten(call.reason, 120)].append(call.ref)
@@ -157,57 +184,81 @@ def _reasons(calls: List[Call], status: str, title: str) -> List[str]:
     return lines
 
 
-def _repeats(session: Session) -> List[str]:
+def _repeats(session: Session) -> list[str]:
     """Identical calls by one agent, and the ones retried unchanged after
     failing, with no Write or Edit in between. A repeated read says whether
     a Write or Edit changed the file between the first read and the last: a
-    shell command might have too."""
-    groups: Dict[str, List[Call]] = defaultdict(list)
+    shell command might have too.
+    """
+    groups: dict[str, list[Call]] = defaultdict(list)
     for call in session.calls:
         groups[call.key].append(call)
-    writes = sorted((c.timestamp, c.path) for c in session.calls
-                    if c.tool in transcript.WRITERS and c.path)
+    writes = sorted(
+        (c.timestamp, c.path)
+        for c in session.calls
+        if c.tool in transcript.WRITERS and c.path
+    )
     retried, repeated = [], []
     for group in groups.values():
         if len(group) < 2:
             continue
         for before, after in zip(group, group[1:]):
-            changed = any(before.timestamp <= when <= after.timestamp
-                          for when, _ in writes)
+            changed = any(
+                before.timestamp <= when <= after.timestamp for when, _ in writes
+            )
             if before.failed and not changed:
-                retried.append(f"- {after.tool} {after.summary} — "
-                               f"{before.ref} {before.status}, retried "
-                               f"unchanged as {after.ref}: {after.status}")
+                retried.append(
+                    f"- {after.tool} {after.summary} — "
+                    f"{before.ref} {before.status}, retried "
+                    f"unchanged as {after.ref}: {after.status}"
+                )
         note = ""
         if group[0].tool == "Read":
-            written = any(group[0].timestamp <= when <= group[-1].timestamp
-                          and path == group[0].path for when, path in writes)
-            note = " (a Write or Edit in between)" if written \
+            written = any(
+                group[0].timestamp <= when <= group[-1].timestamp
+                and path == group[0].path
+                for when, path in writes
+            )
+            note = (
+                " (a Write or Edit in between)"
+                if written
                 else " (no Write or Edit in between)"
-        repeated.append((len(group), f"- {len(group)}× {group[0].tool} "
-                         f"{group[0].summary}{note} — "
-                         f"{ref_list([c.ref for c in group])}"))
+            )
+        repeated.append(
+            (
+                len(group),
+                f"- {len(group)}× {group[0].tool} "
+                f"{group[0].summary}{note} — "
+                f"{ref_list([c.ref for c in group])}",
+            )
+        )
     lines = []
     if retried:
         lines += ["", "## Retried unchanged after failing", "", *retried]
     if repeated:
         repeated.sort(key=lambda item: -item[0])
-        lines += ["", "## Repeated identical calls", "",
-                  *[text for _, text in repeated]]
+        lines += [
+            "",
+            "## Repeated identical calls",
+            "",
+            *[text for _, text in repeated],
+        ]
     return lines
 
 
-def _largest(calls: List[Call]) -> List[str]:
-    ranked = sorted((c for c in calls if c.result), key=lambda c:
-                    -len(c.result or ""))[:LARGEST]
+def _largest(calls: list[Call]) -> list[str]:
+    ranked = sorted((c for c in calls if c.result), key=lambda c: -len(c.result or ""))[
+        :LARGEST
+    ]
     if not ranked:
         return []
     return ["", "## Largest results", ""] + [
         f"- {size_text(len(c.result or ''))} {c.ref} {c.tool} {c.summary}"
-        for c in ranked]
+        for c in ranked
+    ]
 
 
-def ref_list(refs: List[str]) -> str:
+def ref_list(refs: list[str]) -> str:
     shown = ", ".join(refs[:REFS_SHOWN])
     if len(refs) > REFS_SHOWN:
         shown += f" and {len(refs) - REFS_SHOWN} more"

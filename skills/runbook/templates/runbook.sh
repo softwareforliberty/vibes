@@ -361,7 +361,7 @@ runbook::_declare() {
     || _runbook_problems+=("step ${id}: it has no title")
   declare -F "${fn}" >/dev/null \
     || _runbook_problems+=("step ${id}: there's no function ${fn}")
-  if [[ "${kind}" == one-way && ( -z "${what}" || -z "${recover}" ) ]]; then
+  if [[ "${kind}" == one-way && (-z "${what}" || -z "${recover}") ]]; then
     _runbook_problems+=("step ${id}: a one-way step must say what it changes and how to recover")
   fi
   case "${kind}" in

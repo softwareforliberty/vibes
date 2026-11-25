@@ -15,7 +15,6 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import dataclass
-from typing import Dict, List, Tuple
 
 SAMPLES = "samples.tsv"
 RUN = "run.json"
@@ -31,13 +30,14 @@ class Sample:
     value: float
 
 
-def write_samples(directory: str, samples: List[Sample]) -> None:
-    lines = [HEADER] + [f"{s.pair}\t{s.side}\t{s.measure}\t{s.value!r}"
-                        for s in samples]
+def write_samples(directory: str, samples: list[Sample]) -> None:
+    lines = [HEADER] + [
+        f"{s.pair}\t{s.side}\t{s.measure}\t{s.value!r}" for s in samples
+    ]
     _write(os.path.join(directory, SAMPLES), "\n".join(lines) + "\n")
 
 
-def read_samples(directory: str) -> List[Sample]:
+def read_samples(directory: str) -> list[Sample]:
     path = os.path.join(directory, SAMPLES)
     samples = []
     with open(path, encoding="utf-8") as stream:
@@ -54,14 +54,15 @@ def read_samples(directory: str) -> List[Sample]:
     return samples
 
 
-def by_measure(samples: List[Sample]
-               ) -> Dict[str, Tuple[List[float], List[float]]]:
+def by_measure(samples: list[Sample]) -> dict[str, tuple[list[float], list[float]]]:
     """Each measure's a and b values, in pair order. A measure missing from
-    one side of a pair is left out of that pair."""
-    table: Dict[str, Dict[int, Dict[str, float]]] = {}
+    one side of a pair is left out of that pair.
+    """
+    table: dict[str, dict[int, dict[str, float]]] = {}
     for sample in samples:
-        table.setdefault(sample.measure, {}).setdefault(
-            sample.pair, {})[sample.side] = sample.value
+        table.setdefault(sample.measure, {}).setdefault(sample.pair, {})[
+            sample.side
+        ] = sample.value
     result = {}
     for measure, pairs in table.items():
         a = [pairs[p]["a"] for p in sorted(pairs) if len(pairs[p]) == 2]
@@ -70,19 +71,21 @@ def by_measure(samples: List[Sample]
     return result
 
 
-def unpaired_measure(samples: List[Sample], measure: str
-                     ) -> Tuple[List[float], List[float]]:
+def unpaired_measure(
+    samples: list[Sample], measure: str
+) -> tuple[list[float], list[float]]:
     a = [s.value for s in samples if s.measure == measure and s.side == "a"]
     b = [s.value for s in samples if s.measure == measure and s.side == "b"]
     return a, b
 
 
-def write_json(directory: str, name: str, data: Dict[str, object]) -> None:
-    _write(os.path.join(directory, name),
-           json.dumps(data, indent=2, sort_keys=True) + "\n")
+def write_json(directory: str, name: str, data: dict[str, object]) -> None:
+    _write(
+        os.path.join(directory, name), json.dumps(data, indent=2, sort_keys=True) + "\n"
+    )
 
 
-def read_json(directory: str, name: str) -> Dict[str, object]:
+def read_json(directory: str, name: str) -> dict[str, object]:
     with open(os.path.join(directory, name), encoding="utf-8") as stream:
         data = json.load(stream)
     if not isinstance(data, dict):
@@ -90,9 +93,10 @@ def read_json(directory: str, name: str) -> Dict[str, object]:
     return data
 
 
-def read_values(spec: str) -> List[float]:
+def read_values(spec: str) -> list[float]:
     """Samples from another tool: hyperfine's JSON, as FILE or FILE#N for
-    its Nth result, or a file of one number per line."""
+    its Nth result, or a file of one number per line.
+    """
     path, _, index = spec.partition("#")
     with open(path, encoding="utf-8") as stream:
         text = stream.read()

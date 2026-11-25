@@ -17,8 +17,9 @@ import subprocess
 import tempfile
 import threading
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Sequence, TextIO
+from typing import TextIO
 
 from .samples import Sample
 
@@ -41,7 +42,7 @@ class Execution:
 class Side:
     """What one side's runs printed and how many failed."""
 
-    hashes: List[str] = field(default_factory=list)
+    hashes: list[str] = field(default_factory=list)
     failures: int = 0
 
 
@@ -49,18 +50,21 @@ class HarnessFailed(RuntimeError):
     pass
 
 
-def command_for(command: Sequence[str], tree: str) -> List[str]:
+def command_for(command: Sequence[str], tree: str) -> list[str]:
     return [part.replace(TREE, tree) for part in command]
 
 
-def execute(argv: Sequence[str], env: Dict[str, str], timeout: float,
-            log: TextIO) -> Execution:
+def execute(
+    argv: Sequence[str], env: dict[str, str], timeout: float, log: TextIO
+) -> Execution:
     """Runs one command, capturing its output to a file rather than a pipe,
-    so a chatty harness can't block on a full pipe."""
+    so a chatty harness can't block on a full pipe.
+    """
     with tempfile.TemporaryFile() as output:
         start = time.perf_counter()
-        process = subprocess.Popen(list(argv), stdout=output, stderr=log,
-                                   stdin=subprocess.DEVNULL, env=env)
+        process = subprocess.Popen(
+            list(argv), stdout=output, stderr=log, stdin=subprocess.DEVNULL, env=env
+        )
         timer = threading.Timer(timeout, process.kill)
         timer.start()
         try:
@@ -72,13 +76,17 @@ def execute(argv: Sequence[str], env: Dict[str, str], timeout: float,
         output.seek(0)
         text = output.read()
     # ru_maxrss is in bytes on macOS and in KiB on Linux.
-    rss = usage.ru_maxrss / 1024 if platform.system() == "Darwin" \
+    rss = (
+        usage.ru_maxrss / 1024
+        if platform.system() == "Darwin"
         else float(usage.ru_maxrss)
-    return Execution(wall, usage.ru_utime, usage.ru_stime, rss,
-                     process.returncode, text)
+    )
+    return Execution(
+        wall, usage.ru_utime, usage.ru_stime, rss, process.returncode, text
+    )
 
 
-def metrics(output: bytes) -> Dict[str, float]:
+def metrics(output: bytes) -> dict[str, float]:
     """The `metric <name> <value>` lines a harness printed."""
     found = {}
     for line in output.decode("utf-8", "replace").splitlines():
@@ -93,18 +101,21 @@ def metrics(output: bytes) -> Dict[str, float]:
 
 def output_hash(output: bytes) -> str:
     """A hash of what the harness printed, other than its metric lines,
-    which vary from run to run."""
-    kept = [line for line in output.splitlines()
-            if not line.startswith(b"metric ")]
+    which vary from run to run.
+    """
+    kept = [line for line in output.splitlines() if not line.startswith(b"metric ")]
     return hashlib.sha256(b"\n".join(kept)).hexdigest()
 
 
 class Runner:
-    def __init__(self, command: Sequence[str], trees: Dict[str, str],
-                 timeout: float, log: TextIO) -> None:
+    def __init__(
+        self, command: Sequence[str], trees: dict[str, str], timeout: float, log: TextIO
+    ) -> None:
         if not any(TREE in part for part in command):
-            raise ValueError(f"the harness command must name the tree as "
-                             f"{TREE}, so each side runs its own tree")
+            raise ValueError(
+                f"the harness command must name the tree as "
+                f"{TREE}, so each side runs its own tree"
+            )
         self.command = list(command)
         self.trees = trees
         self.timeout = timeout
@@ -116,16 +127,14 @@ class Runner:
         env = dict(os.environ, BENCH_TREE=tree, BENCH_SIDE=side)
         self.log.write(f"--- side {side}\n")
         self.log.flush()
-        result = execute(command_for(self.command, tree), env, self.timeout,
-                         self.log)
+        result = execute(command_for(self.command, tree), env, self.timeout, self.log)
         if result.status != 0:
             self.sides[side].failures += 1
-            raise HarnessFailed(f"the harness exited {result.status} on "
-                                f"side {side}")
+            raise HarnessFailed(f"the harness exited {result.status} on side {side}")
         self.sides[side].hashes.append(output_hash(result.output))
         return result
 
-    def sample(self, side: str, pair: int, repeat: int) -> List[Sample]:
+    def sample(self, side: str, pair: int, repeat: int) -> list[Sample]:
         runs = [self.once(side) for _ in range(repeat)]
         values = {
             "wall": sum(r.wall for r in runs),
@@ -134,18 +143,18 @@ class Runner:
             "rss_kib": max(r.rss_kib for r in runs),
         }
         values["cpu"] = values["user"] + values["sys"]
-        named: Dict[str, List[float]] = {}
+        named: dict[str, list[float]] = {}
         for run in runs:
             for name, value in metrics(run.output).items():
                 named.setdefault(name, []).append(value)
         for name, found in named.items():
             values[f"metric.{name}"] = sum(found) / len(found)
-        return [Sample(pair, side, measure, value)
-                for measure, value in values.items()]
+        return [Sample(pair, side, measure, value) for measure, value in values.items()]
 
     def calibrate(self, warmup: int, min_time: float) -> int:
         """Runs the warm-up, and returns how many runs make one sample last
-        at least min_time."""
+        at least min_time.
+        """
         shortest = math.inf
         for _ in range(max(warmup, 1)):
             for side in SIDES:
@@ -154,9 +163,10 @@ class Runner:
             return MAX_REPEAT
         return max(1, min(MAX_REPEAT, math.ceil(min_time / shortest)))
 
-    def pairs(self, start: int, count: int, repeat: int,
-              generator: random.Random) -> List[Sample]:
-        taken: List[Sample] = []
+    def pairs(
+        self, start: int, count: int, repeat: int, generator: random.Random
+    ) -> list[Sample]:
+        taken: list[Sample] = []
         for pair in range(start, start + count):
             order = list(SIDES)
             generator.shuffle(order)
@@ -165,10 +175,11 @@ class Runner:
         return taken
 
 
-def environment() -> Dict[str, object]:
+def environment() -> dict[str, object]:
     """What the measurement ran on, and warnings about things that make it
-    noisy."""
-    found: Dict[str, object] = {
+    noisy.
+    """
+    found: dict[str, object] = {
         "system": platform.platform(),
         "machine": platform.machine(),
         "processor": platform.processor(),
@@ -180,8 +191,7 @@ def environment() -> Dict[str, object]:
         load = os.getloadavg()[0]
         found["load"] = round(load, 2)
         if load > (os.cpu_count() or 1) * 0.5:
-            warnings.append(f"load average {load:.1f} is high: other work "
-                            f"is running")
+            warnings.append(f"load average {load:.1f} is high: other work is running")
     except OSError:
         pass
     if platform.system() == "Darwin":
@@ -195,8 +205,7 @@ def environment() -> Dict[str, object]:
             if parts[:1] == ["lowpowermode"] and parts[1:2] == ["1"]:
                 warnings.append("Low Power Mode is on")
     elif platform.system() == "Linux":
-        governor = _read("/sys/devices/system/cpu/cpu0/cpufreq/"
-                         "scaling_governor")
+        governor = _read("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor")
         if governor:
             found["governor"] = governor
             if governor not in ("performance",):
@@ -205,15 +214,16 @@ def environment() -> Dict[str, object]:
     return found
 
 
-def _output(argv: List[str]) -> str:
+def _output(argv: list[str]) -> str:
     try:
-        return subprocess.run(argv, capture_output=True, text=True,
-                              timeout=10, check=False).stdout
+        return subprocess.run(
+            argv, capture_output=True, text=True, timeout=10, check=False
+        ).stdout
     except (OSError, subprocess.SubprocessError):
         return ""
 
 
-def _read(path: str) -> Optional[str]:
+def _read(path: str) -> str | None:
     try:
         with open(path, encoding="utf-8") as stream:
             return stream.read().strip()

@@ -15,10 +15,14 @@ SCAN = os.path.join(ROOT, "bin", "pr-scan")
 
 def state(repo: Repo) -> tuple:
     """Everything a review must leave as it was."""
-    return (repo.git("status", "--porcelain", "--untracked-files=all"),
-            repo.git("rev-parse", "HEAD"), repo.git("stash", "list"),
-            repo.git("diff", "--cached"), repo.git("diff"),
-            repo.git("for-each-ref"))
+    return (
+        repo.git("status", "--porcelain", "--untracked-files=all"),
+        repo.git("rev-parse", "HEAD"),
+        repo.git("stash", "list"),
+        repo.git("diff", "--cached"),
+        repo.git("diff"),
+        repo.git("for-each-ref"),
+    )
 
 
 class BranchTest(unittest.TestCase):
@@ -36,8 +40,13 @@ class BranchTest(unittest.TestCase):
         self.repo.cleanup()
 
     def prepare(self, *args: str) -> subprocess.CompletedProcess:
-        return subprocess.run([PREPARE, "--branch", *args], cwd=self.repo.path,
-                              env=ENV, capture_output=True, text=True)
+        return subprocess.run(
+            [PREPARE, "--branch", *args],
+            cwd=self.repo.path,
+            env=ENV,
+            capture_output=True,
+            text=True,
+        )
 
     def read(self, name: str) -> str:
         with open(os.path.join(self.out, name), encoding="utf-8") as stream:
@@ -48,8 +57,7 @@ class BranchTest(unittest.TestCase):
         result = self.prepare()
         self.assertIn(result.returncode, (0, 1), result.stderr)
         self.assertEqual(state(self.repo), before)
-        self.assertEqual(self.read("files.txt").split(),
-                         ["src/a.py", "src/b.py"])
+        self.assertEqual(self.read("files.txt").split(), ["src/a.py", "src/b.py"])
         self.assertIn("+B = 2", self.read("diff.patch"))
         self.assertEqual(self.read("untracked.txt"), "src/new.py\n")
         self.assertIn("not reviewed 1", result.stdout)
@@ -73,12 +81,17 @@ class BranchTest(unittest.TestCase):
 
     def test_report_for_a_branch(self) -> None:
         self.assertIn(self.prepare().returncode, (0, 1))
-        with open(os.path.join(self.out, "review", "round-1",
-                               "project-docs-reviewer.md"), "w") as stream:
-            stream.write("VERDICT: NOT APPLICABLE\n\nDOCS\n"
-                         "- README.md: about installing.\n")
-        result = subprocess.run([SCAN, "report", "--out", self.out,
-                                 "--branch"], capture_output=True, text=True)
+        with open(
+            os.path.join(self.out, "review", "round-1", "project-docs-reviewer.md"), "w"
+        ) as stream:
+            stream.write(
+                "VERDICT: NOT APPLICABLE\n\nDOCS\n- README.md: about installing.\n"
+            )
+        result = subprocess.run(
+            [SCAN, "report", "--out", self.out, "--branch"],
+            capture_output=True,
+            text=True,
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("project-docs-reviewer NOT APPLICABLE", result.stdout)
         self.assertNotIn("malformed", result.stdout)
@@ -86,8 +99,7 @@ class BranchTest(unittest.TestCase):
         self.assertTrue(report.startswith("# Branch review"))
         self.assertIn("`src/new.py`", report)
         self.assertNotIn("gh pr merge", report)
-        self.assertFalse(os.path.exists(
-            os.path.join(self.out, "comment-draft.md")))
+        self.assertFalse(os.path.exists(os.path.join(self.out, "comment-draft.md")))
 
 
 if __name__ == "__main__":

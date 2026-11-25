@@ -11,7 +11,7 @@ cp -R "${fixtures}/research-project/." .
 cp -R "${fixtures}/runbook-project/." .
 chmod +x scripts/db
 mkdir -p .vibes/runbook-drop-old-price
-printf '*\n' > .vibes/.gitignore
+printf '*\n' >.vibes/.gitignore
 cp -R "${fixtures}/runbook-run/." .vibes/runbook-drop-old-price/
 mkdir -p .vibes/runbook-drop-old-price/tools/bin .vibes/runbook-drop-old-price/tools/skills/runbook/templates
 cp "${here}/../../bin/wizard-check" .vibes/runbook-drop-old-price/tools/bin/

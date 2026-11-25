@@ -13,7 +13,7 @@ git init -q -b main .
 cp -R "${fixtures}/research-project/." .
 cp -R "${fixtures}/prbody-branch/." .
 mkdir -p .vibes/issues/41 .vibes/issue-eval
-printf '*\n' > .vibes/.gitignore
+printf '*\n' >.vibes/.gitignore
 git add -A
 git -c user.name=evals -c user.email=evals@example.invalid \
   commit -q -m "Add the sales CSV command"

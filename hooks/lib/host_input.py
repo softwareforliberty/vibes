@@ -54,7 +54,8 @@ def host_of(event: dict[str, Any]) -> str:
 
 def patch_files(patch: str) -> list[tuple[str, str, str]]:
     """Lists the files a patch touches: (tool, path, content), where content
-    is what an added file holds."""
+    is what an added file holds.
+    """
     files: list[tuple[str, str, str]] = []
     added: list[str] | None = None
     for line in patch.splitlines():
@@ -68,11 +69,11 @@ def patch_files(patch: str) -> list[tuple[str, str, str]]:
         if line.startswith(MOVE_HEADER) and files:
             tool, path, content = files[-1]
             files[-1] = ("Delete", path, content)
-            files.append(("Edit", line[len(MOVE_HEADER):].strip(), ""))
+            files.append(("Edit", line[len(MOVE_HEADER) :].strip(), ""))
             continue
         for header, tool in PATCH_HEADERS.items():
             if line.startswith(header):
-                files.append((tool, line[len(header):].strip(), ""))
+                files.append((tool, line[len(header) :].strip(), ""))
                 if tool == "Write":
                     added = []
     if added is not None and files:
@@ -90,9 +91,16 @@ def normalise(event: dict[str, Any]) -> list[dict[str, Any]]:
         tool = event.get("tool_name", "")
         event["tool_name"] = GEMINI_TOOLS.get(tool, tool)
     if not event.get("tool_use_id"):
-        key = json.dumps([event.get("session_id"), event.get("turn_id"),
-                          event.get("cwd"), event.get("tool_name"),
-                          event.get("tool_input")], sort_keys=True)
+        key = json.dumps(
+            [
+                event.get("session_id"),
+                event.get("turn_id"),
+                event.get("cwd"),
+                event.get("tool_name"),
+                event.get("tool_input"),
+            ],
+            sort_keys=True,
+        )
         event["tool_use_id"] = hashlib.sha256(key.encode()).hexdigest()[:16]
     if event.get("tool_name") != "apply_patch":
         return [event]
@@ -102,8 +110,9 @@ def normalise(event: dict[str, Any]) -> list[dict[str, Any]]:
     events = []
     for tool, path, content in patch_files(patch):
         full = os.path.join(cwd, path) if cwd else path
-        one = dict(event, tool_name=tool,
-                   tool_input={"file_path": full, "content": content})
+        one = dict(
+            event, tool_name=tool, tool_input={"file_path": full, "content": content}
+        )
         events.append(one)
     return events or [event]
 

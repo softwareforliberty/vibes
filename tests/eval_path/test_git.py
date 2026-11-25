@@ -1,6 +1,6 @@
 """lib/eval-path/git, the wrapper evals put first on PATH.
 
-    python3 -I -m unittest discover -s tests/eval_path -t tests/eval_path
+python3 -I -m unittest discover -s tests/eval_path -t tests/eval_path
 """
 
 from __future__ import annotations
@@ -12,12 +12,13 @@ import sys
 import tempfile
 import unittest
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WRAPPER_DIR = os.path.join(ROOT, "lib", "eval-path")
 SYSTEM_PATH = "/usr/bin:/bin"
-FAKE_GIT = ('#!/bin/sh\necho "fake git from $(dirname -- "$0")"\n'
-            'for arg in "$@"; do echo "arg <$arg>"; done\n')
+FAKE_GIT = (
+    '#!/bin/sh\necho "fake git from $(dirname -- "$0")"\n'
+    'for arg in "$@"; do echo "arg <$arg>"; done\n'
+)
 
 
 class EvalPathGitTest(unittest.TestCase):
@@ -39,37 +40,42 @@ class EvalPathGitTest(unittest.TestCase):
         os.chmod(path, 0o755)
         return directory
 
-    def git(self, path: str, *args: str,
-            **env: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(["git", *args], text=True, capture_output=True,
-                              check=False, env={"PATH": path, **env})
+    def git(
+        self, path: str, *args: str, **env: str
+    ) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["git", *args],
+            text=True,
+            capture_output=True,
+            check=False,
+            env={"PATH": path, **env},
+        )
 
     def test_runs_the_next_git_on_path_with_its_arguments(self) -> None:
         other = self.fake_git("other")
-        found = self.git(f"{WRAPPER_DIR}:{other}:{SYSTEM_PATH}",
-                         "commit", "-m", "two words")
+        found = self.git(
+            f"{WRAPPER_DIR}:{other}:{SYSTEM_PATH}", "commit", "-m", "two words"
+        )
         self.assertEqual(found.returncode, 0, found.stderr)
-        self.assertEqual(found.stdout.splitlines(), [
-            f"fake git from {other}", "arg <commit>", "arg <-m>",
-            "arg <two words>"])
+        self.assertEqual(
+            found.stdout.splitlines(),
+            [f"fake git from {other}", "arg <commit>", "arg <-m>", "arg <two words>"],
+        )
 
     def test_skips_itself_however_its_directory_is_spelled(self) -> None:
         other = self.fake_git("other")
         link = os.path.join(self.tmp, "link")
         os.symlink(WRAPPER_DIR, link)
-        found = self.git(
-            f"{WRAPPER_DIR}:{link}:{WRAPPER_DIR}/:{other}:{SYSTEM_PATH}")
+        found = self.git(f"{WRAPPER_DIR}:{link}:{WRAPPER_DIR}/:{other}:{SYSTEM_PATH}")
         self.assertEqual(found.returncode, 0, found.stderr)
-        self.assertEqual(found.stdout.splitlines(),
-                         [f"fake git from {other}"])
+        self.assertEqual(found.stdout.splitlines(), [f"fake git from {other}"])
 
     def test_skips_a_directory_named_git(self) -> None:
         holder = os.path.join(self.tmp, "holder")
         os.makedirs(os.path.join(holder, "git"))
         other = self.fake_git("other")
         found = self.git(f"{WRAPPER_DIR}:{holder}:{other}:{SYSTEM_PATH}")
-        self.assertEqual(found.stdout.splitlines(),
-                         [f"fake git from {other}"])
+        self.assertEqual(found.stdout.splitlines(), [f"fake git from {other}"])
 
     def test_fails_when_no_other_git_is_on_path(self) -> None:
         found = self.git(f"{WRAPPER_DIR}:{self.tmp}:/bin")
@@ -78,25 +84,32 @@ class EvalPathGitTest(unittest.TestCase):
 
     def test_show_prints_the_git_it_would_run_and_runs_nothing(self) -> None:
         other = self.fake_git("other")
-        found = self.git(f"{WRAPPER_DIR}:{other}:{SYSTEM_PATH}", "commit",
-                         VIBES_EVAL_GIT_SHOW="1")
+        found = self.git(
+            f"{WRAPPER_DIR}:{other}:{SYSTEM_PATH}", "commit", VIBES_EVAL_GIT_SHOW="1"
+        )
         self.assertEqual(found.returncode, 0, found.stderr)
         self.assertEqual(found.stdout, f"{other}/git\n")
 
     @unittest.skipUnless(sys.platform == "darwin", "Apple's stand-in")
     def test_runs_the_developer_tools_git_for_apples_stand_in(self) -> None:
         tools = self.fake_git("developer/usr/bin")
-        found = self.git(f"{WRAPPER_DIR}:{SYSTEM_PATH}", "status",
-                         DEVELOPER_DIR=os.path.join(self.tmp, "developer"))
+        found = self.git(
+            f"{WRAPPER_DIR}:{SYSTEM_PATH}",
+            "status",
+            DEVELOPER_DIR=os.path.join(self.tmp, "developer"),
+        )
         self.assertEqual(found.returncode, 0, found.stderr)
-        self.assertEqual(found.stdout.splitlines(),
-                         [f"fake git from {tools}", "arg <status>"])
+        self.assertEqual(
+            found.stdout.splitlines(), [f"fake git from {tools}", "arg <status>"]
+        )
 
     @unittest.skipUnless(sys.platform == "darwin", "Apple's stand-in")
     def test_keeps_apples_stand_in_without_developer_tools(self) -> None:
-        found = self.git(f"{WRAPPER_DIR}:{SYSTEM_PATH}",
-                         DEVELOPER_DIR=os.path.join(self.tmp, "none"),
-                         VIBES_EVAL_GIT_SHOW="1")
+        found = self.git(
+            f"{WRAPPER_DIR}:{SYSTEM_PATH}",
+            DEVELOPER_DIR=os.path.join(self.tmp, "none"),
+            VIBES_EVAL_GIT_SHOW="1",
+        )
         self.assertEqual(found.stdout, "/usr/bin/git\n")
 
 

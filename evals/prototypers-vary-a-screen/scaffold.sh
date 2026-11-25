@@ -9,7 +9,7 @@ here="$(cd "$(dirname -- "$0")" && pwd)"
 fixtures="${here}/../fixtures"
 cp -R "${fixtures}/prototype-settings/." .
 mkdir -p .vibes/prototype-eval/bin .vibes/prototype-eval/lib/prototype_check .vibes/prototype-eval/variants
-printf '*\n' > .vibes/.gitignore
+printf '*\n' >.vibes/.gitignore
 cp "${here}/../../bin/prototype-check" .vibes/prototype-eval/bin/
 cp "${here}/../../lib/prototype_check/"*.py .vibes/prototype-eval/lib/prototype_check/
 cp "${fixtures}/prototype-tools/tree-check" .vibes/prototype-eval/

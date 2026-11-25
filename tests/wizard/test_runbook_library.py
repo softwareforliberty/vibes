@@ -16,8 +16,7 @@ import tempfile
 import time
 import unittest
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TEMPLATE = os.path.join(ROOT, "skills", "runbook", "templates", "runbook.sh")
 WIZARD = os.path.join(ROOT, "skills", "wizard", "templates", "wizard.sh")
 
@@ -26,8 +25,11 @@ with open(TEMPLATE, encoding="utf-8") as _stream:
 
 BASHES = []
 for _bash in ("/bin/bash", shutil.which("bash")):
-    if _bash and os.path.exists(_bash) and \
-            os.path.realpath(_bash) not in map(os.path.realpath, BASHES):
+    if (
+        _bash
+        and os.path.exists(_bash)
+        and os.path.realpath(_bash) not in map(os.path.realpath, BASHES)
+    ):
         BASHES.append(_bash)
 
 # Three steps: a check every time, a one-way change, and a step after it.
@@ -90,8 +92,7 @@ class RunbookTest(unittest.TestCase):
         with open(path, encoding="utf-8") as stream:
             return [line.rstrip("\n").split("\t")[1:3] for line in stream]
 
-    def drive(self, bash: str, answers: dict[str, str],
-              *args: str) -> tuple[int, str]:
+    def drive(self, bash: str, answers: dict[str, str], *args: str) -> tuple[int, str]:
         """Runs the runbook in a pseudo-terminal, answering each prompt
         whose text it shows: Enter for a pause, the reply given for the
         rest."""
@@ -132,8 +133,9 @@ class RunbookTest(unittest.TestCase):
         for bash in self.each_bash():
             status, output = self.drive(bash, {"Type migrate": "migrate"})
             self.assertEqual(status, 0, output)
-            self.assertEqual([self.count(s) for s in
-                              ("ready", "migrate", "switch")], [1, 1, 1])
+            self.assertEqual(
+                [self.count(s) for s in ("ready", "migrate", "switch")], [1, 1, 1]
+            )
             self.assertIn(["confirmed", "migrate"], self.log())
             self.assertIn(["done", "switch"], self.log())
 
@@ -164,39 +166,51 @@ class RunbookTest(unittest.TestCase):
             status, output = self.drive(bash, {"Type migrate": "migrate"})
             self.assertEqual(status, 0, output)
             self.assertNotIn("Type migrate", output)
-            self.assertEqual([self.count(s) for s in
-                              ("ready", "migrate", "switch")], [2, 1, 2])
+            self.assertEqual(
+                [self.count(s) for s in ("ready", "migrate", "switch")], [2, 1, 2]
+            )
 
     def test_a_failing_command_stops_it_with_the_recovery(self) -> None:
         for bash in self.each_bash():
             with open(self.script, encoding="utf-8") as stream:
                 text = stream.read()
-            self.write("runbook.sh", text.replace(
-                'runbook::verify "the data moved" test -f migrated',
-                "false\n  touch after-false"))
+            self.write(
+                "runbook.sh",
+                text.replace(
+                    'runbook::verify "the data moved" test -f migrated',
+                    "false\n  touch after-false",
+                ),
+            )
             status, output = self.drive(bash, {"Type migrate": "migrate"})
             self.assertNotEqual(status, 0, output)
             self.assertIn("To recover: restore from the backup", output)
-            self.assertFalse(os.path.exists(
-                os.path.join(self.dir, "after-false")))
+            self.assertFalse(os.path.exists(os.path.join(self.dir, "after-false")))
             self.assertIn(["stopped", "migrate"], self.log())
 
     def test_plan_shows_the_steps_and_runs_none(self) -> None:
         for bash in self.each_bash():
-            result = subprocess.run([bash, self.script, "--plan"],
-                                    cwd=self.dir, text=True,
-                                    capture_output=True, check=False)
+            result = subprocess.run(
+                [bash, self.script, "--plan"],
+                cwd=self.dir,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("2. Migrate the data (one-way)", result.stdout)
-            self.assertIn("To recover: restore from the backup",
-                          result.stdout)
+            self.assertIn("To recover: restore from the backup", result.stdout)
             self.assertEqual(self.count("ready"), 0)
 
     def test_needs_a_person_at_a_terminal(self) -> None:
         for bash in self.each_bash():
-            result = subprocess.run([bash, self.script], cwd=self.dir,
-                                    input="migrate\n", text=True,
-                                    capture_output=True, check=False)
+            result = subprocess.run(
+                [bash, self.script],
+                cwd=self.dir,
+                input="migrate\n",
+                text=True,
+                capture_output=True,
+                check=False,
+            )
             self.assertEqual(result.returncode, 2)
             self.assertIn("needs a person at a terminal", result.stdout)
             self.assertEqual(self.count("ready"), 0)
@@ -205,13 +219,15 @@ class RunbookTest(unittest.TestCase):
         for bash in self.each_bash():
             with open(self.script, encoding="utf-8") as stream:
                 text = stream.read()
-            self.write("runbook.sh", text.replace(
-                '"restore from the backup" step_migrate', '"" step_migrate')
-                .replace('runbook::do switch', 'runbook::do ready'))
+            self.write(
+                "runbook.sh",
+                text.replace(
+                    '"restore from the backup" step_migrate', '"" step_migrate'
+                ).replace("runbook::do switch", "runbook::do ready"),
+            )
             status, output = self.drive(bash, {"Type migrate": "migrate"})
             self.assertEqual(status, 2, output)
-            self.assertIn("must say what it changes and how to recover",
-                          output)
+            self.assertIn("must say what it changes and how to recover", output)
             self.assertIn("ready is used twice", output)
             self.assertEqual(self.count("ready"), 0)
 
@@ -219,10 +235,10 @@ class RunbookTest(unittest.TestCase):
         with open(WIZARD, encoding="utf-8") as stream:
             wizard = stream.read()
         start = "# ── The vibes wizard library"
-        wizard_library = wizard[wizard.index(start):
-                                wizard.index("# ── STAGES")]
-        runbook_library = LIBRARY[LIBRARY.index(start):
-                                  LIBRARY.index("# ── The vibes runbook")]
+        wizard_library = wizard[wizard.index(start) : wizard.index("# ── STAGES")]
+        runbook_library = LIBRARY[
+            LIBRARY.index(start) : LIBRARY.index("# ── The vibes runbook")
+        ]
         self.assertEqual(runbook_library, wizard_library)
 
 

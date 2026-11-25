@@ -37,14 +37,17 @@ KEEP = 200
 
 def git(root: Path, *args: str) -> str:
     """The output of a git command in the repository, without its newline."""
-    return subprocess.run(["git", "-C", str(root), *args], check=True,
-                          capture_output=True, text=True).stdout.strip()
+    return subprocess.run(
+        ["git", "-C", str(root), *args], check=True, capture_output=True, text=True
+    ).stdout.strip()
 
 
 def state(root: Path) -> tuple[str, str]:
     """HEAD's tree, and git's short status of the working tree."""
-    return (git(root, "rev-parse", "HEAD^{tree}"),
-            git(root, "status", "--porcelain", "--untracked-files=normal"))
+    return (
+        git(root, "rev-parse", "HEAD^{tree}"),
+        git(root, "status", "--porcelain", "--untracked-files=normal"),
+    )
 
 
 def record_path(root: Path) -> Path:
@@ -68,26 +71,30 @@ def main(argv: list[str]) -> int:
         root = Path(git(start, "rev-parse", "--show-toplevel"))
         tree, status = state(root)
     except (subprocess.CalledProcessError, OSError):
-        print(f"check-all: {start} isn't in a git repository with a commit",
-              file=sys.stderr)
+        print(
+            f"check-all: {start} isn't in a git repository with a commit",
+            file=sys.stderr,
+        )
         return 2
     check = root / "scripts" / "check"
     if not os.access(check, os.X_OK):
-        print(f"check-all: {root} has no executable scripts/check",
-              file=sys.stderr)
+        print(f"check-all: {root} has no executable scripts/check", file=sys.stderr)
         return 2
     if status:
-        print("check-all: the working tree has changes; commit or stash "
-              "them first, so the files run are the ones recorded:\n"
-              + status, file=sys.stderr)
+        print(
+            "check-all: the working tree has changes; commit or stash "
+            "them first, so the files run are the ones recorded:\n" + status,
+            file=sys.stderr,
+        )
         return 2
     record = record_path(root)
     trees = passed(record)
     if tree in trees:
         print(f"PASSED {tree} (already)")
         return 0
-    status_code = subprocess.run([str(check), "--all"], cwd=root,
-                                 check=False).returncode
+    status_code = subprocess.run(
+        [str(check), "--all"], cwd=root, check=False
+    ).returncode
     if status_code != 0:
         print(f"FAILED {tree}")
         return 1

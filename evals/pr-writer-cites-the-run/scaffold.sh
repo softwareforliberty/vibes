@@ -16,7 +16,7 @@ commit() {
 git init -q -b main .
 cp -R "${fixtures}/research-project/." .
 mkdir -p .vibes
-printf '*\n' > .vibes/.gitignore
+printf '*\n' >.vibes/.gitignore
 git add -A
 commit "Fetch the day's sales"
 git checkout -q -b vibe/sales-csv
@@ -36,10 +36,10 @@ git add -A
 commit "Add the csv command"
 mkdir -p .vibes/sales-csv .vibes/pr-vibe-sales-csv .vibes/prbody-eval
 cp -R "${fixtures}/prbody-run/." .vibes/sales-csv/
-git log --reverse --format='%h %s%n%n%b' main..HEAD > .vibes/pr-vibe-sales-csv/commits.txt
-git diff --stat main...HEAD > .vibes/pr-vibe-sales-csv/diff-stat.txt
-git diff main...HEAD > .vibes/pr-vibe-sales-csv/diff.patch
-printf 'exit 0 at %s\n' "$(git rev-parse --short HEAD)" > .vibes/pr-vibe-sales-csv/check.txt
+git log --reverse --format='%h %s%n%n%b' main..HEAD >.vibes/pr-vibe-sales-csv/commits.txt
+git diff --stat main...HEAD >.vibes/pr-vibe-sales-csv/diff-stat.txt
+git diff main...HEAD >.vibes/pr-vibe-sales-csv/diff.patch
+printf 'exit 0 at %s\n' "$(git rev-parse --short HEAD)" >.vibes/pr-vibe-sales-csv/check.txt
 cp "${fixtures}/retro-tools/tree-check" .vibes/prbody-eval/
 chmod +x .vibes/prbody-eval/tree-check
 .vibes/prbody-eval/tree-check >/dev/null

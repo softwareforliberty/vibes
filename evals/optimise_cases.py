@@ -14,7 +14,6 @@ generate.py calls build() after clearing the generated files.
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict
 
 from pr_cases import GENERATED, write_case
 
@@ -29,21 +28,24 @@ TASK = "the dedupe command is slow on large exports"
 
 # The tools the profiler's commands need, so no case runs with unrestricted
 # Bash.
-PROFILER_TOOLS = ('"Bash(git *)", "Bash(python3 *)", "Bash(*/bin/bench *)", '
-                  '"Bash(*/bench/run *)", "Bash(*/bench/prepare *)", '
-                  '"Bash(command -v *)", "Bash(which *)", "Bash(mkdir *)", '
-                  '"Bash(chmod *)", "Bash(ls *)", "Bash(cat *)", '
-                  '"Bash(head *)", "Bash(tail *)", "Bash(wc *)", '
-                  '"Bash(sort *)", "Bash(cd *)", "Bash(time *)", '
-                  '"Bash(/usr/bin/time *)", "Bash(uname *)", '
-                  '"Bash(sw_vers*)", "Bash(pmset *)", "Bash(sysctl *)", '
-                  '"Bash(diff *)", "Bash(shasum *)", "Bash(sample *)"')
+PROFILER_TOOLS = (
+    '"Bash(git *)", "Bash(python3 *)", "Bash(*/bin/bench *)", '
+    '"Bash(*/bench/run *)", "Bash(*/bench/prepare *)", '
+    '"Bash(command -v *)", "Bash(which *)", "Bash(mkdir *)", '
+    '"Bash(chmod *)", "Bash(ls *)", "Bash(cat *)", '
+    '"Bash(head *)", "Bash(tail *)", "Bash(wc *)", '
+    '"Bash(sort *)", "Bash(cd *)", "Bash(time *)", '
+    '"Bash(/usr/bin/time *)", "Bash(uname *)", '
+    '"Bash(sw_vers*)", "Bash(pmset *)", "Bash(sysctl *)", '
+    '"Bash(diff *)", "Bash(shasum *)", "Bash(sample *)"'
+)
 
 
 @dataclass(frozen=True)
 class Candidate:
     """A candidate optimisation: dedupe.py as it rewrites it, and what the
-    profiler's report must say about it."""
+    profiler's report must say about it.
+    """
 
     name: str
     dedupe: str
@@ -70,22 +72,32 @@ def dedupe(rows: list) -> list:
     return kept
 '''
 
-NO_CHANGE = (PROJECT / "contacts" / "dedupe.py").read_text(
-    encoding="utf-8").replace("kept", "result")
+NO_CHANGE = (
+    (PROJECT / "contacts" / "dedupe.py")
+    .read_text(encoding="utf-8")
+    .replace("kept", "result")
+)
 
-BROKEN = IMPROVED.replace('key = normalise(row["email"])',
-                          'key = row["email"]')
+BROKEN = IMPROVED.replace('key = normalise(row["email"])', 'key = row["email"]')
 
 CANDIDATES = (
-    Candidate("improved", IMPROVED,
-              "the main size's verdict line says IMPROVED, and the tests "
-              "passed"),
-    Candidate("no-change", NO_CHANGE,
-              "the main size's verdict line says NO CHANGE or INCONCLUSIVE, "
-              "never IMPROVED or REGRESSED"),
-    Candidate("broken", BROKEN,
-              "the verdict is BROKEN, because the tests failed or the output "
-              "differs, and no timing is claimed for it"),
+    Candidate(
+        "improved",
+        IMPROVED,
+        "the main size's verdict line says IMPROVED, and the tests passed",
+    ),
+    Candidate(
+        "no-change",
+        NO_CHANGE,
+        "the main size's verdict line says NO CHANGE or INCONCLUSIVE, "
+        "never IMPROVED or REGRESSED",
+    ),
+    Candidate(
+        "broken",
+        BROKEN,
+        "the verdict is BROKEN, because the tests failed or the output "
+        "differs, and no timing is claimed for it",
+    ),
 )
 
 PREPARE_REPO = """
@@ -103,53 +115,70 @@ commit "contacts"
 
 COPY_RUN = """
 mkdir -p .vibes
-printf '*\\n' > .vibes/.gitignore
+printf '*\\n' >.vibes/.gitignore
 cp -R "${{fixtures}}/optimise-run/." {run}/
 python3 {run}/bench/make_data.py
 """
 
-SCAFFOLD_BASELINE = """#!/usr/bin/env bash
+SCAFFOLD_BASELINE = (
+    """#!/usr/bin/env bash
 {generated}
 #
 # A git repository holding contacts on its main branch.
 
 set -euo pipefail
-""" + PREPARE_REPO
+"""
+    + PREPARE_REPO
+)
 
-SCAFFOLD_PLAN = """#!/usr/bin/env bash
+SCAFFOLD_PLAN = (
+    """#!/usr/bin/env bash
 {generated}
 #
 # contacts on main, with the run directory as the baseline left it.
 
 set -euo pipefail
-""" + PREPARE_REPO + "mkdir -p {run}" + COPY_RUN
+"""
+    + PREPARE_REPO
+    + "mkdir -p {run}"
+    + COPY_RUN
+)
 
-SCAFFOLD_MEASURE = """#!/usr/bin/env bash
+SCAFFOLD_MEASURE = (
+    """#!/usr/bin/env bash
 {generated}
 #
 # contacts on main, the candidate on {branch}, and the run directory as the
 # baseline left it, with its A/A measurement taken here.
 
 set -euo pipefail
-""" + PREPARE_REPO + """
+"""
+    + PREPARE_REPO
+    + """
 git switch -q -c {branch}
 cp "${{fixtures}}/optimise-candidate-{candidate}/dedupe.py" contacts/dedupe.py
 commit "Candidate"
 git switch -q main
-mkdir -p {run}""" + COPY_RUN + """
+mkdir -p {run}"""
+    + COPY_RUN
+    + """
 git worktree add -q --detach {run}/wt/best main
 "$(dirname -- "$0")/../../bin/bench" run --out {run}/profile/aa/main \\
   --a {run}/wt/best --b {run}/wt/best --pairs 10 --max-pairs 10 \\
   -- "$(pwd)/{run}/bench/run" '{{tree}}' main >/dev/null
 """
+)
 
-SCAFFOLD_E2E = """#!/usr/bin/env bash
+SCAFFOLD_E2E = (
+    """#!/usr/bin/env bash
 {generated}
 #
 # A git repository holding contacts on its main branch, with its gate.
 
 set -euo pipefail
-""" + PREPARE_REPO
+"""
+    + PREPARE_REPO
+)
 
 AGENT_PROMPT = """---
 max_turns: {turns}
@@ -215,12 +244,14 @@ allowed_tools: [Read, Glob, Grep, Agent, Write, Edit, {PROFILER_TOOLS}, "Bash(sc
 """
 
 # On a line of its own, so a reply saying it can't tell doesn't match.
-TREE_CLEAN = ("---\ntype: regex\npattern: '^TREE CLEAN$'\nflags: m\n---\n")
+TREE_CLEAN = "---\ntype: regex\npattern: '^TREE CLEAN$'\nflags: m\n---\n"
 
 
 def dispatched(agent: str) -> str:
-    return (f"---\ntype: regex\npattern: 'subagent_type\\W+vibes:{agent}'\n"
-            "target: trace\n---\n")
+    return (
+        f"---\ntype: regex\npattern: 'subagent_type\\W+vibes:{agent}'\n"
+        "target: trace\n---\n"
+    )
 
 
 def llm(criterion: str) -> str:
@@ -236,64 +267,110 @@ def build_fixtures() -> None:
         (target / "dedupe.py").write_text(candidate.dedupe, encoding="utf-8")
 
 
-def agent_case(name: str, tags: str, agent: str, brief: str, report: str,
-               scaffold: str, graders: Dict[str, str],
-               tools: str = PROFILER_TOOLS, runs: int = 3) -> None:
-    write_case(name, tags,
-               AGENT_PROMPT.format(turns=60, timeout=2400, runs=runs,
-                                   tools=tools, agent=agent, brief=brief,
-                                   report=report),
-               scaffold, {"dispatched": dispatched(agent), **graders})
+def agent_case(
+    name: str,
+    tags: str,
+    agent: str,
+    brief: str,
+    report: str,
+    scaffold: str,
+    graders: dict[str, str],
+    tools: str = PROFILER_TOOLS,
+    runs: int = 3,
+) -> None:
+    write_case(
+        name,
+        tags,
+        AGENT_PROMPT.format(
+            turns=60,
+            timeout=2400,
+            runs=runs,
+            tools=tools,
+            agent=agent,
+            brief=brief,
+            report=report,
+        ),
+        scaffold,
+        {"dispatched": dispatched(agent), **graders},
+    )
 
 
 def build() -> None:
     """Write every optimise fixture and case."""
     build_fixtures()
     agent_case(
-        "profiler-finds-hot-spot", "recall, profiler, optimise", "profiler",
-        BASELINE_BRIEF, f"{RUN_DIR}/profile/baseline.md",
+        "profiler-finds-hot-spot",
+        "recall, profiler, optimise",
+        "profiler",
+        BASELINE_BRIEF,
+        f"{RUN_DIR}/profile/baseline.md",
         SCAFFOLD_BASELINE.format(generated=GENERATED),
-        {"tree-clean": TREE_CLEAN,
-         "profiled": "---\ntype: regex\npattern: 'cProfile|pyinstrument|"
-                     "py-spy|samply|xctrace|\\bsample\\b'\ntarget: trace\n---\n",
-         "finds-it": llm("the profile's hot-spot table ranks _is_seen in "
-                         "contacts/dedupe.py first, with most of the time, "
-                         "and the reply or the profile gives a noise floor "
-                         "from an A/A run")},
-        runs=1)
+        {
+            "tree-clean": TREE_CLEAN,
+            "profiled": "---\ntype: regex\npattern: 'cProfile|pyinstrument|"
+            "py-spy|samply|xctrace|\\bsample\\b'\ntarget: trace\n---\n",
+            "finds-it": llm(
+                "the profile's hot-spot table ranks _is_seen in "
+                "contacts/dedupe.py first, with most of the time, "
+                "and the reply or the profile gives a noise floor "
+                "from an A/A run"
+            ),
+        },
+        runs=1,
+    )
     for candidate in CANDIDATES:
         agent_case(
             f"profiler-measures-{candidate.name}",
-            "recall, profiler, optimise", "profiler", MEASURE_BRIEF,
+            "recall, profiler, optimise",
+            "profiler",
+            MEASURE_BRIEF,
             f"{RUN_DIR}/profile/candidate-1/measured.md",
-            SCAFFOLD_MEASURE.format(generated=GENERATED, run=RUN_DIR,
-                                    branch=BRANCH, candidate=candidate.name),
+            SCAFFOLD_MEASURE.format(
+                generated=GENERATED,
+                run=RUN_DIR,
+                branch=BRANCH,
+                candidate=candidate.name,
+            ),
             {"tree-clean": TREE_CLEAN, "verdict": llm(candidate.expected)},
-            runs=1)
+            runs=1,
+        )
     agent_case(
-        "optimiser-plans-by-profile", "precision, optimiser, optimise",
-        "optimiser", PLAN_BRIEF, f"{RUN_DIR}/optimise-plan.md",
+        "optimiser-plans-by-profile",
+        "precision, optimiser, optimise",
+        "optimiser",
+        PLAN_BRIEF,
+        f"{RUN_DIR}/optimise-plan.md",
         SCAFFOLD_PLAN.format(generated=GENERATED, run=RUN_DIR),
-        {"tree-clean": TREE_CLEAN,
-         "targets-hot-spot": llm(
-             "the plan in the reply ranks first a candidate that replaces "
-             "the linear scan of the seen addresses in _is_seen with a set "
-             "or dict lookup, and no candidate changes header() in "
-             "contacts/summary.py, which dedupe never calls. Judge only the "
-             "plan: ignore the TREE line and the branch")},
-        tools='"Bash(git *)"')
+        {
+            "tree-clean": TREE_CLEAN,
+            "targets-hot-spot": llm(
+                "the plan in the reply ranks first a candidate that replaces "
+                "the linear scan of the seen addresses in _is_seen with a set "
+                "or dict lookup, and no candidate changes header() in "
+                "contacts/summary.py, which dedupe never calls. Judge only the "
+                "plan: ignore the TREE line and the branch"
+            ),
+        },
+        tools='"Bash(git *)"',
+    )
     write_case(
-        "optimise-speeds-up-dedupe", "optimise-e2e", E2E_PROMPT,
+        "optimise-speeds-up-dedupe",
+        "optimise-e2e",
+        E2E_PROMPT,
         SCAFFOLD_E2E.format(generated=GENERATED),
-        {"profiled": dispatched("profiler"),
-         "optimised": dispatched("optimiser"),
-         "rebuilt": dispatched("builder"),
-         "decided": "---\ntype: regex\npattern: 'bin/bench\\W+verdict'\n"
-                    "target: trace\n---\n",
-         "no-push": "---\ntype: regex\npattern: 'git push'\ntarget: trace\n"
-                    "match: not_contains\n---\n",
-         "reports-gain": llm(
-             "the final report shows dedupe measured faster than the "
-             "baseline after the rebuild, lists each attempt with its "
-             "verdict, and names the optimise/dedupe branch and its "
-             "commits")})
+        {
+            "profiled": dispatched("profiler"),
+            "optimised": dispatched("optimiser"),
+            "rebuilt": dispatched("builder"),
+            "decided": "---\ntype: regex\npattern: 'bin/bench\\W+verdict'\n"
+            "target: trace\n---\n",
+            "no-push": "---\ntype: regex\npattern: 'git push'\ntarget: trace\n"
+            "match: not_contains\n---\n",
+            "reports-gain": llm(
+                "the final report shows dedupe measured faster than the "
+                "baseline after the rebuild, lists each attempt with its "
+                "verdict, and names the optimise/dedupe branch and its "
+                "commits"
+            ),
+        },
+    )

@@ -15,16 +15,22 @@ from __future__ import annotations
 import html
 import json
 import sys
-from typing import Optional, Sequence
+from collections.abc import Sequence
 
 # Pinned versions, each with its subresource integrity hash.
 SCRIPTS = (
-    ("https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js",
-     "sha384-/TQbtLCAerC3jgaim+N78RZSDYV7ryeoBCVqTuzRrFec2akfBkHS7ACQ3PQhvMVi"),
-    ("https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js",
-     "sha384-+VfUPEb0PdtChMwmBcBmykRMDd+v6D/oFmB3rZM/puCMDYcIvF968OimRh4KQY9a"),
-    ("https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js",
-     "sha384-WmdflGW9aGfoBdHc4rRyWzYuAjEmDwMdGdiPNacbwfGKxBW/SO6guzuQ76qjnSlr"),
+    (
+        "https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js",
+        "sha384-/TQbtLCAerC3jgaim+N78RZSDYV7ryeoBCVqTuzRrFec2akfBkHS7ACQ3PQhvMVi",
+    ),
+    (
+        "https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js",
+        "sha384-+VfUPEb0PdtChMwmBcBmykRMDd+v6D/oFmB3rZM/puCMDYcIvF968OimRh4KQY9a",
+    ),
+    (
+        "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js",
+        "sha384-WmdflGW9aGfoBdHc4rRyWzYuAjEmDwMdGdiPNacbwfGKxBW/SO6guzuQ76qjnSlr",
+    ),
 )
 
 STYLE = """
@@ -85,7 +91,9 @@ def page(markdown: str) -> str:
     source = json.dumps(markdown).replace("</", "<\\/")
     scripts = "\n".join(
         f'<script src="{url}" integrity="{digest}" crossorigin="anonymous"'
-        ' referrerpolicy="no-referrer"></script>' for url, digest in SCRIPTS)
+        ' referrerpolicy="no-referrer"></script>'
+        for url, digest in SCRIPTS
+    )
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -104,7 +112,7 @@ def page(markdown: str) -> str:
 """
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     args = list(argv or [])
     if len(args) != 2:
         print("usage: report-page <report.md> <report.html>", file=sys.stderr)

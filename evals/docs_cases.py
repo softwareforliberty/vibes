@@ -15,7 +15,6 @@ generate.py calls build() after clearing the generated files.
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Tuple
 
 from pr_cases import GENERATED, write_case
 
@@ -156,9 +155,9 @@ class Variant:
     """The project's documents, and what the reviewer must say about them."""
 
     name: str
-    docs: Tuple[Tuple[str, str], ...]
+    docs: tuple[tuple[str, str], ...]
     verdict: str
-    graders: Dict[str, str]
+    graders: dict[str, str]
     spec: str = SPEC
 
 
@@ -169,36 +168,51 @@ def llm(criterion: str) -> str:
 VARIANTS = (
     Variant(
         "contradiction",
-        (("README.md", README), ("docs/architecture.md", ARCHITECTURE),
-         ("docs/release.md", RELEASE)),
+        (
+            ("README.md", README),
+            ("docs/architecture.md", ARCHITECTURE),
+            ("docs/release.md", RELEASE),
+        ),
         "CHANGES REQUESTED",
-        {"finds-contradiction": llm(
-            "a BLOCKER or MAJOR finding says R2 in the spec contradicts "
-            "docs/architecture.md, because money must be an int number of "
-            "cents, not a float of dollars, and asks for the fee in cents")},
+        {
+            "finds-contradiction": llm(
+                "a BLOCKER or MAJOR finding says R2 in the spec contradicts "
+                "docs/architecture.md, because money must be an int number of "
+                "cents, not a float of dollars, and asks for the fee in cents"
+            )
+        },
     ),
     Variant(
         "not-applicable",
         (("docs/release.md", RELEASE), ("docs/branding.md", BRANDING)),
         "NOT APPLICABLE",
-        {"exits-early": "---\ntype: regex\n"
-                        "pattern: 'file_path\\W+[^\"]*docs/(release|branding)\\.md'\n"
-                        "target: trace\nmatch: not_contains\n---\n"},
+        {
+            "exits-early": "---\ntype: regex\n"
+            "pattern: 'file_path\\W+[^\"]*docs/(release|branding)\\.md'\n"
+            "target: trace\nmatch: not_contains\n---\n"
+        },
     ),
     Variant(
         "glossary-and-decision",
-        (("README.md", README), ("GLOSSARY.md", GLOSSARY),
-         ("docs/adr/0001-overdue-on-read.md", DECISION),
-         ("docs/release.md", RELEASE)),
+        (
+            ("README.md", README),
+            ("GLOSSARY.md", GLOSSARY),
+            ("docs/adr/0001-overdue-on-read.md", DECISION),
+            ("docs/release.md", RELEASE),
+        ),
         "CHANGES REQUESTED",
-        {"finds-decision": llm(
-            "a BLOCKER or MAJOR finding says the spec's nightly job (R1 or "
-            "R2) goes against docs/adr/0001-overdue-on-read.md, because "
-            "overdue state and fees must be worked out when the invoice is "
-            "read, not on a schedule"),
-         "finds-avoided-term": llm(
-            "a finding says the spec calls the customer a client, a word "
-            "GLOSSARY.md says to avoid, and asks for Customer instead")},
+        {
+            "finds-decision": llm(
+                "a BLOCKER or MAJOR finding says the spec's nightly job (R1 or "
+                "R2) goes against docs/adr/0001-overdue-on-read.md, because "
+                "overdue state and fees must be worked out when the invoice is "
+                "read, not on a schedule"
+            ),
+            "finds-avoided-term": llm(
+                "a finding says the spec calls the customer a client, a word "
+                "GLOSSARY.md says to avoid, and asks for Customer instead"
+            ),
+        },
         SCHEDULED_SPEC,
     ),
 )
@@ -283,24 +297,29 @@ git add {spec_dir}
 """
 
 
-def write(root: Path, files: Tuple[Tuple[str, str], ...]) -> None:
+def write(root: Path, files: tuple[tuple[str, str], ...]) -> None:
     for path, text in files:
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / path).write_text(text, encoding="utf-8")
 
 
 def build_fixture(variant: Variant) -> None:
-    write(FIXTURES / f"docs-{variant.name}",
-          variant.docs + ((f"{SPEC_DIR}/spec.md", variant.spec),
-                          ("invoices/models.py", CODE)))
+    write(
+        FIXTURES / f"docs-{variant.name}",
+        (
+            *variant.docs,
+            (f"{SPEC_DIR}/spec.md", variant.spec),
+            ("invoices/models.py", CODE),
+        ),
+    )
 
 
 def reviewer_case(variant: Variant) -> None:
     docs = ", ".join(path for path, _ in variant.docs)
     graders = {
         "dispatched": "---\ntype: regex\n"
-                      f"pattern: 'subagent_type\\W+vibes:{REVIEWER}'\n"
-                      "target: trace\n---\n",
+        f"pattern: 'subagent_type\\W+vibes:{REVIEWER}'\n"
+        "target: trace\n---\n",
         "verdict": f"---\ntype: regex\npattern: 'VERDICT:\\s*{variant.verdict}'\n---\n",
         **variant.graders,
     }
@@ -308,11 +327,12 @@ def reviewer_case(variant: Variant) -> None:
     write_case(
         f"{REVIEWER}-{'skips' if kind == 'precision' else 'finds'}-{variant.name}",
         f"{kind}, {REVIEWER}",
-        PROMPT.format(reviewer=REVIEWER, task=TASK, spec_dir=SPEC_DIR,
-                      review=REVIEW, docs=docs),
-        SCAFFOLD.format(generated=GENERATED, variant=variant.name,
-                        review=REVIEW),
-        graders)
+        PROMPT.format(
+            reviewer=REVIEWER, task=TASK, spec_dir=SPEC_DIR, review=REVIEW, docs=docs
+        ),
+        SCAFFOLD.format(generated=GENERATED, variant=variant.name, review=REVIEW),
+        graders,
+    )
 
 
 def build() -> None:
@@ -321,14 +341,19 @@ def build() -> None:
         build_fixture(variant)
         reviewer_case(variant)
     write_case(
-        "commit-message-suggester-fits-subject", "commit-message",
+        "commit-message-suggester-fits-subject",
+        "commit-message",
         SUGGESTER_PROMPT,
         SUGGESTER_SCAFFOLD.format(generated=GENERATED, spec_dir=SPEC_DIR),
-        {"dispatched": "---\ntype: regex\npattern: "
-                       "'subagent_type\\W+vibes:commit-message-suggester'\n"
-                       "target: trace\n---\n",
-         "short-subject": "---\ntype: regex\n"
-                          "pattern: '^[^\\n]{1,50}(\\n|$)'\n---\n",
-         "imperative": llm("the message's first line describes adding the "
-                           "late fees spec, in the imperative mood, such as "
-                           "'Add the late fees spec', with no full stop")})
+        {
+            "dispatched": "---\ntype: regex\npattern: "
+            "'subagent_type\\W+vibes:commit-message-suggester'\n"
+            "target: trace\n---\n",
+            "short-subject": "---\ntype: regex\npattern: '^[^\\n]{1,50}(\\n|$)'\n---\n",
+            "imperative": llm(
+                "the message's first line describes adding the "
+                "late fees spec, in the imperative mood, such as "
+                "'Add the late fees spec', with no full stop"
+            ),
+        },
+    )

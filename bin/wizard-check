@@ -100,8 +100,7 @@ main() {
     failed=1
   fi
   if [[ -n "$(library "${wizard}" "${end}")" ]] \
-    && [[ "$(library "${wizard}" "${end}")" \
-      == "$(library "${template}" "${end}")" ]]; then
+    && [[ "$(library "${wizard}" "${end}")" == "$(library "${template}" "${end}")" ]]; then
     printf 'LIBRARY INTACT\n'
   else
     printf 'LIBRARY CHANGED\n'

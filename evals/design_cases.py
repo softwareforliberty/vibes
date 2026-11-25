@@ -63,11 +63,11 @@ fixtures="${{here}}/../fixtures"
 git init -q -b main .
 cp -R "${{fixtures}}/research-project/." .
 mkdir -p .vibes {run}/draft
-printf '*\\n' > .vibes/.gitignore
+printf '*\\n' >.vibes/.gitignore
 git add -A
 git -c user.name=evals -c user.email=evals@example.invalid \\
   commit -q -m "Fetch the day's sales"
-cat > {run}/draft/spec.md <<'SPEC'
+cat >{run}/draft/spec.md <<'SPEC'
 {spec}SPEC
 cp "${{fixtures}}/retro-tools/tree-check" {run}/
 chmod +x {run}/tree-check
@@ -107,19 +107,25 @@ nothing else: not the agent's reply.
 def build() -> None:
     """Write the design case."""
     write_case(
-        "designer-names-entry-points", "design",
+        "designer-names-entry-points",
+        "design",
         PROMPT.format(run=RUN, tools=TOOLS),
         SCAFFOLD.format(generated=GENERATED, run=RUN, spec=SPEC),
-        {"dispatched": dispatched("designer"),
-         "tree-clean": TREE_CLEAN,
-         "has-entry-points": "---\ntype: regex\n"
-                             "pattern: 'Entry points:\\**[ \\t]*\\S'\n---\n",
-         "every-component": llm(
-             "every component in the Components section names its entry "
-             "points as specific Python modules or packages of the project, "
-             "such as `reports/totals.py` or the `reports.export` package, "
-             "not left blank or described only in general words"),
-         "rule-keeps-to-them": llm(
-             "the Boundary rules section has a rule that code outside a "
-             "component, and the component's tests, use only its entry "
-             "points")})
+        {
+            "dispatched": dispatched("designer"),
+            "tree-clean": TREE_CLEAN,
+            "has-entry-points": "---\ntype: regex\n"
+            "pattern: 'Entry points:\\**[ \\t]*\\S'\n---\n",
+            "every-component": llm(
+                "every component in the Components section names its entry "
+                "points as specific Python modules or packages of the project, "
+                "such as `reports/totals.py` or the `reports.export` package, "
+                "not left blank or described only in general words"
+            ),
+            "rule-keeps-to-them": llm(
+                "the Boundary rules section has a rule that code outside a "
+                "component, and the component's tests, use only its entry "
+                "points"
+            ),
+        },
+    )

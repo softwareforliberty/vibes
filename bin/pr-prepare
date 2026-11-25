@@ -111,9 +111,18 @@ working_head() {
 forge_of() {
   local target="$1" url host
   case "${target}" in
-    */-/merge_requests/*) printf 'gitlab\n'; return 0 ;;
-    */pulls/*) printf 'forgejo\n'; return 0 ;;
-    */pull/*) printf 'github\n'; return 0 ;;
+    */-/merge_requests/*)
+      printf 'gitlab\n'
+      return 0
+      ;;
+    */pulls/*)
+      printf 'forgejo\n'
+      return 0
+      ;;
+    */pull/*)
+      printf 'github\n'
+      return 0
+      ;;
     *) ;;
   esac
   url="$(safe_git remote get-url origin 2>/dev/null)" || return 0

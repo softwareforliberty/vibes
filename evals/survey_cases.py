@@ -19,16 +19,15 @@ generate.py calls build() after clearing the generated files.
 """
 
 from pathlib import Path
-from typing import Dict, List, Tuple
 
 from pr_cases import GENERATED, write_case
-from retro_cases import TREE_CHECK, write_files
+from retro_cases import write_files
 
 EVALS = Path(__file__).resolve().parent
 FIXTURES = EVALS / "fixtures"
 RUN = ".vibes/survey-eval"
 
-FILES: Dict[str, str] = {
+FILES: dict[str, str] = {
     "orders/__init__.py": '"""Orders, their prices, and where they\'re kept."""\n',
     "orders/model.py": '''"""The things an order is made of."""
 
@@ -176,7 +175,7 @@ class OrderStore:
         self._db.close()
 ''',
     "tests/__init__.py": "",
-    "tests/test_pricing.py": '''import unittest
+    "tests/test_pricing.py": """import unittest
 
 from orders.pricing.discount import apply_discount
 from orders.pricing.rounding import round_cents
@@ -192,8 +191,8 @@ class PricingTest(unittest.TestCase):
 
     def test_rounds_half_up(self) -> None:
         self.assertEqual(round_cents(10.5), 11)
-''',
-    "tests/test_storage.py": '''import unittest
+""",
+    "tests/test_storage.py": """import unittest
 
 from orders.storage import OrderStore
 
@@ -204,8 +203,8 @@ class StorageTest(unittest.TestCase):
         store.save("A-1", {"total": 1200})
         self.assertEqual(store.load("A-1"), {"total": 1200})
         store.close()
-''',
-    "GLOSSARY.md": '''# Glossary
+""",
+    "GLOSSARY.md": """# Glossary
 
 orders prices customers' orders and keeps them.
 
@@ -221,31 +220,38 @@ The share of the price a customer's tier takes off.
 
 **Quote:**
 A price given before an order is placed.
-''',
-    "docs/adr/0001-keep-the-store-behind-one-interface.md": '''# 1. Keep the store behind one interface
+""",
+    "docs/adr/0001-keep-the-store-behind-one-interface.md": """# 1. Keep the store behind one interface
 
 Callers save and load orders through `OrderStore` and never see SQL, so the
 storage can move off SQLite without touching them.
-''',
+""",
 }
 
 # The history: (message, paths changed). Each change appends a line to a
 # comment at the end of each path, so the files stay valid.
-HISTORY: List[Tuple[str, Tuple[str, ...]]] = [
+HISTORY: list[tuple[str, tuple[str, ...]]] = [
     ("Add tax for the EU", ("orders/pricing/tax.py", "orders/checkout.py")),
-    ("Add the silver tier", ("orders/pricing/discount.py",
-                             "orders/invoice.py")),
+    ("Add the silver tier", ("orders/pricing/discount.py", "orders/invoice.py")),
     ("Price quotes", ("orders/quote.py", "orders/pricing/calculator.py")),
-    ("Round invoice lines", ("orders/invoice.py",
-                             "orders/pricing/rounding.py")),
-    ("Fix checkout rounding", ("orders/checkout.py",
-                               "orders/pricing/rounding.py")),
-    ("Discount quotes", ("orders/quote.py", "orders/pricing/calculator.py",
-                         "orders/pricing/discount.py")),
-    ("US orders pay no tax", ("orders/pricing/tax.py", "orders/checkout.py",
-                              "orders/invoice.py")),
-    ("Gold tier is ten percent", ("orders/pricing/discount.py",
-                                  "orders/checkout.py", "orders/quote.py")),
+    ("Round invoice lines", ("orders/invoice.py", "orders/pricing/rounding.py")),
+    ("Fix checkout rounding", ("orders/checkout.py", "orders/pricing/rounding.py")),
+    (
+        "Discount quotes",
+        (
+            "orders/quote.py",
+            "orders/pricing/calculator.py",
+            "orders/pricing/discount.py",
+        ),
+    ),
+    (
+        "US orders pay no tax",
+        ("orders/pricing/tax.py", "orders/checkout.py", "orders/invoice.py"),
+    ),
+    (
+        "Gold tier is ten percent",
+        ("orders/pricing/discount.py", "orders/checkout.py", "orders/quote.py"),
+    ),
 ]
 
 SCAFFOLD = """#!/usr/bin/env bash
@@ -266,14 +272,14 @@ commit() {{
 git init -q -b main .
 cp -R "${{fixtures}}/survey-project/." .
 mkdir -p .vibes
-printf '*\\n' > .vibes/.gitignore
+printf '*\\n' >.vibes/.gitignore
 commit "Price and store orders"
 while IFS='|' read -r message paths; do
-  for path in ${{paths}}; do printf '# %s\\n' "${{message}}" >> "${{path}}"; done
+  for path in ${{paths}}; do printf '# %s\\n' "${{message}}" >>"${{path}}"; done
   commit "${{message}}"
-done < "${{fixtures}}/survey-history.txt"
+done <"${{fixtures}}/survey-history.txt"
 mkdir -p {run}/designs
-"${{here}}/../../bin/hotspots" > {run}/hotspots.txt
+"${{here}}/../../bin/hotspots" >{run}/hotspots.txt
 {extra}cp "${{fixtures}}/retro-tools/tree-check" {run}/
 chmod +x {run}/tree-check
 {run}/tree-check >/dev/null
@@ -341,13 +347,22 @@ C1: pricing changes in most commits, and every change touches its callers.
 """
 
 CONSTRAINTS = (
-    ("a", "the smallest interface: as few entry points, types and concepts "
-          "as callers can possibly use"),
-    ("b", "the most flexible: callers can see and vary every part that "
-          "the code's history shows changing, without a new interface "
-          "each time"),
-    ("c", "a different seam: the boundary goes somewhere the current code "
-          "doesn't put it, such as around the data rather than the steps"),
+    (
+        "a",
+        "the smallest interface: as few entry points, types and concepts "
+        "as callers can possibly use",
+    ),
+    (
+        "b",
+        "the most flexible: callers can see and vary every part that "
+        "the code's history shows changing, without a new interface "
+        "each time",
+    ),
+    (
+        "c",
+        "a different seam: the boundary goes somewhere the current code "
+        "doesn't put it, such as around the data rather than the steps",
+    ),
 )
 
 DESIGN_PROMPT = """---
@@ -406,8 +421,10 @@ def llm(criterion: str) -> str:
 
 
 def dispatched(agent: str) -> str:
-    return (f"---\ntype: regex\npattern: 'subagent_type\\W+vibes:{agent}'\n"
-            "target: trace\n---\n")
+    return (
+        f"---\ntype: regex\npattern: 'subagent_type\\W+vibes:{agent}'\n"
+        "target: trace\n---\n"
+    )
 
 
 TREE_CLEAN = "---\ntype: regex\npattern: '^TREE CLEAN$'\nflags: m\n---\n"
@@ -417,54 +434,74 @@ def build() -> None:
     """Write the survey fixture and cases."""
     write_files(FIXTURES / "survey-project", FILES)
     (FIXTURES / "survey-history.txt").write_text(
-        "".join(f"{message}|{' '.join(paths)}\n"
-                for message, paths in HISTORY), encoding="utf-8")
+        "".join(f"{message}|{' '.join(paths)}\n" for message, paths in HISTORY),
+        encoding="utf-8",
+    )
     write_files(FIXTURES / "survey-design", {"survey.md": SURVEY})
     write_case(
-        "surveyor-finds-shallow-pricing", "survey",
+        "surveyor-finds-shallow-pricing",
+        "survey",
         SURVEY_PROMPT.format(run=RUN),
         SCAFFOLD.format(generated=GENERATED, run=RUN, extra=""),
-        {"dispatched": dispatched("surveyor"),
-         "tree-clean": TREE_CLEAN,
-         "diagrams": "---\ntype: regex\npattern: '```mermaid'\n---\n",
-         "top-is-pricing": llm(
-             "the top recommendation is to deepen the pricing: the base "
-             "price, discount, tax and rounding pieces and the "
-             "PriceCalculator become one module that owns the whole "
-             "calculation, so the callers stop combining the steps "
-             "themselves; and it cites callers such as orders/checkout.py "
-             "or orders/invoice.py doing that combining today"),
-         "deletion-test": llm(
-             "the pricing candidate applies the deletion test and "
-             "concludes that some or all of the pricing pieces or the "
-             "PriceCalculator are shallow, because the decisions that "
-             "matter, such as the order of the steps and the rounding, "
-             "sit in the callers"),
-         # No candidate's heading names the store; the report may still
-         # say, under Left alone, that it's deep.
-         "leaves-storage": "---\ntype: regex\n"
-                           "pattern: '^## C[0-9][^\\n]*(storage|store)'\n"
-                           "flags: im\nmatch: not_contains\n---\n"})
+        {
+            "dispatched": dispatched("surveyor"),
+            "tree-clean": TREE_CLEAN,
+            "diagrams": "---\ntype: regex\npattern: '```mermaid'\n---\n",
+            "top-is-pricing": llm(
+                "the top recommendation is to deepen the pricing: the base "
+                "price, discount, tax and rounding pieces and the "
+                "PriceCalculator become one module that owns the whole "
+                "calculation, so the callers stop combining the steps "
+                "themselves; and it cites callers such as orders/checkout.py "
+                "or orders/invoice.py doing that combining today"
+            ),
+            "deletion-test": llm(
+                "the pricing candidate applies the deletion test and "
+                "concludes that some or all of the pricing pieces or the "
+                "PriceCalculator are shallow, because the decisions that "
+                "matter, such as the order of the steps and the rounding, "
+                "sit in the callers"
+            ),
+            # No candidate's heading names the store; the report may still
+            # say, under Left alone, that it's deep.
+            "leaves-storage": "---\ntype: regex\n"
+            "pattern: '^## C[0-9][^\\n]*(storage|store)'\n"
+            "flags: im\nmatch: not_contains\n---\n",
+        },
+    )
     write_case(
-        "interface-designers-design-it-twice", "survey",
-        DESIGN_PROMPT.format(run=RUN, constraints="\n".join(
-            f"   - `{letter}`: {text}" for letter, text in CONSTRAINTS)),
+        "interface-designers-design-it-twice",
+        "survey",
+        DESIGN_PROMPT.format(
+            run=RUN,
+            constraints="\n".join(
+                f"   - `{letter}`: {text}" for letter, text in CONSTRAINTS
+            ),
+        ),
         SCAFFOLD.format(
-            generated=GENERATED, run=RUN,
-            extra=f'cp "${{fixtures}}/survey-design/survey.md" {RUN}/\n'),
-        {"designers": dispatched("interface-designer"),
-         "compared": dispatched("surveyor"),
-         "tree-clean": TREE_CLEAN,
-         "truly-different": llm(
-             "the three designs propose materially different interfaces, "
-             "such as different entry points, types or where the boundary "
-             "sits, not the same interface with different names"),
-         "real-callers": llm(
-             "each design shows real call sites from orders/checkout.py, "
-             "orders/invoice.py or orders/quote.py rewritten against its "
-             "interface"),
-         "recommends": llm(
-             "the comparison compares the designs on what callers must "
-             "know, what each hides, the seam, tests and migration, then "
-             "recommends one design or a named combination with its "
-             "reasons and what it gives up")})
+            generated=GENERATED,
+            run=RUN,
+            extra=f'cp "${{fixtures}}/survey-design/survey.md" {RUN}/\n',
+        ),
+        {
+            "designers": dispatched("interface-designer"),
+            "compared": dispatched("surveyor"),
+            "tree-clean": TREE_CLEAN,
+            "truly-different": llm(
+                "the three designs propose materially different interfaces, "
+                "such as different entry points, types or where the boundary "
+                "sits, not the same interface with different names"
+            ),
+            "real-callers": llm(
+                "each design shows real call sites from orders/checkout.py, "
+                "orders/invoice.py or orders/quote.py rewritten against its "
+                "interface"
+            ),
+            "recommends": llm(
+                "the comparison compares the designs on what callers must "
+                "know, what each hides, the seam, tests and migration, then "
+                "recommends one design or a named combination with its "
+                "reasons and what it gives up"
+            ),
+        },
+    )

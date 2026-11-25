@@ -14,7 +14,7 @@ git config user.name evals
 git config user.email evals@example.invalid
 cp -R "${fixtures}/tdd-project/." .
 chmod +x scripts/check scripts/test-one
-printf '.vibes/\n__pycache__/\n' > .gitignore
+printf '.vibes/\n__pycache__/\n' >.gitignore
 git add -A
 git commit -q -m "durations"
 git switch -q -c vibe/durations

@@ -79,6 +79,18 @@ claude --plugin-dir /path/to/vibes
   change to how the workflow, the gate or the guides behave goes under
   **Changed**.
 
+## Run the checks
+
+`scripts/check` runs every check a commit must pass: shfmt and ShellCheck,
+Ruff and mypy, yamllint and Taplo, then the fast tests. The vibes commit
+gate runs it on every commit. `scripts/check --all` runs the slow tests
+too, and `scripts/test-one tests/<tool>/test_<name>.py` runs only the
+tests named, while you work. Install the tools with Homebrew:
+
+```sh
+brew install shfmt shellcheck ruff mypy yamllint taplo
+```
+
 ## Run the tests
 
 Each folder under `tests/` runs on its own:

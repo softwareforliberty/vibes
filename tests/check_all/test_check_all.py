@@ -1,6 +1,6 @@
 """check-all: scripts/check --all once for each tree.
 
-    python3 -I -m unittest discover -s tests/check_all -t tests/check_all
+python3 -I -m unittest discover -s tests/check_all -t tests/check_all
 """
 
 from __future__ import annotations
@@ -11,8 +11,7 @@ import subprocess
 import tempfile
 import unittest
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TOOL = os.path.join(ROOT, "bin", "check-all")
 
 
@@ -30,9 +29,12 @@ class CheckAllTest(unittest.TestCase):
 
     def git(self, *args: str) -> str:
         return subprocess.run(
-            ["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
-             *args], cwd=self.repo, check=True, capture_output=True,
-            text=True).stdout
+            ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+            cwd=self.repo,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
 
     def write(self, path: str, text: str) -> None:
         full = os.path.join(self.repo, path)
@@ -42,8 +44,7 @@ class CheckAllTest(unittest.TestCase):
 
     def check(self, then: str) -> None:
         """A scripts/check that counts its runs and their arguments."""
-        self.write("scripts/check",
-                   f'#!/bin/sh\necho "$*" >> "{self.runs}"\n{then}\n')
+        self.write("scripts/check", f'#!/bin/sh\necho "$*" >> "{self.runs}"\n{then}\n')
         os.chmod(os.path.join(self.repo, "scripts", "check"), 0o755)
 
     def commit(self, message: str) -> None:
@@ -51,8 +52,9 @@ class CheckAllTest(unittest.TestCase):
         self.git("commit", "-q", "--no-verify", "-m", message)
 
     def run_tool(self, cwd: str | None = None) -> subprocess.CompletedProcess:
-        return subprocess.run([TOOL], cwd=cwd or self.repo, check=False,
-                              capture_output=True, text=True)
+        return subprocess.run(
+            [TOOL], cwd=cwd or self.repo, check=False, capture_output=True, text=True
+        )
 
     def runs_of_check(self) -> list[str]:
         if not os.path.exists(self.runs):
@@ -100,8 +102,9 @@ class CheckAllTest(unittest.TestCase):
                 result = self.run_tool()
                 self.assertEqual(result.returncode, 2)
                 self.assertIn("has changes", result.stderr)
-                os.remove(os.path.join(self.repo, path)) \
-                    if change == "untracked" else self.git("checkout", "a.txt")
+                os.remove(
+                    os.path.join(self.repo, path)
+                ) if change == "untracked" else self.git("checkout", "a.txt")
         self.assertEqual(self.runs_of_check(), [])
 
     def test_a_change_while_it_runs_records_nothing(self) -> None:

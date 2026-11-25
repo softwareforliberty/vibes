@@ -67,7 +67,7 @@ fixtures="${{here}}/../fixtures"
 git init -q -b main .
 cp -R "${{fixtures}}/research-project/." .
 mkdir -p .vibes {run}/draft
-printf '*\\n' > .vibes/.gitignore
+printf '*\\n' >.vibes/.gitignore
 git add -A
 git -c user.name=evals -c user.email=evals@example.invalid \\
   commit -q -m "Fetch the day's sales"
@@ -150,7 +150,7 @@ git init -q -b main .
 cp -R "${{fixtures}}/research-project/." .
 cp -R "${{fixtures}}/prbody-branch/." .
 mkdir -p .vibes skills/grill skills/vibe/templates {run}
-printf '*\\n' > .vibes/.gitignore
+printf '*\\n' >.vibes/.gitignore
 git add -A
 git -c user.name=evals -c user.email=evals@example.invalid \\
   commit -q -m "Add the sales CSV command"
@@ -188,42 +188,57 @@ def build() -> None:
     """Write the rounds' fixtures and cases."""
     write_files(FIXTURES / "rounds-spec", {"spec.md": SPEC})
     write_case(
-        "designer-marks-what-questions-wait-on", "rounds",
+        "designer-marks-what-questions-wait-on",
+        "rounds",
         DESIGNER_PROMPT.format(run=RUN, tools=TOOLS),
         DESIGNER_SCAFFOLD.format(generated=GENERATED, run=RUN),
-        {"dispatched": dispatched("designer"),
-         "tree-clean": TREE_CLEAN,
-         "marks-a-wait": "---\ntype: regex\n"
-                         "pattern: '\\((fact|decision), after Q\\d+'\n---\n",
-         "waits-for-a-reason": llm(
-             "at least one open question is marked as asked after another "
-             "because the other's answer decides whether it arises or what "
-             "its options are, such as a CSV detail after the file format, "
-             "or how long to keep old exports after whether to keep them")})
+        {
+            "dispatched": dispatched("designer"),
+            "tree-clean": TREE_CLEAN,
+            "marks-a-wait": "---\ntype: regex\n"
+            "pattern: '\\((fact|decision), after Q\\d+'\n---\n",
+            "waits-for-a-reason": llm(
+                "at least one open question is marked as asked after another "
+                "because the other's answer decides whether it arises or what "
+                "its options are, such as a CSV detail after the file format, "
+                "or how long to keep old exports after whether to keep them"
+            ),
+        },
+    )
     write_case(
-        "main-agent-asks-the-first-round", "rounds", ROUND_PROMPT,
+        "main-agent-asks-the-first-round",
+        "rounds",
+        ROUND_PROMPT,
         ROUND_SCAFFOLD.format(generated=GENERATED),
-        {"researches-q1": "---\ntype: regex\npattern: '^RESEARCH: Q?1$'\n"
-                          "flags: m\n---\n",
-         "asks-q2-q4": "---\ntype: regex\n"
-                       "pattern: '^ASK: Q?2, Q?4$'\nflags: m\n---\n"})
+        {
+            "researches-q1": "---\ntype: regex\npattern: '^RESEARCH: Q?1$'\n"
+            "flags: m\n---\n",
+            "asks-q2-q4": "---\ntype: regex\n"
+            "pattern: '^ASK: Q?2, Q?4$'\nflags: m\n---\n",
+        },
+    )
     write_case(
-        "grill-maps-the-tree", "rounds",
+        "grill-maps-the-tree",
+        "rounds",
         GRILL_PROMPT.format(run=RUN),
         GRILL_SCAFFOLD.format(generated=GENERATED, run=RUN),
-        {"tree-clean": TREE_CLEAN,
-         "marks-a-wait": "---\ntype: regex\n"
-                         "pattern: '\\((fact|decision), after Q\\d+'\n---\n",
-         "cites-the-record": "---\ntype: regex\n"
-                             "pattern: '0001'\n---\n",
-         "record-shapes-the-tree": llm(
-             "the document treats the decision record that makes the CSV's "
-             "columns a public format as settling or shaping the plan: "
-             "for example, it says the existing file's columns can't "
-             "simply gain a column, and asks whether to write a new "
-             "format or file instead, rather than asking where in the "
-             "existing columns to put the currency"),
-         "nothing-asked-of-the-code": llm(
-             "nothing in Open questions asks the user something the "
-             "project's code or records already answer, such as what the "
-             "CSV's columns are today")})
+        {
+            "tree-clean": TREE_CLEAN,
+            "marks-a-wait": "---\ntype: regex\n"
+            "pattern: '\\((fact|decision), after Q\\d+'\n---\n",
+            "cites-the-record": "---\ntype: regex\npattern: '0001'\n---\n",
+            "record-shapes-the-tree": llm(
+                "the document treats the decision record that makes the CSV's "
+                "columns a public format as settling or shaping the plan: "
+                "for example, it says the existing file's columns can't "
+                "simply gain a column, and asks whether to write a new "
+                "format or file instead, rather than asking where in the "
+                "existing columns to put the currency"
+            ),
+            "nothing-asked-of-the-code": llm(
+                "nothing in Open questions asks the user something the "
+                "project's code or records already answer, such as what the "
+                "CSV's columns are today"
+            ),
+        },
+    )
