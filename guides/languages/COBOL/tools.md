@@ -6,7 +6,7 @@ run them. They enforce the rules in [coding-style.md](coding-style.md) and
 
 | Tool | Licence | Category | Used for |
 | --- | --- | --- | --- |
-| [GnuCOBOL](https://gnucobol.sourceforge.io/) | GPL-3.0-or-later (compiler), LGPL-3.0-or-later (runtime) | Linting, Auditing, Code quality | Compiling, linting through its warnings, runtime checks and coverage |
+| [GnuCOBOL](https://gnucobol.sourceforge.io/) | GPL-3.0-or-later (compiler), LGPL-3.0-or-later (runtime) | Linting, Auditing, Code quality, Testing | Compiling, linting through its warnings, runtime checks and coverage; building the test programs |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Auditing | Finding secrets committed to the repository |
 | [gcovr](https://gcovr.com/) | BSD-3-Clause | Code quality | Summarising gcov test coverage |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
@@ -212,6 +212,343 @@ isn't pinned down. Write the test that fails on the mutant, not one that just
 runs the line. A mutant that can't change behaviour needs no test; the
 threshold allows for it.
 
+### Testing
+
+The tests are test programs the project builds, with no framework: one for
+each program under test, such as `PRICETST` for `src/PRICE.cob`. Each
+holds a table of test names and the paragraphs that run them, and runs the
+tests named on its command line, or every test when given none. Checked
+with GnuCOBOL 3.2.0 and GNU Make 4.4.1, and its script with Bash 5.2.37,
+shfmt 3.8.0 and ShellCheck 0.10.0.
+
+```sh
+make build/PRICETST                        # build only this program
+build/PRICETST                             # run one test program
+build/PRICETST heavy_parcel                # run one test by name
+build/PRICETST light_parcel heavy_parcel   # run several, in that order
+build/PRICETST --list                      # list its tests, one per line
+```
+
+- COBOL has no convention that pairs a source file with its tests. Name
+  the test program after its program and `TST`, as the makefile expects.
+  `make` builds only what changed, in `build/`, with `-debug`.
+- A program checks every name before it runs any. For one it doesn't
+  know, it prints `unknown test: <name>` to standard error, runs nothing
+  and exits 2. A failing test exits 1, and so does a runtime error, which
+  prints `libcob:`.
+- The output is quiet already: `ok <name>` for each pass, and for each
+  failure `FAIL <name>`, with both values before it.
+- The test program reads its arguments with `ARGUMENT-NUMBER` and sets
+  `RETURN-CODE`, which `-std=cobol2014` doesn't have, so it builds with
+  `-std=default`. The program under test still builds with cobol2014.
+- COBOL has no formatter or linter, so the example's check is a build with
+  no warnings. It reads and writes no files, and needs no network. As in
+  Coverage above, build each program with `--coverage` in its own
+  directory, such as `build-cov`, so these runs write no `.gcda` files.
+
+`scripts/test-one` takes `<program>` to run a whole test program, and
+`<program>:<test>` to run one test, giving each name only to its own
+program. It exits 2, naming it, for a program the project doesn't build,
+and passes on the programs' exit status. With no argument it lists every
+test as `<program>:<test>`, from each program's `--list`. The names are
+the same for one program.
+
+An example for two programs, `PRICETST` and `PARSETST`: the runner that
+every program copies, the first program, the makefile and the script. The
+other program has the same shape.
+
+`test/RUNNERW.cpy`:
+
+```cobol
+       01  WS-ARG-COUNT                PIC 9(4).
+       01  WS-ARG-NO                   PIC 9(4).
+       01  WS-ARG                      PIC X(40).
+       01  WS-TEST-NO                  PIC 9(4).
+       01  WS-STATUS                   PIC 9     VALUE ZERO.
+       01  WS-FOUND-FLAG               PIC X     VALUE "N".
+           88  WS-TEST-FOUND                     VALUE "Y".
+       01  WS-RESULT-FLAG              PIC X     VALUE "Y".
+           88  WS-TEST-PASSED                    VALUE "Y".
+           88  WS-TEST-FAILED                    VALUE "N".
+       01  WS-WANT                     PIC S9(9).
+       01  WS-GOT                      PIC S9(9).
+       01  WS-WANT-EDITED              PIC -(9)9.
+       01  WS-GOT-EDITED               PIC -(9)9.
+```
+
+`test/RUNNER.cpy`:
+
+```cobol
+      * The shared runner. A program that copies it defines the table
+      * WS-TEST-NAME, WS-TEST-COUNT and the paragraph 5000-RUN-TEST,
+      * which runs test number WS-TEST-NO and sets WS-TEST-FAILED when
+      * it fails. The exit status is 0 when all pass, 1 when one fails,
+      * and 2 for a name it doesn't know. The argument --list prints the
+      * names. WS-STATUS holds the status, since every CALL sets
+      * RETURN-CODE.
+       9000-RUN-TESTS.
+           ACCEPT WS-ARG-COUNT FROM ARGUMENT-NUMBER
+           END-ACCEPT
+           IF WS-ARG-COUNT = 1
+               MOVE 1 TO WS-ARG-NO
+               PERFORM 9900-GET-ARGUMENT
+               IF WS-ARG = "--list"
+                   PERFORM 9100-LIST-TESTS
+                   EXIT PARAGRAPH
+               END-IF
+           END-IF
+           PERFORM 9200-CHECK-NAMES
+           IF WS-STATUS = ZERO
+               PERFORM 9300-RUN-NAMED-TESTS
+           END-IF
+           MOVE WS-STATUS TO RETURN-CODE.
+
+       9100-LIST-TESTS.
+           PERFORM VARYING WS-TEST-NO FROM 1 BY 1
+               UNTIL WS-TEST-NO > WS-TEST-COUNT
+               DISPLAY FUNCTION TRIM(WS-TEST-NAME(WS-TEST-NO))
+               END-DISPLAY
+           END-PERFORM.
+
+       9200-CHECK-NAMES.
+           PERFORM VARYING WS-ARG-NO FROM 1 BY 1
+               UNTIL WS-ARG-NO > WS-ARG-COUNT OR WS-STATUS NOT = ZERO
+               PERFORM 9900-GET-ARGUMENT
+               PERFORM 9210-FIND-TEST
+               IF NOT WS-TEST-FOUND
+                   DISPLAY "unknown test: " FUNCTION TRIM(WS-ARG)
+                       UPON SYSERR
+                   END-DISPLAY
+                   MOVE 2 TO WS-STATUS
+               END-IF
+           END-PERFORM.
+
+       9210-FIND-TEST.
+           MOVE "N" TO WS-FOUND-FLAG
+           PERFORM VARYING WS-TEST-NO FROM 1 BY 1
+               UNTIL WS-TEST-NO > WS-TEST-COUNT OR WS-TEST-FOUND
+               IF WS-TEST-NAME(WS-TEST-NO) = WS-ARG
+                   SET WS-TEST-FOUND TO TRUE
+               END-IF
+           END-PERFORM
+           SUBTRACT 1 FROM WS-TEST-NO
+           END-SUBTRACT.
+
+       9300-RUN-NAMED-TESTS.
+           IF WS-ARG-COUNT = ZERO
+               PERFORM VARYING WS-TEST-NO FROM 1 BY 1
+                   UNTIL WS-TEST-NO > WS-TEST-COUNT
+                   PERFORM 9400-RUN-ONE-TEST
+               END-PERFORM
+           ELSE
+               PERFORM VARYING WS-ARG-NO FROM 1 BY 1
+                   UNTIL WS-ARG-NO > WS-ARG-COUNT
+                   PERFORM 9900-GET-ARGUMENT
+                   PERFORM 9210-FIND-TEST
+                   PERFORM 9400-RUN-ONE-TEST
+               END-PERFORM
+           END-IF.
+
+       9400-RUN-ONE-TEST.
+           SET WS-TEST-PASSED TO TRUE
+           PERFORM 5000-RUN-TEST
+           IF WS-TEST-PASSED
+               DISPLAY "ok " FUNCTION TRIM(WS-TEST-NAME(WS-TEST-NO))
+               END-DISPLAY
+           ELSE
+               DISPLAY "FAIL " FUNCTION TRIM(WS-TEST-NAME(WS-TEST-NO))
+                   UPON SYSERR
+               END-DISPLAY
+               MOVE 1 TO WS-STATUS
+           END-IF.
+
+      * Fails the test, saying both values, unless WS-WANT = WS-GOT.
+       9500-EXPECT-EQUAL.
+           IF WS-WANT NOT = WS-GOT
+               MOVE WS-WANT TO WS-WANT-EDITED
+               MOVE WS-GOT TO WS-GOT-EDITED
+               DISPLAY "want " FUNCTION TRIM(WS-WANT-EDITED)
+                   ", got " FUNCTION TRIM(WS-GOT-EDITED) UPON SYSERR
+               END-DISPLAY
+               SET WS-TEST-FAILED TO TRUE
+           END-IF.
+
+       9900-GET-ARGUMENT.
+           DISPLAY WS-ARG-NO UPON ARGUMENT-NUMBER
+           END-DISPLAY
+           ACCEPT WS-ARG FROM ARGUMENT-VALUE
+           END-ACCEPT.
+```
+
+`test/PRICETST.cob` tests `PRICE`, which `src/PRICE.cob` defines: it sets
+`LS-CENTS` to 500 for an `LS-WEIGHT` over 5, and to 200 otherwise.
+
+```cobol
+      * PRICETST: the tests of PRICE, run by name.
+      * Input:  test names as arguments, or none to run every test.
+      * Output: a line for each test; RETURN-CODE is 0, 1 or 2.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PRICETST.
+
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-TEST-NAMES.
+           05  FILLER                  PIC X(20) VALUE "light_parcel".
+           05  FILLER                  PIC X(20) VALUE "heavy_parcel".
+           05  FILLER                  PIC X(20)
+                                       VALUE "five_kilos_is_light".
+       01  WS-TEST-TABLE REDEFINES WS-TEST-NAMES.
+           05  WS-TEST-NAME            PIC X(20) OCCURS 3 TIMES.
+       01  WS-TEST-COUNT               PIC 9(4)  VALUE 3.
+           COPY RUNNERW.
+       01  WS-WEIGHT                   PIC 9(4).
+       01  WS-CENTS                    PIC 9(4).
+
+       PROCEDURE DIVISION.
+       0000-MAIN.
+           PERFORM 9000-RUN-TESTS
+           GOBACK.
+
+      * Entry n of the table above is branch n here.
+       5000-RUN-TEST.
+           EVALUATE WS-TEST-NO
+               WHEN 1
+                   PERFORM 5100-LIGHT-PARCEL
+               WHEN 2
+                   PERFORM 5200-HEAVY-PARCEL
+               WHEN 3
+                   PERFORM 5300-FIVE-KILOS-IS-LIGHT
+           END-EVALUATE.
+
+       5100-LIGHT-PARCEL.
+           MOVE 1 TO WS-WEIGHT
+           CALL "PRICE" USING WS-WEIGHT WS-CENTS
+           END-CALL
+           MOVE 200 TO WS-WANT
+           MOVE WS-CENTS TO WS-GOT
+           PERFORM 9500-EXPECT-EQUAL.
+
+       5200-HEAVY-PARCEL.
+           MOVE 9 TO WS-WEIGHT
+           CALL "PRICE" USING WS-WEIGHT WS-CENTS
+           END-CALL
+           MOVE 500 TO WS-WANT
+           MOVE WS-CENTS TO WS-GOT
+           PERFORM 9500-EXPECT-EQUAL.
+
+       5300-FIVE-KILOS-IS-LIGHT.
+           MOVE 5 TO WS-WEIGHT
+           CALL "PRICE" USING WS-WEIGHT WS-CENTS
+           END-CALL
+           MOVE 200 TO WS-WANT
+           MOVE WS-CENTS TO WS-GOT
+           PERFORM 9500-EXPECT-EQUAL.
+
+           COPY RUNNER.
+```
+
+The makefile rules, with the standard header from the
+[Make guide](../../build/Make/idioms.md#the-standard-header) above them:
+
+```make
+BUILD_DIR ?= build
+COBFLAGS ?= -debug
+
+all_cobflags := -Wall -Wextra -Wpossible-truncate -Wunreachable $(COBFLAGS)
+
+# The code under test builds as the guide's baseline says.
+$(BUILD_DIR)/obj/%.o: src/%.cob
+	mkdir -p $(@D)
+	cobc -c -std=cobol2014 $(all_cobflags) -o $@ $<
+
+# A test program reads its arguments with ARGUMENT-NUMBER and sets
+# RETURN-CODE, which COBOL 2014 doesn't have, so it builds with
+# -std=default. PRICETST tests src/PRICE.cob.
+$(BUILD_DIR)/%TST: test/%TST.cob test/RUNNER.cpy test/RUNNERW.cpy \
+    $(BUILD_DIR)/obj/%.o
+	mkdir -p $(@D)
+	cobc -x -std=default $(all_cobflags) -I test -o $@ $< \
+	    $(BUILD_DIR)/obj/$*.o
+```
+
+`scripts/test-one`:
+
+```bash
+#!/usr/bin/env bash
+#
+# Run only the tests given, while you work: `<program>` runs a whole test
+# program, `<program>:<test>` one test. The gate runs every test before
+# each commit.
+
+set -euo pipefail
+
+# Every test program the project builds, as its Make target.
+readonly PROGRAMS=(PRICETST PARSETST)
+
+# Builds one test program, incrementally; compiler warnings still show.
+build() {
+  make --no-print-directory "build/$1" >/dev/null
+}
+
+is_program() {
+  local program
+  for program in "${PROGRAMS[@]}"; do
+    if [[ ${program} == "$1" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Runs the tests the arguments name for one program: all of them when an
+# argument is its bare name, none when no argument is for it.
+run_program() {
+  local program=$1 arg whole=0
+  local -a names=()
+  shift
+  for arg in "$@"; do
+    if [[ ${arg} == "${program}" ]]; then
+      whole=1
+    elif [[ ${arg} == "${program}:"* ]]; then
+      names+=("${arg#*:}")
+    fi
+  done
+  if ((whole)); then
+    names=()
+  elif ((${#names[@]} == 0)); then
+    return 0
+  fi
+  build "${program}" || return 1
+  "build/${program}" "${names[@]}"
+}
+
+main() {
+  cd -- "$(git rev-parse --show-toplevel)"
+  local arg program status=0 rc
+  for arg in "$@"; do
+    if ! is_program "${arg%%:*}"; then
+      echo "unknown test program: ${arg%%:*}" >&2
+      return 2
+    fi
+  done
+  for program in "${PROGRAMS[@]}"; do
+    if (($# == 0)); then
+      build "${program}"
+      "build/${program}" --list | sed "s/^/${program}:/"
+      continue
+    fi
+    rc=0
+    run_program "${program}" "$@" || rc=$?
+    if ((rc > status)); then
+      status=${rc}
+    fi
+  done
+  return "${status}"
+}
+
+main "$@"
+```
+
 ### Architecture
 
 COBOL has no modules, so the build enforces what it can of the layers, as
@@ -341,3 +678,4 @@ Fails with: the core calls an edge program
 - [universalmutator on PyPI](https://pypi.org/project/universalmutator/1.14.1/)
 - [GnuCOBOL manual: compiler options](https://gnucobol.sourceforge.io/doc/gnucobol.html)
 - [GnuCOBOL Programmer's Guide: nested programs and COMMON](https://gnucobol.sourceforge.io/HTML/gnucobpg.html)
+- [GNU Make manual](https://www.gnu.org/software/make/manual/make.html)
