@@ -80,6 +80,20 @@ Every guide is a directory with the same files:
    Mutation testing, Testing and Architecture subsections, where they
    apply.
 
+A language guide's Code quality section also has a **Testing** subsection,
+between Mutation testing and Architecture, that says how its runner runs
+only named tests, for `scripts/test-one`. It names each runner and the
+version it was checked with, and gives the exact command for one test file,
+one test and a module or directory of tests; whether a source file stands
+for its tests; how to build only what those tests need; how to list tests;
+what a no-match name does, and how the script exits 2 for it; and the
+output flag and the flags that keep a run from writing what the gate
+reads. A guide whose tests are a program it builds shows that program,
+with its test table, `--list` and `unknown test` exit 2. A guide that tests
+through another language says so, and gives that runner's commands. This
+is apart from the Testing section of a tools or framework guide, which
+stays as [below](#tools-and-frameworks) says.
+
 The Mutation testing subsection names a mutation testing tool: one that
 makes small changes to the code, such as flipping a comparison, and checks
 the tests fail for each. A change the tests don't catch shows a behaviour
