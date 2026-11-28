@@ -15,6 +15,7 @@ run them. They enforce the rules in [coding-style.md](coding-style.md) and
 | [lizard](https://github.com/terryyin/lizard) | MIT | Code quality | Measuring function complexity and length |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
 | [Vulture](https://github.com/jendrikseipp/vulture) | MIT | Code quality | Finding unused code |
+| [pytest](https://docs.pytest.org/) | MIT | Code quality, Testing | Running the tests, or only the ones named |
 | [Coverage.py](https://coverage.readthedocs.io/) | Apache-2.0 | Code quality | Measuring test coverage |
 | [mutmut](https://mutmut.readthedocs.io/) | BSD-3-Clause | Code quality | Mutation testing |
 | [import-linter](https://github.com/seddonym/import-linter) | BSD-2-Clause | Code quality | Enforcing the dependency rules between the project's layers |
@@ -272,6 +273,41 @@ at all. If a mutant can't change behaviour, mark the line
 `# pragma: no mutate` with the reason, rather than writing a test that
 contorts the code.
 
+### Testing
+
+[pytest](https://docs.pytest.org/) runs the `test_*.py` files in `tests/`,
+a `test_price.py` for each `src/shop/price.py`. Checked with pytest 9.2.0,
+Python 3.13.18, Bash 5.2.37, shfmt 3.14.1 and ShellCheck 0.11.0. It needs
+no network.
+
+```sh
+pytest -q -p no:cacheprovider tests/test_price.py            # one file
+pytest -q -p no:cacheprovider tests/test_price.py::test_heavy # one test
+pytest -q -p no:cacheprovider tests/billing                  # a folder
+pytest --collect-only -q -p no:cacheprovider                 # list tests
+```
+
+- `src/shop/price.py` stands for `tests/test_price.py`, which the script
+  finds under `tests/` by name. Nothing is built.
+- `-p no:cacheprovider` turns off the last-failed cache, which would change
+  which tests run. Leave out `--cov`, so no coverage data is written;
+  `fail_under` applies only to `coverage report`, not to these runs.
+- `-q` prints a dot for each pass and each failure in full; `-v` prints a
+  `PASSED` line for each test instead.
+- A name that matches no test, alone or next to one that does, exits 4
+  with `ERROR: not found:` naming it, and runs nothing. A file with no
+  tests exits 5, and a collection error or an interrupted run exits 2, so
+  the script maps 4 and 5 to 2 and 2 to 1. A failing test exits 1:
+  ```bash
+  local status=0
+  pytest -q -p no:cacheprovider -- "${targets[@]}" || status=$?
+  case ${status} in
+    4 | 5) exit 2 ;; # A name matches no test; pytest names it above.
+    2) exit 1 ;;     # A collection error or an interrupted run.
+    *) exit "${status}" ;;
+  esac
+  ```
+
 ### Architecture
 
 import-linter checks the imports between the project's own packages against
@@ -341,4 +377,5 @@ and its line:
 
 ## Sources
 
+- [pytest: how to invoke pytest](https://docs.pytest.org/en/stable/how-to/usage.html)
 - [mutmut documentation](https://mutmut.readthedocs.io/)
