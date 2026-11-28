@@ -11,6 +11,7 @@ run them. They enforce the rules in [coding-style.md](coding-style.md) and
 | [CPAN::Audit](https://metacpan.org/pod/CPAN::Audit) | Artistic-1.0-Perl OR GPL-1.0-or-later | Auditing | Checking CPAN dependencies against known vulnerabilities |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Auditing | Finding secrets committed to the repository |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
+| [prove](https://metacpan.org/pod/prove) (`App::Prove`) | Artistic-1.0-Perl OR GPL-1.0-or-later | Code quality, Testing | Running the tests, or only the files named |
 | [Devel::Cover](https://metacpan.org/pod/Devel::Cover) | Artistic-1.0-Perl OR GPL-1.0-or-later | Code quality | Measuring test coverage |
 | [App::Test::Generator](https://metacpan.org/dist/App-Test-Generator) (`test-generator-mutate`) | GPL-2.0 | Code quality | Mutation testing |
 
@@ -228,6 +229,34 @@ whose mutants can't change behaviour, in `## MUTANT_SKIP_BEGIN` and
 `## MUTANT_SKIP_END` comments, rather than writing a test that contorts
 the code.
 
+### Testing
+
+[prove](https://metacpan.org/pod/prove) runs the `*.t` files in `t/` with
+Test2 or Test::More, each file a TAP program. Checked with prove (TAP::Harness
+3.48), Perl 5.40.5, Test2::V0 0.000162, Bash 5.2.37, shfmt 3.14.1 and
+ShellCheck 0.11.0. It needs no network.
+
+```sh
+prove -lrv t/price.t   # one file
+prove -lrv t/billing   # a folder of tests
+prove --dry -lr t      # list the test files
+```
+
+- A test inside a file can't be picked out: a Test2 or Test::More file runs
+  top to bottom, so the file is the nearest. Use one file for each concern.
+- No convention pairs `lib/Shop/Price.pm` with a test file, so the script
+  takes test files and folders only. Nothing is built.
+- `-l` puts `lib/` on `@INC`, and `-r` lets a folder hold folders. `-v`
+  prints each `ok N - name` line and each failure in full; without it,
+  prove prints one line for each file. Without `--state`, prove writes
+  nothing, and without `HARNESS_PERL_SWITCHES=-MDevel::Cover`, no
+  `cover_db/`.
+- A file or folder that matches nothing needs no detection: prove prints
+  `Cannot detect source of 't/nope.t'!` and exits 2, whether or not
+  another name matches, and runs the names that match first. A failing
+  test and a file that dies both exit 1, and nothing else exits 2.
+  `--dry` can't list a test, only its file.
+
 ### Architecture
 
 Perl has no private modules or subs, and no maintained FOSS tool checks
@@ -332,6 +361,7 @@ index 0000000..c3d65d9
 
 ## Sources
 
+- [prove: run tests through a TAP harness](https://metacpan.org/pod/prove)
 - [`test-generator-mutate` documentation](https://metacpan.org/dist/App-Test-Generator/view/bin/test-generator-mutate)
 - [Perl::Critic: `Subroutines::ProtectPrivateSubs`](https://metacpan.org/pod/Perl::Critic::Policy::Subroutines::ProtectPrivateSubs)
 - [`perlcritic`: `--verbose` formats](https://metacpan.org/pod/perlcritic)
