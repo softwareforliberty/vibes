@@ -16,6 +16,7 @@ run them. They enforce the rules in [coding-style.md](coding-style.md) and
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
 | [Flay](https://github.com/seattlerb/flay) | MIT | Code quality | Finding structurally similar code |
 | [debride](https://github.com/seattlerb/debride) | MIT | Code quality | Finding unused methods |
+| [RSpec](https://rspec.info/) | MIT | Code quality, Testing | Running the specs, or only the ones named |
 | [SimpleCov](https://github.com/simplecov-ruby/simplecov) | MIT | Code quality | Measuring test coverage |
 | [Evilution](https://github.com/marinazzio/evilution) | MIT | Code quality | Mutation testing |
 | [Packwerk](https://github.com/Shopify/packwerk) | MIT | Code quality | Enforcing the dependency rules between the project's layers |
@@ -194,8 +195,11 @@ loads:
 # frozen_string_literal: true
 
 require 'simplecov'
-SimpleCov.start
+SimpleCov.start unless ENV.key?('TEST_ONE')
 ```
+
+`scripts/test-one` sets `TEST_ONE`, so a run of a few specs neither fails
+the minimum nor writes `coverage/`; see [Testing](#testing).
 
 `.simplecov` holds only the settings, because SimpleCov 1.x warns when that
 file calls `SimpleCov.start` itself:
@@ -257,6 +261,45 @@ If a mutant can't change behaviour, end the line with
 `# evilution:disable` and give the reason in a comment above it, rather
 than writing a test that contorts the code. The marker must end the line:
 any text after it turns it off.
+
+### Testing
+
+[RSpec](https://rspec.info/) runs the `*_spec.rb` files in `spec/`, a
+`spec/price_spec.rb` for each `lib/price.rb`. Checked with RSpec 3.13.7,
+Ruby 3.3.14, SimpleCov 1.3.2, Bash 5.2.37, shfmt 3.14.1 and ShellCheck
+0.11.0. It needs no network.
+
+```sh
+bundle exec rspec spec/price_spec.rb                      # one file
+bundle exec rspec -e 'Price costs 500 for a heavy parcel' # one example
+bundle exec rspec spec/billing                            # a folder
+bundle exec rspec --dry-run -f documentation              # list examples
+```
+
+- `lib/price.rb` stands for `spec/price_spec.rb`, which the script finds
+  under `spec/` by name. Nothing is built. `-e` matches any example whose
+  full description contains the text, so a name inside another runs both.
+  A line number (`price_spec.rb:10`) past the last example runs the one
+  before it, so name the example instead.
+- `-f documentation` prints a line for each example and each failure in
+  full; the default prints a dot.
+- SimpleCov's minimum fails any run of a few specs with exit 2 and writes
+  `coverage/`. The script sets `TEST_ONE=1`, and the helper skips
+  `SimpleCov.start` when it is set, as the Coverage subsection shows.
+- A name that matches no example is not an error: RSpec prints
+  `0 examples, 0 failures` and exits 0. A missing file exits 1, and so
+  does a failing example. The script takes an argument that isn't a file
+  or under `lib/` for a name, dry-runs each, and exits 2 for any that finds
+  nothing, before it runs anything:
+  ```bash
+  for name in "${names[@]}"; do
+    if "${rspec[@]}" --dry-run -e "${name}" | grep -q '^0 examples'; then
+      echo "unknown test: ${name}" >&2
+      status=2
+    fi
+  done
+  ((status == 0)) || exit 2
+  ```
 
 ### Architecture
 
@@ -368,4 +411,5 @@ Packwerk in existing code, never to let a new violation through.
 
 ## Sources
 
+- [RSpec Core: command line](https://rspec.info/features/3-13/rspec-core/command-line/)
 - [Evilution README](https://github.com/marinazzio/evilution#readme)
