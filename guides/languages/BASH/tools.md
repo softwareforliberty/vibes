@@ -11,7 +11,7 @@ run them. They enforce the rules in [coding-style.md](coding-style.md) and
 | [gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Auditing | Finding secrets committed to the repository |
 | [Opengrep](https://github.com/opengrep/opengrep) | LGPL-2.1 | Auditing | Security analysis with pattern and taint rules |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
-| [bats-core](https://github.com/bats-core/bats-core) | MIT | Code quality | Testing scripts |
+| [bats-core](https://github.com/bats-core/bats-core) | MIT | Code quality, Testing | Testing scripts, or only the tests named |
 | [kcov](https://github.com/SimonKagstrom/kcov) | GPL-2.0 | Code quality | Measuring test coverage |
 | [universalmutator](https://github.com/agroce/universalmutator) | Apache-2.0 | Code quality | Mutation testing |
 
@@ -240,6 +240,48 @@ isn't pinned down. Write the test that fails on the mutant, not one that just
 runs the line. A mutant that can't change behaviour needs no test; the
 threshold allows for it.
 
+### Testing
+
+[bats-core](https://bats-core.readthedocs.io/en/stable/usage.html) runs the
+`@test` blocks in `test/**/*.bats`. Checked with bats-core 1.14.0, and the
+script with Bash 5.2.37, shfmt 3.14.1 and ShellCheck 0.11.0.
+
+```sh
+bats --formatter tap --print-output-on-failure test/price.bats   # one file
+bats --formatter tap --print-output-on-failure \
+  --filter '^heavy parcel$' -r test                             # one test
+bats --formatter tap --print-output-on-failure test/core        # a directory
+```
+
+- No convention pairs a script with its tests, so `pair` makes one:
+  `bin/price` or `lib/price.sh` stands for `test/price.bats`. Nothing is
+  built, and bats can't list tests, so with no argument the script prints
+  the name in each `@test "..."` line.
+- `--filter` is a regular expression on the name, so anchor it with `^` and
+  `$`, and escape the name's `.`, `(` and other special characters. A
+  directory needs `-r` to reach the folders in it.
+- A filter that matches no test exits 1 (`Found no tests`), and so does a
+  missing file or a failing test. But a filter listing several names with
+  `|` ignores one that matches nothing. The script checks each argument
+  first, and exits 2 for one it can't place, naming it, before it runs:
+  ```bash
+  for arg in "$@"; do
+    arg=$(pair "${arg}")
+    if [[ -e ${arg} ]]; then
+      paths+=("${arg}")
+    elif grep -qxF -- "${arg}" <<<"${listed}"; then
+      pattern+="${pattern:+|}$(escape "${arg}")"
+    else
+      echo "unknown test: ${arg}" >&2
+      status=2
+    fi
+  done
+  ((status == 0)) || exit 2
+  ```
+- `--formatter tap` prints a line for each test, and
+  `--print-output-on-failure` shows a failing test's `output` in full.
+- bats needs no network, and writes only to its temporary directory.
+
 ### Architecture
 
 Bash has no modules and nothing private. `source` runs a file in the
@@ -370,6 +412,8 @@ comment naming the breach and how to fix it.
 
 ## Sources
 
+- [bats-core: usage](https://bats-core.readthedocs.io/en/stable/usage.html)
+- [bats-core: writing tests](https://bats-core.readthedocs.io/en/stable/writing-tests.html)
 - [universalmutator](https://github.com/agroce/universalmutator)
 - [universalmutator on PyPI](https://pypi.org/project/universalmutator/1.14.1/)
 - [Bash Reference Manual: `.` and `source`](https://www.gnu.org/software/bash/manual/html_node/Bourne-Shell-Builtins.html)
