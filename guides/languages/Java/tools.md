@@ -260,10 +260,9 @@ mvn -o test-compile                                             # build only
   ```
   The Maven script differs only in giving `-Dtest` the names as
   `Class#method` and `package.**`.
-- Gradle prints only failures, in full once `testLogging` has
-  `exceptionFormat = FULL`. Add `testLogging.events("passed", "failed")` to
-  the `tasks.test` block of [Architecture](#architecture) for a line per
-  test. Surefire prints a line per class and each failure in full.
+- Gradle prints a line per test and each failure in full, through the
+  `testLogging` in the `tasks.test` block of [Architecture](#architecture).
+  Surefire prints a line per class and each failure in full.
 - `--rerun` stops Gradle replaying an up-to-date `test`; `--offline` and
   `-o` stop any download. JaCoCo's agent rewrites its `.exec` file, but the
   gate's `./gradlew check` runs `test` again, and `-Djacoco.skip=true`
@@ -292,6 +291,8 @@ tasks.test {
     useJUnitPlatform()
     // Print each broken rule's violations in the build log.
     testLogging.exceptionFormat = TestExceptionFormat.FULL
+    // Print a line for each test that passes or fails.
+    testLogging.events("passed", "failed")
 }
 ```
 

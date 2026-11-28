@@ -293,9 +293,8 @@ rather than writing a test that contorts the code.
     filters+=(--tests "${pat}")
   done
   ```
-- Gradle prints only failures, in full. `testLogging.events("passed",
-  "failed")` in [Architecture](#architecture)'s `tasks.test` adds a line
-  for each pass.
+- Gradle prints a line per test and each failure in full, through the
+  `testLogging` in [Architecture](#architecture)'s `tasks.test`.
 - `--rerun` stops Gradle replaying an up-to-date `test`, `--offline` any
   download. The gate's `./gradlew check` reruns `test` over Kover's data.
 
@@ -326,6 +325,8 @@ tasks.test {
     useJUnitPlatform()
     // Print each broken rule's violations in the build log.
     testLogging.exceptionFormat = TestExceptionFormat.FULL
+    // Print a line for each test that passes or fails.
+    testLogging.events("passed", "failed")
 }
 ```
 

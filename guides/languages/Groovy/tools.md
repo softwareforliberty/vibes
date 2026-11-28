@@ -267,9 +267,8 @@ Checked with Gradle 9.9.1, Bash 5.3.9, shfmt 3.8.0 and ShellCheck 0.10.0.
     filters+=(--tests "${pat}")
   done
   ```
-- Gradle prints only failures, in full. `testLogging.events("passed",
-  "failed")` in [Architecture](#architecture)'s `tasks.test` adds a line
-  for each pass.
+- Gradle prints a line per test and each failure in full, through the
+  `testLogging` in [Architecture](#architecture)'s `tasks.test`.
 - `--rerun` stops Gradle replaying an up-to-date `test`, `--offline` any
   download. The gate's `./gradlew check` reruns `test` over JaCoCo's data.
 
@@ -303,6 +302,8 @@ tasks.test {
     useJUnitPlatform()
     // Print each broken rule's violations in the build log.
     testLogging.exceptionFormat = TestExceptionFormat.FULL
+    // Print a line for each test that passes or fails.
+    testLogging.events("passed", "failed")
 }
 ```
 
