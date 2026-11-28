@@ -952,6 +952,8 @@ before each commit. A builder that finds a gated project without one
 writes it first, in a commit of its own, and the vibe, debug and optimise
 workflows set it up with the rest of the gate. While it exists, a hook stops
 the builder running `scripts/check` with no mode to see its tests.
+Each language guide's `tools.md` says how its runner runs only named tests,
+in its Testing subsection, which the script is written from.
 
 For a project with specs, `scripts/check` also checks the tests'
 requirement markers. Each test names the requirements it covers, such as
