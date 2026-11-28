@@ -15,6 +15,7 @@ run them. They enforce the rules in [coding-style.md](coding-style.md) and
 | [lizard](https://github.com/terryyin/lizard) | MIT | Code quality | Measuring function complexity and length |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
 | [coverlet](https://github.com/coverlet-coverage/coverlet) (coverlet.MTP) | MIT | Code quality | Measuring test coverage, and failing the build below a minimum |
+| [dotnet test](https://learn.microsoft.com/dotnet/core/testing/unit-testing-with-dotnet-test) (in the .NET SDK) | MIT | Code quality, Testing | Running the tests, or only the ones named |
 | [Stryker.NET](https://stryker-mutator.io/docs/stryker-net/introduction/) | Apache-2.0 | Code quality | Mutation testing |
 | [ArchUnitNET](https://github.com/TNG/ArchUnitNET) | Apache-2.0 | Code quality | Enforcing the dependency rules between the project's layers |
 
@@ -484,6 +485,47 @@ at all. If a mutant can't change behaviour, put a
 `// Stryker disable once <Mutator> : <reason>` comment on the line above,
 rather than writing a test that contorts the code.
 
+### Testing
+
+[`dotnet test`](https://learn.microsoft.com/dotnet/core/testing/unit-testing-with-dotnet-test)
+runs the xUnit v3 tests in `tests/Example.Tests`, a `FooTests` class for
+each `Foo.cs`. Checked with .NET SDK 10.0.404, xunit.v3 4.0.2, Bash 5.2.21,
+shfmt 3.14.1 and ShellCheck 0.11.0. After one `dotnet restore`:
+
+```bash
+run=(dotnet test --no-restore -p:TestingPlatformCommandLineArguments=
+  --ignore-exit-code 8 --output Detailed)
+"${run[@]}" --filter-class Example.Tests.PriceTests          # one class
+"${run[@]}" --filter-method Example.Tests.PriceTests.Cost_X  # one test
+"${run[@]}" --filter-namespace Example.Tests                 # a namespace
+"${run[@]}" --project tests/Example.Tests                    # a project
+dotnet build tests/Example.Tests --no-restore                # build only
+"${run[@]}" --list-tests                                     # list tests
+```
+
+- A file stands for its class: `Price.cs` for `PriceTests`. Filters of
+  different kinds can't be mixed, so the script uses only `--filter-method`.
+- `--no-restore` stops any download. The Coverage arguments would fail a
+  one-test run on the 80% minimum, exit 14, and write `TestResults/`, so
+  `-p:TestingPlatformCommandLineArguments=` empties them. A project with
+  none of the named tests exits 8, which `--ignore-exit-code 8` ignores.
+  `--output Detailed` prints a line per pass, and each failure in full.
+  `dotnet build` builds that project and its references only.
+- A name matching no test runs nothing and exits 0, a failing test exits 2.
+  The script lists the tests first (`resolve` prints those a name or `.cs`
+  file stands for), exits 2 for an unknown name and 1 for a failure:
+  ```bash
+  for name in "$@"; do
+    mapfile -t found < <(resolve "${name}")
+    if ((${#found[@]} == 0)); then
+      echo "unknown test: ${name}" >&2
+      exit 2
+    fi
+    filters+=("${found[@]/#/--filter-method=}")
+  done
+  "${run[@]}" "${filters[@]}" || exit 1
+  ```
+
 ### Architecture
 
 Make the build and ArchUnitNET enforce the layers, as the
@@ -640,6 +682,7 @@ and the fix.
 - [Stryker.NET: ignoring mutations](https://stryker-mutator.io/docs/stryker-net/ignore-mutations/)
 - [Stryker.NET and xUnit v3](https://github.com/stryker-mutator/stryker-net/issues/3117)
 - [Testing with dotnet test](https://learn.microsoft.com/dotnet/core/testing/unit-testing-with-dotnet-test)
+- [Microsoft.Testing.Platform exit codes](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-troubleshooting#exit-codes)
 - [Microsoft.Testing.Platform overview](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-intro)
 - [xUnit.net v3 and Microsoft.Testing.Platform](https://xunit.net/docs/getting-started/v3/microsoft-testing-platform)
 - [coverlet with Microsoft.Testing.Platform](https://github.com/coverlet-coverage/coverlet/blob/master/Documentation/Coverlet.MTP.Integration.md)
