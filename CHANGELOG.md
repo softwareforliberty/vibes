@@ -19,6 +19,12 @@ guides behave, and says so under **Changed**.
 
 ### Changed
 
+- **Every language guide now says how to run only named tests.** Each
+  `tools.md` has a Testing subsection with its runner's commands for one
+  file, one test and a directory, how a no-match name is told from a
+  failing test, and what keeps a run from writing what the gate reads. The
+  commit-gate skill's Step 4 takes `scripts/test-one`'s commands from it.
+
 - **A check sees the checkout's normal index in a `git commit -a` or path
   commit.** The gate runs `scripts/check` without git's repository
   variables, so in those commits git in it reads the checkout's normal
