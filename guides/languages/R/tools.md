@@ -14,6 +14,7 @@ them. They enforce the rules in [coding-style.md](coding-style.md) and
 | [Opengrep](https://github.com/opengrep/opengrep) | LGPL-2.1 | Auditing | Security analysis with pattern and taint rules |
 | [OSV-Scanner](https://github.com/google/osv-scanner) | Apache-2.0 | Auditing | Checking dependencies against known vulnerabilities |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
+| [testthat](https://testthat.r-lib.org/) | MIT | Code quality, Testing | Running the tests, or only the ones named |
 | [covr](https://covr.r-lib.org/) | MIT | Code quality | Measuring test coverage |
 | [muttest](https://jakubsob.github.io/muttest/) | MIT | Code quality | Mutation testing |
 
@@ -233,6 +234,42 @@ one that just runs the line. muttest has no way to skip a single mutant,
 so if one can't change behaviour, leave it to the margin under 80% rather
 than writing a test that contorts the code.
 
+### Testing
+
+[testthat](https://testthat.r-lib.org/) runs the `test-*.R` files in
+`tests/testthat/`, a `test-price.R` for each `R/price.R`. Checked with
+testthat 3.3.2, pkgload 1.5.3, R 4.6.2, Bash 5.3.15, shfmt 3.14.1 and
+ShellCheck 0.11.0. It needs no network.
+
+```sh
+# One file. Add desc = "a heavy parcel costs 500" to run one test.
+Rscript -e 'testthat::test_file("tests/testthat/test-price.R",
+  package = "shop", load_package = "source", stop_on_failure = TRUE)'
+# A folder. Only files directly in it run, not those in its subfolders.
+Rscript -e 'testthat::test_dir("tests/testthat", package = "shop",
+  load_package = "source")'
+```
+
+- `R/price.R` stands for `tests/testthat/test-price.R`. Nothing is built:
+  `load_package = "source"` loads `R/` with pkgload. `test_file` exits 0
+  when a test fails unless `stop_on_failure = TRUE`; `test_dir` has it on.
+- The default reporter prints a line for each file and each failure in
+  full, not a line for each test. It writes nothing, so no flags are needed.
+  testthat can't list tests, so the script lists the `test_that("...")`
+  lines with `grep`.
+- A `desc` that matches no test makes testthat abort with exit 1, as a
+  failing test does, and so does a missing file. The script takes an
+  argument that isn't a test file, folder or `R/` file for a description,
+  finds it in the test files with `grep`, and exits 2 for each that no
+  file holds, before it runs anything:
+  ```bash
+  local -a files
+  mapfile -t files < <(grep -lF "\"${arg}\"" "${dir}"/test-*.R || true)
+  ((${#files[@]} > 0)) || return 1
+  ```
+  The caller prints `unknown test: <name>` and exits 2 when `resolve`
+  fails. It relies on double-quoted descriptions, as the style guide says.
+
 ### Architecture
 
 Make each layer its own package, in its own directory, so the package
@@ -362,6 +399,7 @@ index 0000000..4be5960
 
 ## Sources
 
+- [testthat: run tests](https://testthat.r-lib.org/reference/test_file.html)
 - [muttest documentation](https://jakubsob.github.io/muttest/)
 - [Writing R Extensions: package dependencies](https://cran.r-project.org/doc/manuals/r-release/R-exts.html#Package-Dependencies)
 - [Writing R Extensions: package namespaces](https://cran.r-project.org/doc/manuals/r-release/R-exts.html#Package-namespaces)
