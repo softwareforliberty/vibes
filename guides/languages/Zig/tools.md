@@ -6,7 +6,7 @@ run them. They enforce the rules in [coding-style.md](coding-style.md) and
 
 | Tool | Licence | Category | Used for |
 | --- | --- | --- | --- |
-| [Zig](https://ziglang.org/) | MIT | Formatting, Linting, Auditing, Code quality | Formatting (`zig fmt`), compile checks, safety-checked tests and fuzzing |
+| [Zig](https://ziglang.org/) | MIT | Formatting, Linting, Auditing, Code quality, Testing | Formatting (`zig fmt`), compile checks, safety-checked tests and fuzzing |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Auditing | Finding secrets committed to the repository |
 | [kcov](https://github.com/SimonKagstrom/kcov) | GPL-2.0 | Code quality | Measuring test coverage of the compiled test binary |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
@@ -204,6 +204,47 @@ Read it as a missing test: here, no test passes a weight of exactly 5, so
 the boundary isn't pinned down. Write the test that fails on the mutant,
 not one that just runs the line.
 
+### Testing
+
+`zig build test` runs the tests: `test "..."` blocks beside the code, and the
+layers' files in `tests/`. Checked with Zig 0.16.0, and the script with Bash
+5.2.37, shfmt 3.8.0 and ShellCheck 0.10.0. Give the build a filter, and pass
+`.filters = filters` to each `b.addTest`:
+
+```zig
+const filters = b.option(
+    []const []const u8,
+    "test-filter",
+    "Only run tests with this in their name",
+) orelse &.{};
+```
+
+```sh
+zig build test -Dtest-filter='price.test.'  # one test file, price.zig
+zig build test -Dtest-filter='heavy parcel' # one test, by name
+zig test --test-no-exec src/core/price.zig  # build one file's tests only
+```
+
+- A filter is part of a test's full name: its file's name, `.test.`, then its
+  title. So `price.test.` is a file's tests. Zig has no module or directory
+  to run, and a source file holds its own tests, so it stands for itself.
+- `zig build test` builds only what changed, in `.zig-cache/`. Zig can't list
+  tests, so the script lists the `test "..."` lines under `src/` and `tests/`.
+- A filter that matches no test is not an error: `zig test` prints `All 0
+  tests passed.` and exits 0. A failing test and a build error exit 1. The
+  script checks each name against those lines, and exits 2 for one that
+  matches none, naming it, before it runs anything:
+  ```bash
+  tests=$(grep -rhF --include='*.zig' 'test "' src tests || true)
+  grep -qF -- "${name}" <<<"${tests}" || {
+    echo "unknown test: ${name}" >&2
+    status=2
+  }
+  ```
+- A pass prints nothing; a failure prints in full. `zig test` lists each test.
+- Only `.zig-cache/` is written, as for the gate. No dependency is fetched
+  if `build.zig.zon` lists none, or they are cached.
+
 ### Architecture
 
 The build enforces the layers, as the
@@ -296,6 +337,8 @@ a comment saying why.
 
 ## Sources
 
+- [Zig build system: options and test steps](https://ziglang.org/learn/build-system/)
+- [Zig language reference: Zig Test](https://ziglang.org/documentation/0.16.0/#Zig-Test)
 - [zentinel README](https://github.com/oly-wan-kenobi/zentinel/blob/v0.1.0/README.md)
 - [zentinel configuration](https://github.com/oly-wan-kenobi/zentinel/blob/v0.1.0/docs/CONFIG_SPEC.md)
 - [zentinel report format](https://github.com/oly-wan-kenobi/zentinel/blob/v0.1.0/docs/REPORT_FORMAT.md)
