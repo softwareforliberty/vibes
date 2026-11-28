@@ -15,6 +15,7 @@ run them. They enforce the rules in [coding-style.md](coding-style.md) and
 | [gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Auditing | Finding secrets committed to the repository |
 | [lizard](https://github.com/terryyin/lizard) | MIT | Code quality | Measuring function complexity and length |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
+| [SwiftPM](https://www.swift.org/documentation/package-manager/) (`swift test`) | Apache-2.0 with Runtime Library Exception | Code quality, Testing | Running the tests, or only the ones named |
 | [swift-mutation-testing](https://github.com/ericodx/swift-mutation-testing) | MIT | Code quality | Mutation testing, on macOS |
 
 ## Config files
@@ -253,6 +254,47 @@ shows the mutated line. If a mutant can't change behaviour, put
 `// swift-mutation-testing:disable-next-line` above the line, with the
 reason, rather than writing a test that contorts the code.
 
+### Testing
+
+[SwiftPM](https://www.swift.org/documentation/package-manager/) runs the
+[Swift Testing](https://github.com/swiftlang/swift-testing) tests (XCTest
+too) in `Tests/CoreTests`, a `PriceTests.swift` for each `Price.swift`.
+Checked in a container with Swift 6.1.3, Bash 5.2.21, shfmt 3.14.1 and
+ShellCheck 0.11.0; not on macOS, where the host's Swift 6.4 could not build
+the XCTest target:
+
+```bash
+t=(swift test --disable-testable-imports --disable-automatic-resolution)
+"${t[@]}" --filter '^CoreTests\.PriceTests/'                # a suite
+"${t[@]}" --filter '^CoreTests\.PriceTests/heavyParcel\(\)' # one test
+"${t[@]}" --filter '^CoreTests\.'                           # a test target
+"${t[@]}" --filter '^$'                                     # build only
+swift test list --skip-build                                # list tests
+```
+
+- SwiftPM can't pick a file, so `Price.swift` or `PriceTests.swift` stands
+  for the suite `PriceTests`. A test is `Target.Suite/name()`, as listed;
+  `--filter` is an unanchored regex, and repeating it adds up.
+- One build links every test target, and `swift build` uses other flags, so
+  `--filter '^$'` builds them all and runs none; `list` then reads that.
+- `--disable-automatic-resolution` stops any fetch, once `swift package
+  resolve` has run. Coverage and sanitizers are off unless asked for.
+- A name matching no test runs nothing and exits 0, with `warning: No
+  matching test cases were run`, and a failing test exits 1. The script
+  lists the tests, where `resolve` prints those a name or file stands for,
+  and exits 2 for an unknown name:
+  ```bash
+  for name in "$@"; do
+    found=$(resolve "${name}")
+    if [[ -z ${found} ]]; then
+      echo "unknown test: ${name}" >&2
+      exit 2
+    fi
+    matched+=${found}$'\n'
+  done
+  ```
+- The default output prints a line for each pass, and each failure in full.
+
 ### Architecture
 
 The build enforces the layers, as the
@@ -309,6 +351,8 @@ swift test --disable-testable-imports
 
 ## Sources
 
+- [SwiftPM: running tests](https://www.swift.org/documentation/package-manager/)
+- [Swift Testing](https://github.com/swiftlang/swift-testing)
 - [swift-mutation-testing: usage and configuration](https://github.com/ericodx/swift-mutation-testing/blob/v1.7.1/Docs/USAGE.MD)
 - [swift-mutation-testing: installation](https://github.com/ericodx/swift-mutation-testing/blob/v1.7.1/Docs/INSTALLATION.MD)
 - [Muter releases](https://github.com/muter-mutation-testing/muter/releases)
