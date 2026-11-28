@@ -12,7 +12,7 @@ run them. They enforce the rules in [coding-style.md](coding-style.md) and
 | [Opengrep](https://github.com/opengrep/opengrep) | LGPL-2.1 | Auditing | Security analysis with pattern and taint rules |
 | [lizard](https://github.com/terryyin/lizard) | MIT | Code quality | Measuring function complexity and length |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
-| [busted](https://github.com/lunarmodules/busted) | MIT | Code quality | Running tests |
+| [busted](https://github.com/lunarmodules/busted) | MIT | Code quality, Testing | Running tests |
 | [LuaCov](https://github.com/lunarmodules/luacov) | MIT | Code quality | Measuring test coverage |
 
 ## Config files
@@ -279,6 +279,42 @@ Rely on two checks instead:
   a line that runs but whose result no test checks, which is why the
   review matters.
 
+### Testing
+
+[busted](https://lunarmodules.github.io/busted/) runs the `*_spec.lua`
+files in `spec/`, a `spec/price_spec.lua` for each `src/price.lua`. Checked
+with busted 2.3.0, Lua 5.4.4, LuaCov 0.17.0, Bash 5.2.15, shfmt 3.14.1 and
+ShellCheck 0.11.0. It needs no network.
+
+```sh
+busted --no-coverage -o TAP spec/price_spec.lua          # one file
+busted --no-coverage -o TAP --filter='heavy parcel' spec # one test
+busted --no-coverage -o TAP spec/billing                 # a folder
+busted --no-coverage --list spec                         # list the tests
+```
+
+- `src/price.lua` stands for `spec/price_spec.lua`, which the script finds
+  under `spec/` by name. Nothing is built. `--filter` is a Lua pattern on
+  the full name, so `heavy parcel` also matches `heavy parcels`.
+- `--no-coverage` overrides `.busted`, which would write
+  `luacov.stats.out`. `-o TAP` prints `ok N - name` for each test and each
+  failure in full; the default prints a dot.
+- A name that matches no test is not an error: busted prints
+  `0 successes` and exits 0. A missing file exits 1, as a failing test
+  does. The script lists each name's tests first, runs the names together
+  and the files together, and exits 2 for a name that lists none, before
+  it runs anything:
+  ```bash
+  for name in "${names[@]}"; do
+    listed=$("${busted[@]}" --list --filter="${name}" spec)
+    [[ -n ${listed} ]] || {
+      echo "unknown test: ${name}" >&2
+      status=2
+    }
+  done
+  ((status == 0)) || exit 2
+  ```
+
 ### Architecture
 
 No maintained FOSS tool checks the dependencies between a Lua project's
@@ -373,6 +409,7 @@ index 0000000..3d57ecf
 
 ## Sources
 
+- [busted: usage](https://lunarmodules.github.io/busted/#usage)
 - [luamut on LuaRocks](https://luarocks.org/modules/ligurio/luamut)
 - [universalmutator](https://github.com/agroce/universalmutator)
 - [Lua 5.4 manual: modules](https://www.lua.org/manual/5.4/manual.html#6.3)
