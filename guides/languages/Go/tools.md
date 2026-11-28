@@ -19,7 +19,7 @@ them. They enforce the rules in [coding-style.md](coding-style.md) and
 | [lizard](https://github.com/terryyin/lizard) | MIT | Code quality | Measuring function complexity and length |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
 | [deadcode](https://pkg.go.dev/golang.org/x/tools/cmd/deadcode) | BSD-3-Clause | Code quality | Finding functions no program path can reach |
-| [go test](https://pkg.go.dev/cmd/go#hdr-Test_packages) | BSD-3-Clause | Code quality | Running tests, the race detector and coverage |
+| [go test](https://pkg.go.dev/cmd/go#hdr-Test_packages) | BSD-3-Clause | Code quality, Testing | Running tests, the race detector and coverage |
 | [Gremlins](https://gremlins.dev/) | Apache-2.0 | Code quality | Mutation testing |
 | [go-arch-lint](https://github.com/fe3dback/go-arch-lint) | MIT | Code quality | Enforcing the dependency rules between the project's layers |
 
@@ -248,6 +248,47 @@ test that fails on the mutant, not one that just runs the line.
 no way to mark a mutant that can't change behaviour; leave it, and let
 the 80% absorb it.
 
+### Testing
+
+[go test](https://pkg.go.dev/cmd/go#hdr-Test_packages) runs the tests in
+`_test.go` files beside the code. Checked with Go 1.27.3, and the script
+with Bash 5.2.37, shfmt 3.8.0 and ShellCheck 0.10.0.
+
+```sh
+go test -count=1 -v ./core/...                   # a package or directory
+go test -count=1 -v -run '^TestCostHeavy$' ./... # one test, by name
+go test -count=1 -run '^$' ./core                # build only, run nothing
+go test -list . ./...                            # list the tests
+```
+
+- Go can't run one file, only its package, so a source file stands for its
+  package: `core/price.go` runs `./core`.
+- `go test` builds only what a package imports, and keeps it. `-run '^$'`
+  builds the tests and runs none.
+- `-run` is a regular expression, so anchor each name with `^` and `$`, or
+  `TestCost` also runs `TestCostHeavy`. A subtest takes one pattern for
+  each level: `-run '^TestParseSize$/^2k$'`.
+- A name that matches no test is not an error: `go test` prints
+  `[no tests to run]` and exits 0. A failing test exits 1, and so does a
+  missing package. The script lists the tests first, and exits 2 for each
+  name or package it can't place, naming it, before it runs anything:
+  ```bash
+  listed=$(go test -list . "${pkgs[@]:-./...}")
+  for name in "${names[@]}"; do
+    grep -qx -- "${name}" <<<"${listed}" || {
+      echo "unknown test: ${name}" >&2
+      status=2
+    }
+  done
+  ((status == 0)) || exit 2
+  ```
+- `-v` prints `--- PASS` or `--- FAIL` for each test, and a failure's
+  messages in full.
+- `-count=1` turns off the test result cache, which would replay a result
+  instead of running the test. Leave out `-race` and `-coverprofile`, so
+  nothing is written for the gate to read. `GOPROXY=off` stops a run
+  fetching modules.
+
 ### Architecture
 
 Make the build and go-arch-lint enforce the layers, as the
@@ -352,6 +393,7 @@ component`. go-arch-lint has no comment to exempt one import.
 
 ## Sources
 
+- [go test: testing flags](https://pkg.go.dev/cmd/go#hdr-Testing_flags)
 - [Gremlins: unleash command](https://gremlins.dev/latest/usage/commands/unleash/)
 - [Gremlins: configuration](https://gremlins.dev/latest/usage/configuration/)
 - [Gremlins issue 267: every mutant times out on a second run](https://github.com/go-gremlins/gremlins/issues/267)
