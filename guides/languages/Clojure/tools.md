@@ -27,7 +27,7 @@ settings on this page.
 | [`.editorconfig`](.editorconfig) | Editors and IDEs, through EditorConfig |
 | [`.cljfmt.edn`](.cljfmt.edn) | cljfmt, and Calva when it formats |
 | [`.clj-kondo/config.edn`](.clj-kondo/config.edn) | clj-kondo |
-| [`deps.edn`](deps.edn) | Clojure CLI: the `cljfmt` and `coverage` aliases |
+| [`deps.edn`](deps.edn) | Clojure CLI: the `cljfmt`, `coverage` and `test` aliases |
 | [`.jscpd.json`](.jscpd.json) | jscpd |
 | [`.opengrep/clojure.yaml`](.opengrep/clojure.yaml) | Opengrep |
 
@@ -43,7 +43,7 @@ clojure -M:cljfmt check
 clj-kondo --lint src test --fail-level warning
 ```
 
-Add the formatter and coverage aliases in [`deps.edn`](deps.edn):
+Add the formatter, coverage and test aliases in [`deps.edn`](deps.edn):
 
 ```clojure
 ;; Template: merge these aliases into the project's deps.edn.
@@ -54,7 +54,11 @@ Add the formatter and coverage aliases in [`deps.edn`](deps.edn):
              :extra-deps {cloverage/cloverage {:mvn/version "1.2.4"}}
              :main-opts ["-m" "cloverage.coverage"
                          "-p" "src" "-s" "test"
-                         "--fail-threshold" "80"]}}}
+                         "--fail-threshold" "80"]}
+  :test {:extra-paths ["test"]
+         :extra-deps {io.github.cognitect-labs/test-runner
+                      {:git/tag "v0.5.1" :git/sha "dfb30dd"}}
+         :main-opts ["-m" "cognitect.test-runner"]}}}
 ```
 
 Configure cljfmt in [`.cljfmt.edn`](.cljfmt.edn). It turns on every
@@ -207,15 +211,8 @@ write a test, ask what change to the code would still pass it, such as
 [test-runner](https://github.com/cognitect-labs/test-runner) runs the
 `clojure.test` tests in `test`, a `foo-test` namespace beside each `foo`.
 Checked with v0.5.1, Clojure CLI 1.12.7, Bash 5.2.15, shfmt 3.8.0 and
-ShellCheck 0.10.0. Add it to `deps.edn`, offline once `~/.m2` and
-`~/.gitlibs` are filled:
-
-```clojure
-:test {:extra-paths ["test"]
-       :extra-deps {io.github.cognitect-labs/test-runner
-                    {:git/tag "v0.5.1" :git/sha "dfb30dd"}}
-       :main-opts ["-m" "cognitect.test-runner"]}
-```
+ShellCheck 0.10.0. Its `test` alias is in [`deps.edn`](deps.edn); run
+it offline once `~/.m2` and `~/.gitlibs` are filled:
 
 ```sh
 clojure -M:test -n app.core-test              # one namespace, or its file
