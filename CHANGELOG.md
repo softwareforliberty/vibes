@@ -17,6 +17,22 @@ guides behave, and says so under **Changed**.
   commit-gate skill. The evals' fixtures and the guides' examples are
   left out. CONTRIBUTING.md says how to run them.
 
+### Changed
+
+- **A check sees the checkout's normal index in a `git commit -a` or path
+  commit.** The gate runs `scripts/check` without git's repository
+  variables, so in those commits git in it reads the checkout's normal
+  index, not the commit's, and can't write it. A check that picks its
+  files from `git diff --cached` should list the tracked files instead.
+
+### Fixed
+
+- **The gate no longer lets a project's tests change the real repository.**
+  It runs `scripts/check` without git's repository variables, so tests
+  that make throwaway repositories can no longer change the real
+  repository, or the commit being made, when committing from a linked
+  worktree or with `git commit -a` or a path.
+
 ## [0.8.0] - 2026-11-25
 
 ### Added

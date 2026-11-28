@@ -30,6 +30,17 @@ readonly GATE_DEBUG_LINES=20
 # gate passed: the commit it sits on, its tree and the mode it was checked in.
 readonly GATE_PASSED_FILE="vibes-gate-passed"
 
+# The variables that point git at a repository, an index or its objects.
+# scripts/check runs without them, so the git commands in a project's tests
+# find the repository from their working directory, and a throwaway
+# repository they make can't be mistaken for the real one. The same list is
+# in vibes' own scripts/check, which can't read this file, and in the gate's
+# test, which keeps its own copy as independent evidence.
+readonly GATE_REPO_VARS=(
+  GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
+  GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE
+)
+
 gate::err() {
   printf 'vibes commit gate: %s\n' "$*" >&2
 }
@@ -201,6 +212,34 @@ gate::passed_file() {
   git rev-parse --git-path "${GATE_PASSED_FILE}"
 }
 
+# Prints the common git directory git finds here, as an absolute path. Its
+# arguments are for env, such as -u GIT_DIR.
+gate::common_dir() {
+  local dir
+  dir="$(env "$@" git rev-parse --path-format=absolute --git-common-dir)" \
+    || return 1
+  realpath -- "${dir}"
+}
+
+# Runs scripts/check with the arguments given, without the repository
+# variables when git run here without them finds the repository the hook was
+# given. When it finds none, or another, as with --git-dir and --work-tree,
+# the variables are passed on.
+gate::run_check() {
+  local here found var
+  local -a unset_args=()
+  for var in "${GATE_REPO_VARS[@]}"; do
+    unset_args+=(-u "${var}")
+  done
+  if here="$(gate::common_dir)" \
+    && found="$(gate::common_dir "${unset_args[@]}" 2>/dev/null)" \
+    && [[ "${found}" == "${here}" ]]; then
+    env "${unset_args[@]}" "./${GATE_CHECK_SCRIPT}" "$@"
+  else
+    "./${GATE_CHECK_SCRIPT}" "$@"
+  fi
+}
+
 gate::run() {
   local root
   if ! root="$(git rev-parse --show-toplevel 2>/dev/null)"; then
@@ -254,7 +293,7 @@ gate::run() {
   fi
   rm -f -- "${passed}"
   before="$(gate::snapshot)"
-  if ! output="$("./${GATE_CHECK_SCRIPT}" ${mode[@]+"${mode[@]}"} 2>&1)"; then
+  if ! output="$(gate::run_check ${mode[@]+"${mode[@]}"} 2>&1)"; then
     gate::err "${GATE_CHECK_SCRIPT} failed, so the commit is blocked."
     gate::err "Fix the problems below, then commit again."
     printf '%s\n' "${output}" | tail -n "${GATE_OUTPUT_LINES}" >&2
