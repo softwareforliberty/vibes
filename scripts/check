@@ -134,6 +134,12 @@ main() {
   stop_if_failed
   [[ "${mode}" != --static ]] || exit 0
 
+  # The tests make throwaway git repositories. Git's hook variables, such as
+  # GIT_DIR in a worktree, would point them at this one, so drop them, even
+  # when an older installed gate passed them on.
+  unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR \
+    GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE
+
   if [[ "${mode}" == --all ]]; then
     export VIBES_SLOW_TESTS=1
     check 'all tests' run_tests

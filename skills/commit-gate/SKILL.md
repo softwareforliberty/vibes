@@ -123,6 +123,14 @@ the tests:
 - **The fast tests,** with the coverage minimum from `tools.md`: every
   test but the slow ones.
 
+**What git sees in `scripts/check`.** The gate runs it without git's
+repository variables (`GIT_DIR`, `GIT_INDEX_FILE` and the like), so git in
+it finds the checkout's own repository, and a test that makes a throwaway
+repository can't change the real one or the commit. In a plain commit, git
+in it sees the commit's staged files. In a `git commit -a` or path commit, a
+check that reads the index sees the checkout's normal index, not the
+commit's, and can't write it: git holds its lock while the hook runs.
+
 **The slow tests** run only with `scripts/check --all`, which the vibe
 workflow runs once its batches are built, before each review round and
 before it finishes, through vibes' `bin/check-all`, which skips a tree that

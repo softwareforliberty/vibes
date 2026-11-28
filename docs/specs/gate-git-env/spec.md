@@ -31,6 +31,7 @@ they would outside a hook.
 **In scope:**
 
 - `hooks/lib/commit_gate.sh`: the environment `scripts/check` runs in.
+- vibes' own `scripts/check`, before its tests (R10).
 - `skills/commit-gate/SKILL.md`: one line on what `scripts/check`'s git
   sees.
 - Tests in `tests/hooks/test_commit_gate.py`, and `CHANGELOG.md`.
@@ -106,6 +107,12 @@ they would outside a hook.
   saying the gate runs `scripts/check` without git's repository variables,
   so a project's tests that make throwaway repositories can no longer
   change the real repository, or the commit being made.
+- **R10:** vibes' own `scripts/check` removes the repository variables
+  before it runs the tests, so they can't act on this repository even when
+  an older installed gate passed the variables on. Under the 0.8.0 gate, a
+  plain commit in a main checkout gives `GIT_INDEX_FILE=.git/index`, and a
+  test's `git worktree add` in a throwaway repository then fails with
+  `index file open failed: Not a directory`.
 
 ## Interfaces
 
@@ -146,3 +153,4 @@ None.
 
 | Date | Ids | Change | Why |
 | --- | --- | --- | --- |
+| 2026-11-28 | R10 | Added: vibes' own `scripts/check` drops the repository variables before its tests. | The installed 0.8.0 gate still passes them, and two tests that run `git worktree add` failed under it, blocking the fix's own commit. |
