@@ -7,7 +7,8 @@ run them. They enforce the rules in [coding-style.md](coding-style.md) and
 | Tool | Licence | Category | Used for |
 | --- | --- | --- | --- |
 | [OCaml](https://ocaml.org/) compiler | LGPL-2.1 with linking exception | Linting, Code quality | Compiling, and linting and dead-code checks through its warnings |
-| [dune](https://dune.build/) | MIT | Linting | Building, and setting the warning flags per profile |
+| [dune](https://dune.build/) | MIT | Linting, Testing | Building, running the tests, or only the ones named, and setting the warning flags per profile |
+| [Alcotest](https://github.com/mirage/alcotest) | ISC | Testing | Example-based tests, and picking out the ones named |
 | [ocamlformat](https://github.com/ocaml-ppx/ocamlformat) | MIT | Formatting | Formatting source files |
 | [zanuda](https://github.com/Kakadu/zanuda) | LGPL-3.0-only | Linting | Linting typed source for common mistakes |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Auditing | Finding secrets committed to the repository |
@@ -281,6 +282,47 @@ isn't pinned down. Write the test that fails on the mutant, not one that just
 runs the line. A mutant that can't change behaviour needs no test; the
 threshold allows for it.
 
+### Testing
+
+[dune](https://dune.readthedocs.io/en/stable/reference/dune/test.html) builds
+and runs the [Alcotest](https://mirage.github.io/alcotest/) executable in
+each `test/<layer>` folder, which tests `lib/<layer>`. Checked with dune
+3.22.2, Alcotest 1.9.1 and OCaml 5.1.1, and the script with Bash 5.2.37,
+shfmt 3.14.1 and ShellCheck 0.11.0.
+
+```sh
+dune test test/core --force                           # a folder
+dune exec test/core/test_core.exe                     # one file
+dune exec test/core/test_core.exe -- test '^price$' 0 # one test
+dune build test/core/test_core.exe                    # build only
+dune exec test/core/test_core.exe -- list             # list the tests
+```
+
+- A folder holds one test executable, so it is the file, and a source file
+  stands for its layer's folder: `lib/core/price.ml` runs `test/core`. Dune
+  builds only what the tests use. `--force` reruns an unchanged `dune test`.
+- Alcotest picks a test by a regular expression on its group and its number
+  in the group, as `list` prints them: the script looks the number up.
+- A group that matches nothing exits 1 (`filter skipped everything`), and so
+  do a missing folder and a failing test. But a number that matches nothing
+  next to one that does is ignored. The script exits 2 for an argument it
+  can't place, naming it, before it runs:
+  ```bash
+  elif [[ -z ${name} ]]; then
+    dirs+=("${dir}")
+  elif number=$(awk -F'\t' -v k="${arg}" '$1 == k { print $2 }' \
+    <<<"${listed}") && [[ -n ${number} ]]; then
+    key="${dir}:${name%%/*}"
+    numbers[${key}]+="${number},"
+  else
+    echo "unknown test: ${arg}" >&2
+    status=2
+  fi
+  ```
+- Alcotest prints `[OK]` or `[FAIL]` for each test, and a failure's
+  expected and received values in full. Nothing uses the network, and
+  without `--instrument-with` no coverage data is written.
+
 ### Architecture
 
 The build enforces the layers, as the
@@ -367,6 +409,8 @@ tests.
 
 ## Sources
 
+- [dune: test stanza](https://dune.readthedocs.io/en/stable/reference/dune/test.html)
+- [Alcotest](https://mirage.github.io/alcotest/alcotest/Alcotest/index.html)
 - [mutaml](https://github.com/jmid/mutaml)
 - [mutaml on opam](https://ocaml.org/p/mutaml/0.4)
 - [dune instrumentation](https://dune.readthedocs.io/en/stable/instrumentation.html)
