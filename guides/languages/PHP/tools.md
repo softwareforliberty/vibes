@@ -16,7 +16,7 @@ them. They enforce the rules in [coding-style.md](coding-style.md) and
 | [lizard](https://github.com/terryyin/lizard) | MIT | Code quality | Measuring function complexity and length |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
 | [dead-code-detector](https://github.com/shipmonk-rnd/dead-code-detector) | MIT | Code quality | Finding unused classes, methods and constants (PHPStan extension) |
-| [PHPUnit](https://phpunit.de/) | BSD-3-Clause | Code quality | Running tests and reporting coverage |
+| [PHPUnit](https://phpunit.de/) | BSD-3-Clause | Code quality, Testing | Running tests and reporting coverage |
 | [PCOV](https://github.com/krakjoe/pcov) | PHP-3.01 | Code quality | Collecting coverage data for PHPUnit |
 | [Infection](https://infection.github.io/) | BSD-3-Clause | Code quality | Mutation testing |
 | [Deptrac](https://github.com/deptrac/deptrac) | MIT | Code quality | Enforcing the dependency rules between the project's layers |
@@ -306,6 +306,46 @@ one that just runs the line. If a mutant can't change behaviour, ignore
 that mutator for the method in `infection.json5`, with the reason in a
 comment, rather than writing a test that contorts the code.
 
+### Testing
+
+[PHPUnit](https://phpunit.de/) runs the `*Test.php` classes in `tests/`, a
+`tests/PriceTest.php` for each `src/Price.php`. Checked with PHPUnit 13.4.8,
+PHP 8.5.13, Bash 5.2.37, shfmt 3.14.1 and ShellCheck 0.11.0. It needs no
+network.
+
+```sh
+phpunit() {
+  vendor/bin/phpunit --do-not-record-test-run-history --testdox "$@"
+}
+phpunit tests/PriceTest.php                      # one file
+phpunit --filter '/PriceTest::testHeavyParcel$/' # one test
+phpunit tests/Billing                            # a folder
+phpunit --list-tests                             # list the tests
+```
+
+- `src/Price.php` stands for `tests/PriceTest.php`, which the script finds
+  under `tests/` by name. Nothing is built. `--filter` is a regular
+  expression on `Class::method`, so end it with `$`, or `testHeavy` also
+  runs `testHeavyParcel`.
+- `--do-not-record-test-run-history` stops PHPUnit writing
+  `.phpunit.result.cache`. `--testdox` prints a line for each test, and a
+  failure in full. A plain run prints a dot. No coverage option, so no
+  coverage data is written.
+- A name that matches no test prints `No tests executed!` and exits 1, as
+  a failing test does, and a missing file exits 2. The script lists each
+  name's tests first, runs each name apart, and exits 2 for a name that
+  lists none, before it runs anything:
+  ```bash
+  for name in "${names[@]}"; do
+    listed=$("${phpunit[@]}" --list-tests --filter "/${name}\$/")
+    grep -q '^ - ' <<<"${listed}" || {
+      echo "unknown test: ${name}" >&2
+      status=2
+    }
+  done
+  ((status == 0)) || exit 2
+  ```
+
 ### Architecture
 
 Deptrac sorts the project's classes into layers and checks every dependency
@@ -394,4 +434,5 @@ Deptrac caches its results in `.deptrac.cache`; add it to `.gitignore`.
 
 ## Sources
 
+- [PHPUnit: the command-line test runner](https://docs.phpunit.de/en/13.0/textui.html)
 - [Infection documentation](https://infection.github.io/guide/)
