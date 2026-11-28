@@ -17,6 +17,7 @@ run them. They enforce the rules in [coding-style.md](coding-style.md) and
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
 | [scoverage](https://github.com/scoverage/sbt-scoverage) | Apache-2.0 | Code quality | Measuring statement and branch coverage |
 | [Stryker4s](https://stryker-mutator.io/docs/stryker4s/getting-started/) | Apache-2.0 | Code quality | Mutation testing |
+| [sbt](https://www.scala-sbt.org/1.x/docs/Testing.html) | Apache-2.0 | Code quality, Testing | Running the tests, or only the ones named |
 | [ArchUnit](https://www.archunit.org/) | Apache-2.0 | Code quality | Enforcing the dependency rules between the project's layers |
 
 ## Config files
@@ -284,6 +285,47 @@ definition with `@SuppressWarnings(Array("stryker4s.mutation.<Mutator>"))`
 and a comment saying why, rather than writing a test that contorts the
 code.
 
+### Testing
+
+[sbt](https://www.scala-sbt.org/) runs the
+[MUnit](https://scalameta.org/munit/) suites in `src/test/scala`, a
+`FooSuite` beside each `Foo.scala`. Checked with sbt 1.13.1 and 2.1.1, MUnit
+1.3.6, and the script with Bash 5.3.9, shfmt 3.8.0 and ShellCheck 0.10.0.
+
+```sh
+sbt 'testOnly com.example.app.core.PriceSuite -- -v'  # one suite
+sbt 'testOnly *PriceSuite -- -v --tests=heavy.parcel' # one test
+sbt 'testOnly com.example.app.core.* -- -v'           # a package
+sbt Test/compile                                      # build only
+```
+
+- sbt runs a suite, not a file: `Price.scala` stands for `PriceSuite`.
+  `--tests` takes one regular expression for the whole name, so write a
+  space as `.`, and the script runs one `testOnly` for each test name.
+- `Test/compile` builds only what changed. `show Test/definedTestNames`
+  lists suites, not tests: the script prints the `*Suite.scala` files.
+- A suite that matches nothing prints `No tests to run` and exits 0 (1 on
+  sbt 2), and a test name that matches nothing runs none and exits 0. The
+  script checks each name against the sources first:
+  ```bash
+  known() {
+    local pat=$1 title=${1#*:} file=src/test/scala/${1%%:*}
+    file=${file//.//}
+    [[ -d ${file%/\*} || -f ${file}.scala ]] || return 1
+    [[ ${pat} != *:* ]] || grep -qF "test(\"${title}\")" "${file}.scala"
+  }
+  for name in "$@"; do
+    pat=$(pattern "${name}")
+    if ! known "${pat}"; then
+      echo "unknown test: ${name}" >&2
+      exit 2
+    fi
+  done
+  ```
+- `-v` prints a line for each test; failures print in full without it.
+- sbt needs no flag offline once its cache is filled, and `testOnly` runs
+  every time. Only sbt 2's `test` skips suites that haven't changed.
+
 ### Architecture
 
 Check the dependency rules between the project's layers, as the
@@ -411,3 +453,5 @@ under a `#` comment naming the violation and how to fix it.
 - [Stryker4s getting started](https://stryker-mutator.io/docs/stryker4s/getting-started/)
 - [Stryker4s configuration](https://stryker-mutator.io/docs/stryker4s/configuration/)
 - [Supported mutators](https://stryker-mutator.io/docs/mutation-testing-elements/supported-mutators/)
+- [sbt: testing](https://www.scala-sbt.org/1.x/docs/Testing.html)
+- [MUnit: filtering tests](https://scalameta.org/munit/docs/filtering.html)
