@@ -21,6 +21,8 @@ run them. They enforce the rules in [coding-style.md](coding-style.md) and
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
 | [JaCoCo](https://www.jacoco.org/jacoco/) | EPL-2.0 | Code quality | Measuring test coverage, and failing the build below a minimum |
 | [PIT](https://pitest.org/) | Apache-2.0 | Code quality | Mutation testing |
+| [Gradle](https://docs.gradle.org/current/userguide/java_testing.html) | Apache-2.0 | Code quality, Testing | Running the tests, or only the ones named |
+| [Maven Surefire](https://maven.apache.org/surefire/maven-surefire-plugin/) | Apache-2.0 | Code quality, Testing | Running the tests under Maven, or only the ones named |
 | [ArchUnit](https://www.archunit.org/) | Apache-2.0 | Code quality | Enforcing the dependency rules between the project's layers |
 
 ## Config files
@@ -207,6 +209,66 @@ can't change behaviour, declare that annotation in the project, with
 `CLASS` retention, and put it on the method with a comment saying why,
 rather than writing a test that contorts the code.
 
+### Testing
+
+[Gradle](https://docs.gradle.org/current/userguide/java_testing.html) and
+[Maven Surefire](https://maven.apache.org/surefire/maven-surefire-plugin/)
+run the JUnit tests in `src/test/java`, a `FooTest` class beside each `Foo`.
+Checked with Gradle 9.9.1, Maven 3.10.0, Surefire 3.6.1, JUnit 6.1.3 and
+JDK 21, and the script with Bash 5.3.9, shfmt 3.8.0 and ShellCheck 0.10.0.
+
+```sh
+./gradlew test --offline --rerun --tests PriceTest               # one class
+./gradlew test --offline --rerun --tests PriceTest.heavyParcel   # one test
+./gradlew test --offline --rerun --tests 'com.example.app.core*' # a package
+./gradlew testClasses --offline                                  # build only
+```
+
+```sh
+mvn -o test -Djacoco.skip=true -Dtest=PriceTest                 # one class
+mvn -o test -Djacoco.skip=true -Dtest='PriceTest#heavyParcel'   # one test
+mvn -o test -Djacoco.skip=true -Dtest='com.example.app.core.**' # a package
+mvn -o test-compile                                             # build only
+```
+
+- Neither tool runs a file: a class is the nearest, so give the full name
+  when two packages hold a `PriceTest`. A source file stands for its test
+  class by name: `Price.java` is `PriceTest` in the same package.
+- `testClasses` and `test-compile` build only what changed, which `test`
+  does first too. Neither tool can list tests. With no argument the script
+  prints the `*Test.java` files, which it also takes as names.
+- A name that matches no test fails like a failing test, with exit 1:
+  Gradle prints `No tests found for given includes`, Maven `No tests
+  matching pattern`. But a name next to one that matches is ignored, and
+  Maven's `Class#nope` runs no test and exits 0. The script checks each
+  name against the sources first, and exits 2 for any it can't place:
+  ```bash
+  known() {
+    local pat=$1 file=src/test/java/${1//.//} method=${1##*.}
+    [[ -d ${file%/\*} || -f ${file}.java ]] && return 0
+    [[ -f ${file%/*}.java ]] || return 1
+    grep -q "void ${method}(" "${file%/*}.java"
+  }
+  for name in "$@"; do
+    pat=$(pattern "${name}")
+    if ! known "${pat}"; then
+      echo "unknown test: ${name}" >&2
+      exit 2
+    fi
+    filters+=(--tests "${pat}")
+  done
+  ```
+  The Maven script differs only in giving `-Dtest` the names as
+  `Class#method` and `package.**`.
+- Gradle prints only failures, in full once `testLogging` has
+  `exceptionFormat = FULL`. Add `testLogging.events("passed", "failed")` to
+  the `tasks.test` block of [Architecture](#architecture) for a line per
+  test. Surefire prints a line per class and each failure in full.
+- `--rerun` stops Gradle replaying an up-to-date `test`; `--offline` and
+  `-o` stop any download. JaCoCo's agent rewrites its `.exec` file, but the
+  gate's `./gradlew check` runs `test` again, and `-Djacoco.skip=true`
+  stops Maven's agent writing it.
+
 ### Architecture
 
 Check the dependency rules between the project's layers, as the
@@ -337,3 +399,5 @@ under a `#` comment naming the violation and how to fix it.
   [mutators](https://pitest.org/quickstart/mutators/)
 - [PIT FAQ](https://pitest.org/faq/)
 - [gradle-pitest-plugin](https://gradle-pitest-plugin.solidsoft.info/)
+- [Gradle: test filtering](https://docs.gradle.org/current/userguide/java_testing.html#test_filtering)
+- [Surefire: running a single test](https://maven.apache.org/surefire/maven-surefire-plugin/examples/single-test.html)
