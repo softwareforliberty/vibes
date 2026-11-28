@@ -7,7 +7,7 @@ code, and how to run them. They enforce the rules in
 | Tool | Licence | Category | Used for |
 | --- | --- | --- | --- |
 | [GNU as](https://sourceware.org/binutils/) (GNU Binutils) | GPLv3 | Linting | Assembling, and linting through its warnings |
-| [GCC](https://gcc.gnu.org/) | GPLv3 | Linting | Running the C preprocessor over `.S` files and driving `as` |
+| [GCC](https://gcc.gnu.org/) | GPLv3 | Linting, Testing | Running the C preprocessor over `.S` files and driving `as`; building the C test programs |
 | [checksec](https://github.com/slimm609/checksec) | BSD-3-Clause | Auditing | Checking that ELF programs keep NX, PIE and RELRO |
 | `readelf`, `objdump`, `ld`, `objcopy`, `nm` (GNU Binutils) | GPLv3 | Auditing, Code quality | Inspecting linked programs, reviewing disassembly, and enforcing the layers |
 | `llvm-readobj` (LLVM) | Apache-2.0 WITH LLVM-exception | Auditing | Checking Windows images for DEP, ASLR and unwind data |
@@ -236,6 +236,219 @@ down. Write the test that fails on the mutant, not one that just runs the line.
 A mutant that can't change behaviour needs no test; the threshold allows for
 it.
 
+### Testing
+
+The routines are tested through C, as [Testing](idioms.md#testing) says, so the
+runner is the [C guide's](../C/tools.md#testing): a test program the project
+builds, with no framework, linked to the routine. One program tests each
+module, such as `price_tests` for `src/price.S`. It holds a table of test names
+and functions, and runs the tests named on its command line, or every test when
+given none. Checked with GCC 14.2.0, GNU as 2.44, GNU Make 4.4.1 and Cppcheck
+2.17.1 on x86-64 Linux, and its script with Bash 5.2.37, shfmt 3.8.0 and
+ShellCheck 0.10.0.
+
+```sh
+make build/price_tests                       # build only this program
+build/price_tests                            # run one test program
+build/price_tests heavy_parcel               # run one test by name
+build/price_tests light_parcel heavy_parcel  # run several, in that order
+build/price_tests --list                     # list its tests, one per line
+```
+
+- Assembly has no convention that pairs a source file with its tests. Name
+  the program after the module, as the makefile's pattern rule expects.
+- `make` assembles and builds only what changed, in `build/`, with the
+  Assembler warnings flags for the routine and the C guide's for the
+  program.
+- A program checks every name before it runs any. For one it doesn't
+  know, it prints `unknown test: <name>` to standard error, runs nothing
+  and exits 2, even when the other names are good. A failing test exits 1,
+  so 2 is always a name that matches no test.
+- The output is quiet already: `ok <name>` for each pass, and for each
+  failure `FAIL <name>`, with the file, line and both values before it.
+- The programs read and write no files, and need no network. Build coverage
+  elsewhere than `build/`, so these runs write no coverage data. Coverage
+  above runs one `build/tests`; with several programs, run each.
+
+`scripts/test-one` takes `<program>` to run a whole test program, and
+`<program>:<test>` to run one test, giving each name only to its own
+program. It exits 2, naming it, for a program the project doesn't build,
+and passes on the programs' exit status. With no argument it lists every
+test as `<program>:<test>`, from each program's `--list`. The names are
+the same for one program.
+
+An example for two routines, `price_shipping()` in `src/price.S` and
+`parse_digit()` in `src/parse.S`. `tests/runner.h` and `tests/runner.c` are
+the runner of the [C guide's example](../C/tools.md#testing), unchanged,
+and `src/price.h` declares `int price_shipping(int weight)`. `src/asm.h`
+holds the `FUNC_START` macros of
+[Directives and sections](coding-style.md#directives-and-sections). The
+first routine, its test program, the makefile and the script follow. The
+other program has the same shape.
+
+`src/price.S`:
+
+```gas
+/* price.S - price_shipping(): the shipping price of a parcel. */
+
+#include "asm.h"
+
+.text
+
+/* int price_shipping(int weight): 500 for a weight over 5, else 200. */
+FUNC_START(price_shipping)
+	movl	$200, %eax
+	movl	$500, %edx
+	cmpl	$5, %edi
+	cmovgl	%edx, %eax		// weight > 5
+	ret
+FUNC_END(price_shipping)
+
+.section .note.GNU-stack, "", @progbits
+```
+
+`tests/price_tests.c`:
+
+```c
+#include "price.h"
+#include "runner.h"
+
+static int test_light_parcel(void)
+{
+	EXPECT_EQ(200, price_shipping(1));
+	return 0;
+}
+
+static int test_heavy_parcel(void)
+{
+	EXPECT_EQ(500, price_shipping(9));
+	return 0;
+}
+
+static int test_five_kilos_is_light(void)
+{
+	EXPECT_EQ(200, price_shipping(5));
+	return 0;
+}
+
+int main(int argc, char **argv)
+{
+	static const struct test tests[] = {
+		{"light_parcel", test_light_parcel},
+		{"heavy_parcel", test_heavy_parcel},
+		{"five_kilos_is_light", test_five_kilos_is_light},
+	};
+
+	return run_tests(tests, sizeof(tests) / sizeof(tests[0]), argc, argv);
+}
+```
+
+The makefile rules, with the standard header from the
+[Make guide](../../build/Make/idioms.md#the-standard-header) above them:
+
+```make
+BUILD_DIR ?= build
+
+CC := gcc
+
+all_asflags := -Isrc -g -Wall -Werror -Wa,--fatal-warnings
+all_cflags := -Isrc -Itests -std=c99 -Wall -Wextra -Wvla -g
+
+# The routines, assembled as the guide's warning flags say.
+$(BUILD_DIR)/obj/%.o: src/%.S
+	mkdir -p $(@D)
+	$(CC) $(all_asflags) -MMD -MP -c -o $@ $<
+
+# A test program links the runner and the routine it tests: price_tests
+# tests src/price.S, and includes src/price.h.
+$(BUILD_DIR)/%_tests: tests/%_tests.c tests/runner.c tests/runner.h \
+    src/%.h $(BUILD_DIR)/obj/%.o
+	mkdir -p $(@D)
+	$(CC) $(all_cflags) -o $@ tests/$*_tests.c tests/runner.c \
+	    $(BUILD_DIR)/obj/$*.o
+
+-include $(wildcard $(BUILD_DIR)/obj/*.d)
+```
+
+`scripts/test-one`:
+
+```bash
+#!/usr/bin/env bash
+#
+# Run only the tests given, while you work: `<program>` runs a whole test
+# program, `<program>:<test>` one test. The gate runs every test before
+# each commit.
+
+set -euo pipefail
+
+# Every test program the project builds, as its Make target.
+readonly PROGRAMS=(price_tests parse_tests)
+
+# Builds one test program, incrementally; assembler and compiler warnings
+# still show.
+build() {
+  make --no-print-directory "build/$1" >/dev/null
+}
+
+is_program() {
+  local program
+  for program in "${PROGRAMS[@]}"; do
+    if [[ ${program} == "$1" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Runs the tests the arguments name for one program: all of them when an
+# argument is its bare name, none when no argument is for it.
+run_program() {
+  local program=$1 arg whole=0
+  local -a names=()
+  shift
+  for arg in "$@"; do
+    if [[ ${arg} == "${program}" ]]; then
+      whole=1
+    elif [[ ${arg} == "${program}:"* ]]; then
+      names+=("${arg#*:}")
+    fi
+  done
+  if ((whole)); then
+    names=()
+  elif ((${#names[@]} == 0)); then
+    return 0
+  fi
+  build "${program}" || return 1
+  "build/${program}" "${names[@]}"
+}
+
+main() {
+  cd -- "$(git rev-parse --show-toplevel)"
+  local arg program status=0 rc
+  for arg in "$@"; do
+    if ! is_program "${arg%%:*}"; then
+      echo "unknown test program: ${arg%%:*}" >&2
+      return 2
+    fi
+  done
+  for program in "${PROGRAMS[@]}"; do
+    if (($# == 0)); then
+      build "${program}"
+      "build/${program}" --list | sed "s/^/${program}:/"
+      continue
+    fi
+    rc=0
+    run_program "${program}" "$@" || rc=$?
+    if ((rc > status)); then
+      status=${rc}
+    fi
+  done
+  return "${status}"
+}
+
+main "$@"
+```
+
 ### Architecture
 
 The linker enforces the layers, as the
@@ -350,3 +563,4 @@ checked with GNU Binutils 2.44.
   for partial linking with `-r`
 - [GNU objcopy](https://sourceware.org/binutils/docs/binutils/objcopy.html)
 - [GNU nm](https://sourceware.org/binutils/docs/binutils/nm.html)
+- [GNU Make manual](https://www.gnu.org/software/make/manual/make.html)
