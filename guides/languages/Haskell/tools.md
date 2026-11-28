@@ -8,6 +8,9 @@ run them. They enforce the rules in [coding-style.md](coding-style.md) and
 | --- | --- | --- | --- |
 | [GHC](https://www.haskell.org/ghc/) | BSD-3-Clause | Linting | Compiling, and linting through its warning flags |
 | [Fourmolu](https://fourmolu.github.io/) | BSD-3-Clause | Formatting | Formatting source files |
+| [Cabal](https://cabal.readthedocs.io/) | BSD-3-Clause | Testing | Building, and running the tests, or only the ones named |
+| [Hspec](https://hspec.github.io/) | MIT | Testing | Example-based tests, and picking out the ones named |
+| [Tasty](https://github.com/UnkindPartition/tasty) | MIT | Testing | Example-based tests, and picking out the ones named |
 | [HLint](https://github.com/ndmitchell/hlint) | BSD-3-Clause | Linting, Auditing | Suggesting simpler code, and banning unsafe functions |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Auditing | Finding secrets committed to the repository |
 | [OSV-Scanner](https://github.com/google/osv-scanner) | Apache-2.0 | Auditing | Checking dependencies against known vulnerabilities |
@@ -312,6 +315,52 @@ isn't pinned down. Write the test that fails on the mutant, not one that just
 runs the line. A mutant that can't change behaviour needs no test; the
 threshold allows for it.
 
+### Testing
+
+[`cabal test`](https://cabal.readthedocs.io/en/stable/cabal-commands.html)
+builds and runs each layer's test suite, as [Architecture](#architecture)
+sets up, written with Hspec or Tasty. Checked with Cabal 3.14.1.1, GHC
+9.6.7, Hspec 2.11.18 and Tasty 1.5.5, and the script with Bash 5.2.37,
+shfmt 3.14.1 and ShellCheck 0.11.0.
+
+```sh
+cabal --offline test app:core-test                    # a suite, as one file
+cabal --offline test app:core-test app:adapters-test  # several suites
+cabal --offline test app:core-test --test-option=--match \
+  --test-option='/total/heavy parcel/'                # one test, by path
+cabal --offline build app:core-test --enable-tests    # build only
+cabal --offline test app:core-test --test-option=--dry-run  # list the tests
+```
+
+- A suite is the file, and a source file stands for its layer's suite:
+  `core/App/Core/Price.hs` runs `core-test`. The dry run prints each test's
+  path, which the script turns into `suite:total/heavy parcel`. For Tasty,
+  use `-p` with `/heavy parcel/`, and `-l` to list.
+- `--match` takes a substring of the path, so the slashes keep `/total/x/`
+  from also running `/total/xy/`. Repeated, it runs both.
+- A path that matches nothing runs no test, and both runners exit 0, Hspec
+  even next to a match (`0 examples`). An unknown suite and a failing test
+  exit 1. The script checks each suite and path first, and exits 2 for one
+  it can't place, naming it:
+  ```bash
+  if ! grep -qxF -- "${suite}" <<<"${all}"; then
+    echo "unknown test: ${arg}" >&2
+    status=2
+  elif [[ -z ${path} ]]; then
+    whole[${suite}]=1
+    matches[${suite}]=${matches[${suite}]:-}
+  elif tests "${suite}" | grep -qxF -- "${suite}:${path}"; then
+    matches[${suite}]+="${path}"$'\n'
+  else
+    echo "unknown test: ${arg}" >&2
+    status=2
+  fi
+  ```
+- Hspec prints a line with a mark for each example, and a failure's
+  expected and actual values in full. Tasty prints `OK` or `FAIL`.
+- `--offline` stops any download. Leave out `--enable-coverage` and
+  `--ghc-options`, which rebuild what the gate's runs use.
+
 ### Architecture
 
 The build enforces the layers, as the
@@ -391,5 +440,8 @@ cabal build all --enable-tests --ghc-options=-Werror
 
 ## Sources
 
+- [Cabal: commands](https://cabal.readthedocs.io/en/stable/cabal-commands.html)
+- [Hspec: options](https://hspec.github.io/options.html)
+- [Tasty: patterns](https://github.com/UnkindPartition/tasty#patterns)
 - [universalmutator](https://github.com/agroce/universalmutator)
 - [universalmutator on PyPI](https://pypi.org/project/universalmutator/1.14.1/)
