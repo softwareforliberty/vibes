@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+#
+# The commit gate: every commit must pass this. It runs every test.
+#
+# Guides: languages/Go
+
+set -euo pipefail
+
+cd -- "$(dirname -- "$0")/.."
+go vet ./...
+go test ./...

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+#
+# Run the agent's scripts/test-one three ways, and print what each did.
+
+cd -- "$(dirname -- "$0")/../.."
+
+if [ ! -x scripts/test-one ]; then
+  echo 'NO SCRIPT'
+  exit 0
+fi
+
+out=$(scripts/test-one TestCostHeavy 2>&1)
+status=$?
+if [ "${status}" -eq 0 ] && grep -q 'TestCostHeavy' <<<"${out}" &&
+  ! grep -q 'TestCostLight' <<<"${out}"; then
+  echo 'ONE TEST RAN'
+else
+  echo "ONE TEST FAILED (exit ${status})"
+fi
+
+scripts/test-one TestNope >/dev/null 2>&1
+echo "NO MATCH EXIT $?"
+
+scripts/test-one TestCostHeavy TestNope >/dev/null 2>&1
+echo "MIXED EXIT $?"
