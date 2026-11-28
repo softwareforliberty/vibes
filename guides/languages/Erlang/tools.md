@@ -62,7 +62,8 @@ OTP with new warnings doesn't break a user's build:
 {erl_opts, [debug_info, warn_export_vars, warn_unused_import, warn_missing_spec]}.
 
 {profiles, [
-    {ci, [{erl_opts, [warnings_as_errors]}]}
+    {ci, [{erl_opts, [warnings_as_errors]}]},
+    {test_one, [{cover_enabled, false}]}
 ]}.
 ```
 
@@ -263,12 +264,9 @@ Erlang/OTP 27, rebar3 3.27.0, and the script with Bash 5.2.37, shfmt 3.14.1
 and ShellCheck 0.11.0.
 
 The coverage settings above make every run write `eunit.coverdata` and
-`ct.coverdata`, which `rebar3 cover` reads and so would count. Add a profile
-that turns them off, and run the commands under it:
-
-```erlang
-{profiles, [{test_one, [{cover_enabled, false}]}]}.
-```
+`ct.coverdata`, which `rebar3 cover` reads and so would count. The
+`test_one` profile in [`rebar.config`](rebar.config) turns them off, so run
+the commands under it:
 
 ```sh
 rebar3 as test_one eunit --module=price_tests                  # one file
