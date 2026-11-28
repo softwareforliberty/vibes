@@ -1,13 +1,28 @@
 # What git puts in a pre-commit hook's environment
 
-Date: 2026-11-28. Git 2.56.0 (Homebrew), macOS. Measured by the main agent:
-a scratch repository with one linked worktree and a pre-commit hook that
-logs its GIT_* variables, the index git would use with none set
-(`env -u GIT_DIR -u GIT_INDEX_FILE git rev-parse --path-format=absolute
---git-path index`), and `git diff --cached --name-only` with and without
-the exported variables. Each kind of commit was made in the main checkout
-and in the worktree. Log: scratchpad/hookenv2/log in the session that ran
-it; the script is in the gate-git-env run's state.
+Checked: 2026-11-28, against git 2.56.0 (Homebrew), macOS.
+
+## Answer
+
+Measured by the main agent: a scratch repository with one linked worktree
+and a pre-commit hook that logs its GIT_* variables, the index git would use
+with none set, and `git diff --cached --name-only` with and without the
+exported variables. Each kind of commit was made in the main checkout and in
+the worktree. The commands:
+
+```sh
+# the pre-commit hook
+env | grep '^GIT_' | sort
+env -u GIT_DIR -u GIT_INDEX_FILE git rev-parse --path-format=absolute --git-path index
+git diff --cached --name-only
+env -u GIT_DIR -u GIT_INDEX_FILE git diff --cached --name-only
+# then, in the main checkout and in the worktree
+git commit -m x; git commit -a -m x; git commit -m x <path>
+```
+
+## Sources
+
+- Measured, not documented: the hook's own output, as above.
 
 | Checkout | Commit | GIT_DIR | GIT_INDEX_FILE | Default index sees the commit? |
 | --- | --- | --- | --- | --- |

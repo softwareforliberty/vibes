@@ -129,7 +129,11 @@ it finds the checkout's own repository, and a test that makes a throwaway
 repository can't change the real one or the commit. In a plain commit, git
 in it sees the commit's staged files. In a `git commit -a` or path commit, a
 check that reads the index sees the checkout's normal index, not the
-commit's, and can't write it: git holds its lock while the hook runs.
+commit's, and can't write it: git holds its lock while the hook runs. So a
+check must not pick its files from `git diff --cached` or the index: in
+such a commit it would find nothing and check nothing. List the tracked
+files and read them from disk instead, which matches the commit, since the
+gate refuses unstaged and untracked changes.
 
 **The slow tests** run only with `scripts/check --all`, which the vibe
 workflow runs once its batches are built, before each review round and

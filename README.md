@@ -891,6 +891,9 @@ those guides on a `# Guides:` line in it:
 
 Once it exists, the gate:
 
+- runs `scripts/check` without git's repository variables, so git in it
+  finds the checkout's own repository; in a `git commit -a` or path commit
+  it sees the checkout's normal index, not the commit's
 - blocks a commit with a file that needs a guide the `# Guides:` line
   doesn't name, such as the project's first Python file or Dockerfile,
   until `scripts/check` runs that guide's checks too

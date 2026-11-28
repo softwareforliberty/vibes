@@ -104,9 +104,12 @@ they would outside a hook.
   own repository, and that in a `-a` or path commit a check reading the
   index sees the normal index, not the commit's, and can't write it.
 - **R9:** `CHANGELOG.md` has an entry under `[Unreleased]`, **Fixed**,
-  saying the gate runs `scripts/check` without git's repository variables,
+  and one under **Changed** for R7 (CONTRIBUTING.md files a change in how
+  the gate behaves there). The **Fixed** entry says the gate runs `scripts/check` without git's repository variables,
   so a project's tests that make throwaway repositories can no longer
-  change the real repository, or the commit being made.
+  change the real repository, or the commit being made. The **Changed**
+  entry says that in a `-a` or path commit, git in `scripts/check` now
+  reads the checkout's normal index, not the commit's, and can't write it.
 - **R10:** vibes' own `scripts/check` removes the repository variables
   before it runs the tests, so they can't act on this repository even when
   an older installed gate passed the variables on. Under the 0.8.0 gate, a
@@ -154,3 +157,4 @@ None.
 | Date | Ids | Change | Why |
 | --- | --- | --- | --- |
 | 2026-11-28 | R10 | Added: vibes' own `scripts/check` drops the repository variables before its tests. | The installed 0.8.0 gate still passes them, and two tests that run `git worktree add` failed under it, blocking the fix's own commit. |
+| 2026-11-28 | R9 | Added a **Changed** entry for R7. | CONTRIBUTING.md and the changelog's preamble file a change in gate behaviour under **Changed**; a review found R7 is one. |

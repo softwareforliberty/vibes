@@ -33,7 +33,9 @@ readonly GATE_PASSED_FILE="vibes-gate-passed"
 # The variables that point git at a repository, an index or its objects.
 # scripts/check runs without them, so the git commands in a project's tests
 # find the repository from their working directory, and a throwaway
-# repository they make can't be mistaken for the real one.
+# repository they make can't be mistaken for the real one. The same list is
+# in vibes' own scripts/check, which can't read this file, and in the gate's
+# test, which keeps its own copy as independent evidence.
 readonly GATE_REPO_VARS=(
   GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
   GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE
