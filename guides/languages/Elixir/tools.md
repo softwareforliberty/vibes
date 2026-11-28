@@ -6,7 +6,7 @@ run them. They enforce the rules in [coding-style.md](coding-style.md) and
 
 | Tool | Licence | Category | Used for |
 | --- | --- | --- | --- |
-| [Elixir](https://elixir-lang.org/) compiler and Mix | Apache-2.0 | Formatting, Linting, Code quality | Formatting, compiler warnings, and test coverage |
+| [Elixir](https://elixir-lang.org/) compiler and Mix | Apache-2.0 | Formatting, Linting, Code quality, Testing | Formatting, compiler warnings, running the tests, or only the ones named, and test coverage |
 | [Credo](https://github.com/rrrene/credo) | MIT | Linting, Code quality | Linting style, design and complexity |
 | [Dialyxir](https://github.com/jeremyjh/dialyxir) | Apache-2.0 | Linting | Running Dialyzer's type analysis from Mix |
 | [mix_audit](https://github.com/mirego/mix_audit) | BSD-3-Clause | Auditing | Checking dependencies against Elixir security advisories |
@@ -252,6 +252,47 @@ Read it as a missing test: here, no test passes exactly 100, so the
 boundary isn't pinned down. Write the test that fails on the mutant, not
 one that just runs the line.
 
+### Testing
+
+[`mix test`](https://hexdocs.pm/mix/Mix.Tasks.Test.html) runs the
+[ExUnit](https://hexdocs.pm/ex_unit/ExUnit.html) tests in `test/**/*_test.exs`.
+Checked with Elixir 1.18.6 on Erlang/OTP 28, and the script with Bash 5.2.37,
+shfmt 3.14.1 and ShellCheck 0.11.0.
+
+```sh
+MIX_ENV=test mix test --trace test/price_test.exs     # one file
+MIX_ENV=test mix test --trace test/price_test.exs:8   # the test at line 8
+MIX_ENV=test mix test --trace --only 'test:test heavy parcel' # by name
+MIX_ENV=test mix test --trace test/core               # a directory
+MIX_ENV=test mix compile                              # build only
+```
+
+- `lib/price.ex` stands for `test/price_test.exs`. `mix test` compiles only
+  what changed, which `mix compile` does too. Mix can't list tests, so with
+  no argument the script prints each `test "..."` name, with the text of
+  its `describe` first.
+- `--only` with no match exits 1 (`no test was executed`), but next to a
+  name that matches it is ignored, and a missing path exits 1. A failing
+  test exits 2. The script checks each argument first, exits 2 for one it
+  can't place, naming it, and turns a failing run into exit 1:
+  ```bash
+  for arg in "$@"; do
+    if [[ -e ${arg%%:*} ]]; then
+      paths+=("${arg}")
+    elif grep -qxF -- "${arg}" <<<"${listed}"; then
+      only+=(--only "test:test ${arg}")
+    else
+      echo "unknown test: ${arg}" >&2
+      status=2
+    fi
+  done
+  ```
+- `--trace` prints a line for each test and a failure's assertion in full,
+  and runs the tests one at a time. Plain `mix test` prints dots.
+- The commands need no network once the dependencies are fetched. The
+  coverage minimum applies only to `--cover`, so leave that to the gate.
+  `_build` holds `.mix_test_failures`, read only by `--failed`: don't use it.
+
 ### Architecture
 
 Boundary enforces the layers as the
@@ -336,4 +377,6 @@ comment naming the breach.
 
 ## Sources
 
+- [mix test](https://hexdocs.pm/mix/Mix.Tasks.Test.html)
+- [ExUnit: filters and tags](https://hexdocs.pm/ex_unit/ExUnit.html#module-filters)
 - [Muex documentation](https://hexdocs.pm/muex/)
