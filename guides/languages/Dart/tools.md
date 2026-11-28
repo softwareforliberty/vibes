@@ -13,6 +13,7 @@ run them. They enforce the rules in [coding-style.md](coding-style.md) and
 | [OSV-Scanner](https://github.com/google/osv-scanner) | Apache-2.0 | Auditing | Checking dependencies against known vulnerabilities |
 | [dart_code_linter](https://pub.dev/packages/dart_code_linter) | MIT | Code quality | Measuring function complexity, length and nesting |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
+| [test](https://pub.dev/packages/test) (`dart test`) | BSD-3-Clause | Code quality, Testing | Running the tests, or only the ones named |
 | [coverage](https://pub.dev/packages/coverage) | BSD-3-Clause | Code quality | Measuring test coverage |
 | [mutation_test](https://pub.dev/packages/mutation_test) | BSD-3-Clause | Code quality | Mutation testing |
 | [import_lint](https://pub.dev/packages/import_lint) | MIT | Code quality | Enforcing the dependency rules between the project's layers |
@@ -248,6 +249,46 @@ Read it as a missing test: here, no test passes exactly 100, so the
 boundary isn't pinned down. Write the test that fails on the mutant, not
 one that just runs the line. Add `mutation-test-report/` to `.gitignore`.
 
+### Testing
+
+[`dart test`](https://pub.dev/packages/test) runs the `package:test` tests
+in `test/`, a `foo_test.dart` file for each `lib/.../foo.dart`. Checked with
+Dart 3.14.1, test 1.33.0, Bash 5.2.21, shfmt 3.14.1 and ShellCheck 0.11.0.
+After one `dart pub get`, it needs no network:
+
+```bash
+dart test test/price_test.dart                               # one file
+dart test 'test/price_test.dart?full-name=cost heavy parcel' # one test
+dart test test/billing                                       # a folder
+```
+
+- A test's `full-name` is its `group()` and `test()` names joined by
+  spaces. `lib/src/price.dart` stands for `price_test.dart`, which the
+  script finds under `test/`.
+- Nothing is built: `dart test` compiles each file as it loads it. It can't
+  list tests, so the script lists the `*_test.dart` files. It needs no
+  flags, and writes nothing but the `.dart_tool/` cache. The default
+  `expanded` reporter prints a line per test, and each failure in full.
+- Names given together add up, and `dart test` fails only when none match,
+  so the script runs each name apart. A name matching no test runs nothing
+  and exits 79, `No tests ran`, and a failing test exits 1. The script
+  exits 2 for a missing file, and for 79:
+  ```bash
+  for target in "${targets[@]}"; do
+    status=0
+    dart test "${target}" || status=$?
+    case ${status} in
+      0) ;;
+      79) # No tests ran: the name matches no test.
+        echo "unknown test: ${target}" >&2
+        exit 2
+        ;;
+      *) failed=1 ;;
+    esac
+  done
+  exit "${failed}"
+  ```
+
 ### Architecture
 
 import_lint enforces the layers as the
@@ -313,4 +354,6 @@ fi
 
 ## Sources
 
+- [test package](https://pub.dev/packages/test)
+- [Testing Dart](https://dart.dev/tools/dart-test)
 - [mutation_test documentation](https://pub.dev/packages/mutation_test)
