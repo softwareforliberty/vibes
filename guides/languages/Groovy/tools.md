@@ -14,6 +14,7 @@ run them. They enforce the rules in [coding-style.md](coding-style.md) and
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
 | [JaCoCo](https://www.jacoco.org/jacoco/) | EPL-2.0 | Code quality | Measuring test coverage, and failing the build below a minimum |
 | [PIT](https://pitest.org/) | Apache-2.0 | Code quality | Mutation testing |
+| [Gradle](https://docs.gradle.org/current/userguide/java_testing.html) | Apache-2.0 | Code quality, Testing | Running the tests, or only the ones named |
 | [ArchUnit](https://www.archunit.org/) | Apache-2.0 | Code quality | Enforcing the dependency rules between the project's layers |
 
 ## Config files
@@ -231,6 +232,47 @@ can't change behaviour, declare that annotation in the project, with
 `CLASS` retention, and put it on the method with a comment saying why,
 rather than writing a test that contorts the code.
 
+### Testing
+
+[Gradle](https://gradle.org/) runs the [Spock](https://spockframework.org/)
+specifications in `src/test/groovy`, a `FooSpec` beside each `Foo.groovy`.
+Checked with Gradle 9.9.1, Bash 5.3.9, shfmt 3.8.0 and ShellCheck 0.10.0.
+
+```sh
+./gradlew test --offline --rerun --tests PriceSpec                # one class
+./gradlew test --offline --rerun --tests 'PriceSpec.heavy parcel' # one test
+./gradlew test --offline --rerun --tests 'com.example.app.core*'  # a package
+./gradlew testClasses --offline                                   # build only
+```
+
+- Gradle runs a class, not a file: use the full name if two packages share
+  one. `Price.groovy` stands for `PriceSpec`. Gradle can't list tests: the
+  script prints the `*Spec.groovy` files instead.
+- `testClasses` builds only what changed, as `test` does first. A name that
+  matches no test fails with exit 1, like a failing test, and is ignored
+  beside one that does. The script checks each against the sources first:
+  ```bash
+  known() {
+    local pat=$1 file=src/test/groovy/${1//.//} method=${1##*.}
+    [[ -d ${file%/\*} || -f ${file}.groovy ]] && return 0
+    [[ -f ${file%/*}.groovy ]] || return 1
+    grep -qF -e "def '${method}'(" -e "def \"${method}\"(" "${file%/*}.groovy"
+  }
+  for name in "$@"; do
+    pat=$(pattern "${name}")
+    if ! known "${pat}"; then
+      echo "unknown test: ${name}" >&2
+      exit 2
+    fi
+    filters+=(--tests "${pat}")
+  done
+  ```
+- Gradle prints only failures, in full. `testLogging.events("passed",
+  "failed")` in [Architecture](#architecture)'s `tasks.test` adds a line
+  for each pass.
+- `--rerun` stops Gradle replaying an up-to-date `test`, `--offline` any
+  download. The gate's `./gradlew check` reruns `test` over JaCoCo's data.
+
 ### Architecture
 
 Check the dependency rules between the project's layers, as the
@@ -368,3 +410,4 @@ naming the violation and how to fix it.
   [mutators](https://pitest.org/quickstart/mutators/)
 - [PIT FAQ](https://pitest.org/faq/)
 - [gradle-pitest-plugin](https://gradle-pitest-plugin.solidsoft.info/)
+- [Gradle: test filtering](https://docs.gradle.org/current/userguide/java_testing.html#test_filtering)
