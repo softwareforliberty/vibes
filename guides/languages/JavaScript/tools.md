@@ -16,6 +16,7 @@ to run them. They enforce the rules in [coding-style.md](coding-style.md) and
 | [lizard](https://github.com/terryyin/lizard) | MIT | Code quality | Measuring function complexity and length |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
 | [Knip](https://knip.dev/) | ISC | Code quality | Finding unused files, exports and dependencies |
+| [Node.js test runner](https://nodejs.org/docs/latest/api/test.html) (`node --test`) | MIT | Testing | Running the tests |
 | [c8](https://github.com/bcoe/c8) | ISC | Code quality | Measuring test coverage |
 | [StrykerJS](https://stryker-mutator.io/docs/stryker-js/introduction/) | Apache-2.0 | Code quality | Mutation testing |
 | [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) | MIT | Code quality | Enforcing the dependency rules between the project's layers |
@@ -315,6 +316,46 @@ all. If a mutant can't change behaviour, disable it on that line with a
 `// Stryker disable next-line` comment naming the mutator and the reason,
 rather than writing a test that contorts the code.
 
+### Testing
+
+[Node.js's test runner](https://nodejs.org/docs/latest/api/test.html) runs
+the tests, in `src/<module>.test.js` beside each `src/<module>.js`. Checked
+with Node.js 24.22.3, and the script with Bash 5.2.37, shfmt 3.8.0 and
+ShellCheck 0.10.0.
+
+```sh
+node --test --test-reporter=spec src/price.test.js            # one file
+node --test --test-reporter=spec --test-name-pattern='heavy parcel' \
+  'src/**/*.test.js'                                          # one test
+node --test --test-reporter=spec 'src/core/**/*.test.js'      # a folder
+```
+
+- A source file stands for its test file: `src/price.js` runs
+  `src/price.test.js`. Nothing is built, and node has no flag to list the
+  tests, so the script lists the titles in the `describe`, `it` and `test`
+  calls.
+- Quote the globs, so node expands them, not the shell. A folder takes a
+  glob, not its name. `--test-name-pattern` is a regular expression matched
+  against a title, and against the suite titles before it, so escape any
+  `(` or `.` in a name.
+- A pattern that matches no test is not an error: the runner reports the
+  file as one passing test and exits 0. A failing test exits 1. The script
+  checks each name against the titles in the files it was given, and exits
+  2 for one that matches none, naming it, before it runs anything:
+  ```bash
+  titles=$(grep -rhoE "\b(describe|it|test)\('[^']*'" --include='*.test.js' \
+    "${roots[@]:-src}" | cut -d"'" -f2 || true)
+  grep -qF -- "${name}" <<<"${titles}" || {
+    echo "unknown test: ${name}" >&2
+    status=2
+  }
+  ```
+- `--test-reporter=spec` prints a line for each pass and failure, and a
+  failure's assertion in full. Node.js 22 prints TAP by default.
+- No flag is needed for the gate's environment: the runner uses no network
+  and writes nothing unless given `--experimental-test-coverage`, so leave
+  coverage to `c8` in the gate.
+
 ### Architecture
 
 dependency-cruiser follows the imports between the project's own modules
@@ -393,4 +434,6 @@ error entry-points-only: src/adapters/store.js → src/core/internal/line.js
 
 ## Sources
 
+- [Node.js: test runner](https://nodejs.org/docs/latest/api/test.html)
+- [Node.js: running tests from the command line](https://nodejs.org/docs/latest/api/test.html#running-tests-from-the-command-line)
 - [StrykerJS documentation](https://stryker-mutator.io/docs/stryker-js/introduction/)
