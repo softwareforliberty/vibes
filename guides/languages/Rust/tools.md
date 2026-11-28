@@ -17,6 +17,7 @@ run them. They enforce the rules in [coding-style.md](coding-style.md) and
 | [lizard](https://github.com/terryyin/lizard) | MIT | Code quality | Measuring function complexity and length |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
 | [cargo-machete](https://github.com/bnjbvr/cargo-machete) | MIT | Code quality | Finding unused dependencies |
+| [Cargo](https://doc.rust-lang.org/cargo/) | MIT OR Apache-2.0 | Testing | Building and running the tests with `cargo test` |
 | [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) | Apache-2.0 OR MIT | Code quality | Measuring test coverage |
 | [cargo-mutants](https://mutants.rs/) | MIT | Code quality | Mutation testing |
 
@@ -269,6 +270,47 @@ exclude_re = [
 ]
 ```
 
+### Testing
+
+[Cargo](https://doc.rust-lang.org/cargo/commands/cargo-test.html) runs the
+tests, in `tests/` files named for the module, `tests/price.rs` for
+`src/price.rs`. Checked with Cargo 1.100.0, and the script with Bash
+5.2.37, shfmt 3.8.0 and ShellCheck 0.10.0.
+
+```sh
+cargo test --offline --test price                    # one test file
+cargo test --offline --tests -- --exact heavy_parcel # one test, by name
+cargo test --offline --lib -- price::                # a module's unit tests
+cargo test --offline -p app --tests                  # a package's tests
+cargo test --offline --test price --no-run           # build only
+cargo test --offline --tests -- --list               # list the tests
+```
+
+- `src/price.rs` stands for `tests/price.rs`; its unit tests use a path filter.
+- `--test price` builds only that test binary, and `--no-run` stops there.
+  `target/` keeps the builds.
+- `--exact` matches the whole name, or `price` also runs `price_tests`. A
+  unit test's name starts with its module path: `price::tests::doubles`.
+- A name that matches no test is not an error: Cargo prints `running 0
+  tests` and exits 0. A failing test or build exits 101. The script lists
+  the tests first, and exits 2 for each name it can't place, naming it,
+  before it runs anything:
+  ```bash
+  listed=$(cargo test --offline -q "${targets[@]}" -- --list)
+  for name in "${names[@]}"; do
+    grep -qx -- "${name}: test" <<<"${listed}" || {
+      echo "unknown test: ${name}" >&2
+      status=2
+    }
+  done
+  ((status == 0)) || exit 2
+  ```
+- The default output has a `test <name> ... ok` or `FAILED` line for each
+  test, and a failing test's panic message in full.
+- `--offline` stops a run fetching crates. `--tests` leaves out the doc
+  tests, which `cargo test --doc` runs. Only `target/` is written, as for
+  the gate; coverage builds in its own directory.
+
 ### Architecture
 
 The build enforces the layers, as the
@@ -334,6 +376,8 @@ entry points, so test a crate's behaviour from there.
 
 ## Sources
 
+- [The Cargo book: cargo test](https://doc.rust-lang.org/cargo/commands/cargo-test.html)
+- [The rustc book: tests](https://doc.rust-lang.org/rustc/tests/index.html)
 - [cargo-mutants: testing code changed in a diff](https://mutants.rs/in-diff.html)
 - [cargo-mutants: exit codes](https://mutants.rs/exit-codes.html)
 - [cargo-mutants: filtering mutants by name](https://mutants.rs/filter_mutants.html)
