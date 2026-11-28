@@ -12,6 +12,8 @@ listed here. The open-source assemblers below accept the MASM language.
 | [UASM](https://github.com/Terraspace/UASM) | Sybase Open Watcom Public License 1.0 | Linting | Assembling 32- and 64-bit code, and linting through its warnings |
 | [JWasm](https://github.com/Baron-von-Riedesel/JWasm) | Sybase Open Watcom Public License 1.0 | Linting | A second assembler, to check that code doesn't depend on one assembler's extensions |
 | [llvm-ml](https://llvm.org/) (part of LLVM) | Apache-2.0 with LLVM exception | Linting | A MASM-compatible assembler that covers part of the MASM language |
+| [GCC](https://gcc.gnu.org/) (MinGW-w64) | GPLv3 | Testing | Building the C test programs for Windows |
+| [Wine](https://www.winehq.org/) | LGPL-2.1-or-later | Testing | Running the Windows test programs on Linux and macOS |
 | `llvm-readobj`, `llvm-objdump`, `llvm-nm` (LLVM) | Apache-2.0 WITH LLVM-exception | Auditing, Code quality | Checking Windows images for DEP, ASLR and unwind data, reviewing disassembly, and checking the layers |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Auditing | Finding secrets committed to the repository |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
@@ -224,6 +226,224 @@ down. Write the test that fails on the mutant, not one that just runs the line.
 A mutant that can't change behaviour needs no test; the threshold allows for
 it.
 
+### Testing
+
+The routines are tested through C, as [Testing](idioms.md#testing) says, so the
+runner is the [C guide's](../C/tools.md#testing): a test program the project
+builds, with no framework, linked to the routine. One program tests each
+module, such as `price_tests` for `src/price.asm`. It holds a table of test
+names and functions, and runs the tests named on its command line, or every
+test when given none. Checked with MinGW-w64 GCC 14.2.0, GNU Make 4.4.1, Wine
+10.0 and Cppcheck 2.17.1 on Linux, and its script with Bash 5.2.37, shfmt 3.8.0
+and ShellCheck 0.10.0.
+
+```sh
+make build/price_tests.exe                       # build only this program
+build/price_tests.exe                            # run one test program
+build/price_tests.exe heavy_parcel               # run one test by name
+build/price_tests.exe light_parcel heavy_parcel  # run several, in that order
+build/price_tests.exe --list                     # list its tests, one per line
+```
+
+- Assembly has no convention that pairs a source file with its tests: name the
+  program after the module, as the makefile's pattern rule expects. `make`
+  assembles and builds only what changed, in `build/`.
+- A program checks every name before it runs any. For one it doesn't know, it
+  prints `unknown test: <name>` to standard error, runs nothing and exits 2,
+  even when the other names are good. A failing test exits 1, so 2 is always a
+  name that matches no test.
+- The output is quiet already: `ok <name>` for each pass, and for each failure
+  `FAIL <name>`, with the file, line and both values before it. A Windows
+  program ends lines with `\r\n`, so the script strips the `\r`.
+- UASM wasn't run, and neither was Windows. llvm-ml 19 assembled the routines
+  in UASM's place, without the two `OPTION` lines it rejects, so `uasm`'s flags
+  and those lines are unchecked, and Wine ran the programs.
+- The programs read and write no files, and need no network. Run each under the
+  Coverage commands above, with their output outside `build/`.
+
+`scripts/test-one` takes `<program>` to run a whole test program, and
+`<program>:<test>` to run one test, giving each name only to its own program.
+It exits 2, naming it, for a program the project doesn't build, and passes on
+the programs' exit status. With no argument it lists every test as
+`<program>:<test>`, from each program's `--list`, for one program too.
+
+An example for two routines, `price_shipping()` in `src/price.asm` and
+`parse_digit()` in `src/parse.asm`. `tests/runner.h` and `tests/runner.c` are
+the runner of the [C guide's example](../C/tools.md#testing), unchanged, and
+`src/price.h` declares `int price_shipping(int weight)`. The first routine, its
+test program, the makefile and the script follow. The other program has the
+same shape.
+
+`src/price.asm`:
+
+```masm
+; price.asm - price_shipping(): the shipping price of a parcel.
+
+OPTION	CASEMAP:NONE
+OPTION	PROC:PRIVATE
+
+PUBLIC	price_shipping
+
+.CODE
+
+; int price_shipping(int weight): 500 for a weight over 5, else 200.
+price_shipping	PROC
+	mov	eax, 200
+	mov	edx, 500
+	cmp	ecx, 5
+	cmovg	eax, edx		; weight > 5
+	ret
+price_shipping	ENDP
+
+END
+```
+
+`tests/price_tests.c`:
+
+```c
+#include "price.h"
+#include "runner.h"
+
+static int test_light_parcel(void)
+{
+	EXPECT_EQ(200, price_shipping(1));
+	return 0;
+}
+
+static int test_heavy_parcel(void)
+{
+	EXPECT_EQ(500, price_shipping(9));
+	return 0;
+}
+
+static int test_five_kilos_is_light(void)
+{
+	EXPECT_EQ(200, price_shipping(5));
+	return 0;
+}
+
+int main(int argc, char **argv)
+{
+	static const struct test tests[] = {
+		{"light_parcel", test_light_parcel},
+		{"heavy_parcel", test_heavy_parcel},
+		{"five_kilos_is_light", test_five_kilos_is_light},
+	};
+
+	return run_tests(tests, sizeof(tests) / sizeof(tests[0]), argc, argv);
+}
+```
+
+The makefile rules, with the standard header from the
+[Make guide](../../build/Make/idioms.md#the-standard-header) above them:
+
+```make
+BUILD_DIR ?= build
+
+CC := x86_64-w64-mingw32-gcc
+
+all_asflags := -win64 -Zi -W3 -WX
+all_cflags := -Isrc -Itests -std=c99 -Wall -Wextra -Wvla -g
+
+# The routines, assembled as the guide's warning flags say.
+$(BUILD_DIR)/obj/%.obj: src/%.asm
+	mkdir -p $(@D)
+	uasm $(all_asflags) -Fo$@ $<
+
+# A test program links the runner and the routine it tests: price_tests
+# tests src/price.asm, and includes src/price.h.
+$(BUILD_DIR)/%_tests.exe: tests/%_tests.c tests/runner.c tests/runner.h \
+    src/%.h $(BUILD_DIR)/obj/%.obj
+	mkdir -p $(@D)
+	$(CC) $(all_cflags) -o $@ tests/$*_tests.c tests/runner.c \
+	    $(BUILD_DIR)/obj/$*.obj
+```
+
+`scripts/test-one`:
+
+```bash
+#!/usr/bin/env bash
+#
+# Run only the tests given, while you work: `<program>` runs a whole test
+# program, `<program>:<test>` one test. The gate runs every test before
+# each commit.
+
+set -euo pipefail
+
+# Every test program the project builds, as its Make target.
+readonly PROGRAMS=(price_tests parse_tests)
+
+# What runs a Windows program on another OS: wine there, and nothing on
+# Windows.
+readonly EMULATOR=()
+
+# Builds one test program, incrementally; assembler and compiler warnings
+# still show.
+build() {
+  make --no-print-directory "build/$1.exe" >/dev/null
+}
+
+is_program() {
+  local program
+  for program in "${PROGRAMS[@]}"; do
+    if [[ ${program} == "$1" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Runs the tests the arguments name for one program: all of them when an
+# argument is its bare name, none when no argument is for it.
+run_program() {
+  local program=$1 arg whole=0
+  local -a names=()
+  shift
+  for arg in "$@"; do
+    if [[ ${arg} == "${program}" ]]; then
+      whole=1
+    elif [[ ${arg} == "${program}:"* ]]; then
+      names+=("${arg#*:}")
+    fi
+  done
+  if ((whole)); then
+    names=()
+  elif ((${#names[@]} == 0)); then
+    return 0
+  fi
+  build "${program}" || return 1
+  "${EMULATOR[@]}" "build/${program}.exe" "${names[@]}"
+}
+
+main() {
+  cd -- "$(git rev-parse --show-toplevel)"
+  local arg program status=0 rc
+  for arg in "$@"; do
+    if ! is_program "${arg%%:*}"; then
+      echo "unknown test program: ${arg%%:*}" >&2
+      return 2
+    fi
+  done
+  for program in "${PROGRAMS[@]}"; do
+    if (($# == 0)); then
+      build "${program}"
+      # A Windows program ends its lines with \r\n.
+      "${EMULATOR[@]}" "build/${program}.exe" --list \
+        | tr -d '\r' | sed "s/^/${program}:/"
+      continue
+    fi
+    rc=0
+    run_program "${program}" "$@" || rc=$?
+    if ((rc > status)); then
+      status=${rc}
+    fi
+  done
+  return "${status}"
+}
+
+main "$@"
+```
+
 ### Architecture
 
 An architecture test in `scripts/check` enforces the layers, as the
@@ -362,3 +582,5 @@ was checked with UASM 2.59, JWasm 2.21 and LLVM 19.
 - [universalmutator](https://github.com/agroce/universalmutator)
 - [universalmutator on PyPI](https://pypi.org/project/universalmutator/1.14.1/)
 - [llvm-nm](https://llvm.org/docs/CommandGuide/llvm-nm.html)
+- [GNU Make manual](https://www.gnu.org/software/make/manual/make.html)
+- [Wine documentation](https://www.winehq.org/documentation)
