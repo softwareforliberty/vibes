@@ -6,7 +6,7 @@ to run them. They enforce the rules in [coding-style.md](coding-style.md) and
 
 | Tool | Licence | Category | Used for |
 | --- | --- | --- | --- |
-| [GNU Fortran (gfortran)](https://gcc.gnu.org/fortran/) | GPLv3 | Linting, Auditing | Compiling, linting through its warnings, and runtime checks |
+| [GNU Fortran (gfortran)](https://gcc.gnu.org/fortran/) | GPLv3 | Linting, Auditing, Testing | Compiling, linting through its warnings, and runtime checks; building the test programs |
 | [Fortitude](https://github.com/PlasmaFAIR/fortitude) | MIT | Linting | Checking style and correctness rules |
 | [findent](https://sourceforge.net/projects/findent/) | BSD-3-Clause | Formatting | Indenting source consistently |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Auditing | Finding secrets committed to the repository |
@@ -244,6 +244,344 @@ isn't pinned down. Write the test that fails on the mutant, not one that just
 runs the line. A mutant that can't change behaviour needs no test; the
 threshold allows for it.
 
+### Testing
+
+The tests are test programs the project builds, with no framework: one for
+each module, such as `price_tests` for `src/price.f90`. A program holds a
+table of test names and functions, and runs the tests named on its command
+line, or every test when given none. Checked with gfortran 14.2.0, CMake
+3.31.6, Fortitude 0.10.1 and findent 4.3.5, and its script with Bash
+5.2.37, shfmt 3.8.0 and ShellCheck 0.10.0.
+
+```sh
+cmake --build build --target price_tests     # build only this program
+build/price_tests                            # run one test program
+build/price_tests heavy_parcel               # run one test by name
+build/price_tests light_parcel heavy_parcel  # run several, in that order
+build/price_tests --list                     # list its tests, one per line
+```
+
+- Fortran has no convention that pairs a source file with its tests, so a
+  source file can't stand for them. Name the program after the module.
+- The `cmake --build` line builds only what changed, in `build/`, with the
+  runtime checks of Compiler warnings.
+- A program checks every name before it runs any. For one it doesn't
+  know, it prints `unknown test: <name>` to standard error, runs nothing
+  and exits 2, even when the other names are good. A failing test exits 1.
+  A gfortran runtime error, such as a bounds violation, also exits 2, but
+  prints `Fortran runtime error:`.
+- The output is quiet already: `ok <name>` for each pass, and for each
+  failure `FAIL <name>`, with both values before it.
+- The programs read and write no files, and need no network. Build coverage
+  in its own directory, such as `build-cov`, so these runs write no
+  `.gcda` files for the gate to read.
+- The Coverage and Mutation testing commands above build one `tests.f90` as
+  `tests`. With several programs, build and run each the same way.
+
+`scripts/test-one` takes `<program>` to run a whole test program, and
+`<program>:<test>` to run one test, giving each name only to its own
+program. It exits 2, naming it, for a program the project doesn't build,
+and passes on the programs' exit status. With no argument it lists every
+test as `<program>:<test>`, from each program's `--list`. The names stay
+the same when a project has one program.
+
+An example for two programs, `price_tests` and `parse_tests`: a runner
+that every program shares, the first program and its tests, the CMake
+targets and the script. The other program has the same shape.
+
+`test/runner.f90`:
+
+```fortran
+module runner
+    use, intrinsic :: iso_fortran_env, only: error_unit, int32, output_unit
+    implicit none
+    private
+
+    public :: test_type, run_tests, expect_equal
+
+    abstract interface
+        !> Run one test, and return true when it passes.
+        function test_fn() result(passed)
+            implicit none
+            logical :: passed
+        end function test_fn
+    end interface
+
+    type :: test_type
+        character(len=40) :: name
+        procedure(test_fn), pointer, nopass :: run => null()
+    end type test_type
+
+contains
+
+    !> Return true when want equals got. Otherwise print both to standard
+    !> error, so the failure shows what the test got.
+    function expect_equal(want, got) result(passed)
+        integer(int32), intent(in) :: want
+        integer(int32), intent(in) :: got
+        logical :: passed
+
+        passed = want == got
+        if (.not. passed) then
+            write (error_unit, "(a, i0, a, i0)") "want ", want, ", got ", got
+        end if
+    end function expect_equal
+
+    !> Run the tests named on the command line, or every test when it names
+    !> none. Return the exit status: 0 when all pass, 1 when one fails, and 2
+    !> for a name it doesn't know. The argument --list prints the names.
+    function run_tests(tests) result(status)
+        type(test_type), intent(in) :: tests(:)
+        integer :: status
+
+        character(len=:), allocatable :: name
+        integer :: i
+
+        status = 0
+        if (command_argument_count() == 1) then
+            if (argument(1) == "--list") then
+                print "(a)", (trim(tests(i)%name), i=1, size(tests))
+                return
+            end if
+        end if
+        do i = 1, command_argument_count()
+            name = argument(i)
+            if (find(tests, name) == 0) then
+                write (error_unit, "(2a)") "unknown test: ", name
+                status = 2
+                return
+            end if
+        end do
+        if (command_argument_count() == 0) then
+            do i = 1, size(tests)
+                call run_one(tests(i), status)
+            end do
+        end if
+        do i = 1, command_argument_count()
+            call run_one(tests(find(tests, argument(i))), status)
+        end do
+    end function run_tests
+
+    function argument(n) result(text)
+        integer, intent(in) :: n
+        character(len=:), allocatable :: text
+
+        integer :: length
+
+        call get_command_argument(n, length=length)
+        allocate (character(len=length) :: text)
+        call get_command_argument(n, text)
+    end function argument
+
+    function find(tests, name) result(index)
+        type(test_type), intent(in) :: tests(:)
+        character(len=*), intent(in) :: name
+        integer :: index
+
+        do index = 1, size(tests)
+            if (trim(tests(index)%name) == name) return
+        end do
+        index = 0
+    end function find
+
+    subroutine run_one(test, status)
+        type(test_type), intent(in) :: test
+        integer, intent(inout) :: status
+
+        if (test%run()) then
+            print "(2a)", "ok ", trim(test%name)
+        else
+            write (error_unit, "(2a)") "FAIL ", trim(test%name)
+            status = 1
+        end if
+    end subroutine run_one
+
+end module runner
+```
+
+`test/price_cases.f90` holds the tests of `shipping()` in
+`src/price.f90`, which returns 500 for a weight over 5, and 200
+otherwise:
+
+```fortran
+module price_cases
+    use price, only: shipping
+    use runner, only: expect_equal
+    implicit none
+    private
+
+    public :: light_parcel, heavy_parcel, five_kilos_is_light
+
+contains
+
+    function light_parcel() result(passed)
+        logical :: passed
+
+        passed = expect_equal(200, shipping(1))
+    end function light_parcel
+
+    function heavy_parcel() result(passed)
+        logical :: passed
+
+        passed = expect_equal(500, shipping(9))
+    end function heavy_parcel
+
+    function five_kilos_is_light() result(passed)
+        logical :: passed
+
+        passed = expect_equal(200, shipping(5))
+    end function five_kilos_is_light
+
+end module price_cases
+```
+
+`test/price_tests.f90`:
+
+```fortran
+program price_tests
+    use price_cases, only: five_kilos_is_light, heavy_parcel, light_parcel
+    use runner, only: run_tests, test_type
+    implicit none
+
+    type(test_type) :: tests(3)
+    integer :: status
+
+    tests(1) = test_type("light_parcel", light_parcel)
+    tests(2) = test_type("heavy_parcel", heavy_parcel)
+    tests(3) = test_type("five_kilos_is_light", five_kilos_is_light)
+
+    status = run_tests(tests)
+    if (status /= 0) stop status, quiet=.true.
+end program price_tests
+```
+
+The targets, in the `CMakeLists.txt` that holds the `app_core` library
+from [Architecture](#architecture). Each program has its own module
+directory, so its test modules don't mix with another program's:
+
+```cmake
+set(test_flags
+    -std=f2018
+    -Wall
+    -Wextra
+    -Wimplicit-interface
+    -fimplicit-none
+    -g
+    -fcheck=all
+    -fbacktrace
+    -ffpe-trap=invalid,zero,overflow
+    -finit-real=snan
+)
+
+add_library(test_runner STATIC test/runner.f90)
+set_target_properties(
+    test_runner
+    PROPERTIES
+        Fortran_MODULE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/mod/test_runner"
+)
+target_include_directories(
+    test_runner
+    PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/mod/test_runner"
+)
+target_compile_options(test_runner PRIVATE ${test_flags})
+
+foreach(module IN ITEMS price parse)
+    add_executable(
+        ${module}_tests
+        test/${module}_tests.f90
+        test/${module}_cases.f90
+    )
+    set_target_properties(
+        ${module}_tests
+        PROPERTIES
+            Fortran_MODULE_DIRECTORY
+                "${CMAKE_CURRENT_BINARY_DIR}/mod/${module}_tests"
+    )
+    target_link_libraries(${module}_tests PRIVATE app_core test_runner)
+    target_compile_options(${module}_tests PRIVATE ${test_flags})
+    add_test(NAME ${module}_tests COMMAND ${module}_tests)
+endforeach()
+```
+
+`scripts/test-one`:
+
+```bash
+#!/usr/bin/env bash
+#
+# Run only the tests given, while you work: `<program>` runs a whole test
+# program, `<program>:<test>` one test. The gate runs every test before
+# each commit.
+
+set -euo pipefail
+
+# Every test program the project builds, as its CMake target.
+readonly PROGRAMS=(price_tests parse_tests)
+
+# Builds one test program, incrementally; compiler warnings still show.
+build() {
+  cmake -S . -B build >/dev/null \
+    && cmake --build build --target "$1" >/dev/null
+}
+
+is_program() {
+  local program
+  for program in "${PROGRAMS[@]}"; do
+    if [[ ${program} == "$1" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Runs the tests the arguments name for one program: all of them when an
+# argument is its bare name, none when no argument is for it.
+run_program() {
+  local program=$1 arg whole=0
+  local -a names=()
+  shift
+  for arg in "$@"; do
+    if [[ ${arg} == "${program}" ]]; then
+      whole=1
+    elif [[ ${arg} == "${program}:"* ]]; then
+      names+=("${arg#*:}")
+    fi
+  done
+  if ((whole)); then
+    names=()
+  elif ((${#names[@]} == 0)); then
+    return 0
+  fi
+  build "${program}" || return 1
+  "build/${program}" "${names[@]}"
+}
+
+main() {
+  cd -- "$(git rev-parse --show-toplevel)"
+  local arg program status=0 rc
+  for arg in "$@"; do
+    if ! is_program "${arg%%:*}"; then
+      echo "unknown test program: ${arg%%:*}" >&2
+      return 2
+    fi
+  done
+  for program in "${PROGRAMS[@]}"; do
+    if (($# == 0)); then
+      build "${program}"
+      "build/${program}" --list | sed "s/^/${program}:/"
+      continue
+    fi
+    rc=0
+    run_program "${program}" "$@" || rc=$?
+    if ((rc > status)); then
+      status=${rc}
+    fi
+  done
+  return "${status}"
+}
+
+main "$@"
+```
+
 ### Architecture
 
 The build enforces the layers, as the
@@ -400,3 +738,4 @@ target, breaks it the same way.
 - [universalmutator on PyPI](https://pypi.org/project/universalmutator/1.14.1/)
 - [GNU Fortran: options for directory search](https://gcc.gnu.org/onlinedocs/gfortran/Directory-Options.html)
 - [CMake: Fortran_MODULE_DIRECTORY](https://cmake.org/cmake/help/latest/prop_tgt/Fortran_MODULE_DIRECTORY.html)
+- [CMake: building one target](https://cmake.org/cmake/help/latest/manual/cmake.1.html#build-a-project)
