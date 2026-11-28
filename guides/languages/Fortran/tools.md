@@ -7,6 +7,7 @@ to run them. They enforce the rules in [coding-style.md](coding-style.md) and
 | Tool | Licence | Category | Used for |
 | --- | --- | --- | --- |
 | [GNU Fortran (gfortran)](https://gcc.gnu.org/fortran/) | GPLv3 | Linting, Auditing, Testing | Compiling, linting through its warnings, and runtime checks; building the test programs |
+| [fpm](https://fpm.fortran-lang.org/) | MIT | Testing | Building and running the test programs, as a second runner |
 | [Fortitude](https://github.com/PlasmaFAIR/fortitude) | MIT | Linting | Checking style and correctness rules |
 | [findent](https://sourceforge.net/projects/findent/) | BSD-3-Clause | Formatting | Indenting source consistently |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Auditing | Finding secrets committed to the repository |
@@ -582,6 +583,134 @@ main() {
 main "$@"
 ```
 
+[fpm](https://fpm.fortran-lang.org/) runs the same programs: `test/` holds
+`runner.f90`, the case modules and the programs, and `fpm.toml` names the
+package. A project uses CMake or fpm for these programs. Checked with fpm
+0.14.0 and gfortran 14.2.0.
+
+```sh
+fpm build --tests                     # build every test program
+fpm test price_tests                  # run one test program
+fpm test price_tests -- heavy_parcel  # run one test by name
+fpm test price_tests -- light_parcel heavy_parcel  # run several, in order
+fpm test --list                       # list the test programs
+fpm test price_tests -- --list        # list one program's tests
+```
+
+- Everything after `--` goes to the program. fpm builds the whole package, and
+  only what changed, in `build/`, so it has no command to build one program.
+  Add the runtime checks of Compiler warnings with `--flag`, which adds them to
+  fpm's own.
+- For a test name that matches no test, the program's exit 2 shows through
+  fpm's exit status, after
+  `<ERROR> Execution for object " price_tests " returned exit code 2`. A
+  failing test exits 1.
+- For a program name that matches none, `fpm test nope_tests` prints
+  `<INFO> No tests to run` and exits 0, so the script checks the program names
+  itself, against `fpm test --list`.
+- fpm reads and writes only `build/`, and with no dependencies needs no
+  network. Its progress goes to standard output the first time, so the script
+  builds first, with it on standard error, to keep the listing clean.
+
+The fpm `scripts/test-one` is the script above with fpm in place of CMake: it
+reads the programs from `fpm test --list`, builds with `fpm build --tests`, and
+runs `fpm test <program> -- <test>...`:
+
+`scripts/test-one` for fpm:
+
+```bash
+#!/usr/bin/env bash
+#
+# Run only the tests given, while you work: `<program>` runs a whole test
+# program, `<program>:<test>` one test. The gate runs every test before
+# each commit.
+
+set -euo pipefail
+
+# The flags of Compiler warnings, which fpm adds to its own.
+readonly FFLAGS=(
+  -std=f2018 -Wall -Wextra -Wimplicit-interface -fimplicit-none
+  -g -fcheck=all -fbacktrace '-ffpe-trap=invalid,zero,overflow'
+  -finit-real=snan
+)
+
+# Every test program fpm finds in test/, as `fpm test --list` prints them.
+programs() {
+  fpm test --list 2>&1 | grep -A1 'Matched names' | tail -n 1 \
+    | tr -s ' ' '\n' | grep .
+}
+
+# Builds what changed, with fpm's progress on standard error.
+build() {
+  fpm build --tests --flag "${FFLAGS[*]}" >&2
+}
+
+# Runs fpm on one test program, with the test names after `--`.
+fpm_test() {
+  local program=$1
+  shift
+  fpm test --flag "${FFLAGS[*]}" "${program}" -- "$@"
+}
+
+is_program() {
+  local program
+  for program in "${PROGRAMS[@]}"; do
+    if [[ ${program} == "$1" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Runs the tests the arguments name for one program: all of them when an
+# argument is its bare name, none when no argument is for it.
+run_program() {
+  local program=$1 arg whole=0
+  local -a names=()
+  shift
+  for arg in "$@"; do
+    if [[ ${arg} == "${program}" ]]; then
+      whole=1
+    elif [[ ${arg} == "${program}:"* ]]; then
+      names+=("${arg#*:}")
+    fi
+  done
+  if ((whole)); then
+    names=()
+  elif ((${#names[@]} == 0)); then
+    return 0
+  fi
+  fpm_test "${program}" "${names[@]}"
+}
+
+main() {
+  cd -- "$(git rev-parse --show-toplevel)"
+  local arg program status=0 rc
+  mapfile -t PROGRAMS < <(programs)
+  for arg in "$@"; do
+    if ! is_program "${arg%%:*}"; then
+      echo "unknown test program: ${arg%%:*}" >&2
+      return 2
+    fi
+  done
+  build
+  for program in "${PROGRAMS[@]}"; do
+    if (($# == 0)); then
+      fpm_test "${program}" --list | sed "s/^/${program}:/"
+      continue
+    fi
+    rc=0
+    run_program "${program}" "$@" || rc=$?
+    if ((rc > status)); then
+      status=${rc}
+    fi
+  done
+  return "${status}"
+}
+
+main "$@"
+```
+
 ### Architecture
 
 The build enforces the layers, as the
@@ -739,3 +868,4 @@ target, breaks it the same way.
 - [GNU Fortran: options for directory search](https://gcc.gnu.org/onlinedocs/gfortran/Directory-Options.html)
 - [CMake: Fortran_MODULE_DIRECTORY](https://cmake.org/cmake/help/latest/prop_tgt/Fortran_MODULE_DIRECTORY.html)
 - [CMake: building one target](https://cmake.org/cmake/help/latest/manual/cmake.1.html#build-a-project)
+- [fpm: Fortran package manager](https://fpm.fortran-lang.org/)
