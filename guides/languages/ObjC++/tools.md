@@ -10,7 +10,7 @@ and [idioms.md](idioms.md).
 | [clang-tidy](https://clang.llvm.org/extra/clang-tidy/) | Apache-2.0 with LLVM exception | Linting | Linting modernisation and bug-prone patterns |
 | [Bear](https://github.com/rizsotto/Bear) | GPL-3.0-or-later | Linting | Recording a Make build's compile commands for clang-tidy |
 | [Clang Static Analyzer](https://clang-analyzer.llvm.org/) | Apache-2.0 with LLVM exception | Linting, Auditing, Code quality | Finding leaks, nil misuse and API misuse along every code path |
-| [Clang](https://clang.llvm.org/) | Apache-2.0 with LLVM exception | Linting, Auditing, Code quality | Compiling, and linting through its warning flags; sanitizers, and coverage with llvm-cov |
+| [Clang](https://clang.llvm.org/) | Apache-2.0 with LLVM exception | Linting, Auditing, Code quality, Testing | Compiling, and linting through its warning flags; sanitizers, and coverage with llvm-cov; building the test programs |
 | [Cppcheck](https://cppcheck.sourceforge.io/) | GPL-3.0-or-later | Auditing, Code quality | Finding undefined behaviour, leaks and unused functions in pure C++ files |
 | [Flawfinder](https://dwheeler.com/flawfinder/) | GPL-2.0-or-later | Auditing | Flagging calls to risky C library functions in pure C++ files |
 | [Infer](https://fbinfer.com/) | MIT | Auditing | Inter-procedural analysis for null dereferences, leaks and retain cycles |
@@ -369,6 +369,307 @@ not one that just runs the line. If a mutant can't change behaviour, put
 `// mull-ignore-next: cxx_gt_to_ge` above the line, with the reason,
 rather than writing a test that contorts the code.
 
+### Testing
+
+The tests are test programs the project builds, with no framework: one for
+each module, such as `price_tests` for `src/ABCPrice.m`. A program, a `.mm`
+file, holds a table of test names and functions, and runs the tests named
+on its command line, or all of them with none. Checked with Apple Clang
+21.0.0, CMake 4.4.4 and Bash 5.3.20 on macOS, and with clang-format and
+clang-tidy 19.1.7, shfmt 3.8.0 and ShellCheck 0.10.0 on Linux, without ARC.
+
+```sh
+cmake --build build --target price_tests     # build only this program
+build/price_tests                            # run one test program
+build/price_tests heavy_parcel               # run one test by name
+build/price_tests light_parcel heavy_parcel  # run several, in that order
+build/price_tests --list                     # list its tests, one per line
+```
+
+- Objective-C++ has no convention that pairs a source file with its tests,
+  so a source file can't stand for them. Name each program after its
+  module, and run the program.
+- The `cmake --build` line builds the program and the library it links,
+  and only what changed, in `build/`.
+- A program checks every name before it runs any. For one it doesn't
+  know, it prints `unknown test: <name>` to standard error, runs nothing
+  and exits 2, even when the other names are good. A failing test exits 1,
+  so 2 is always a name that matches no test.
+- The output is quiet already: `ok <name>` for each pass, and for each
+  failure `FAIL <name>`, with the file, line and both values before it.
+- The programs read and write no files, and need no network. Build
+  coverage in its own directory, such as `build-cov`, so running the
+  tests here writes no `.profraw` files for the gate to read.
+- The Coverage commands above build one `tests.mm` as `tests`. With
+  several programs, build and run each the same way.
+
+`scripts/test-one` takes `<program>` to run a whole test program, and
+`<program>:<test>` to run one test, giving each name only to its own
+program. It exits 2, naming it, for a program the project doesn't build,
+and passes on the programs' exit status. With no argument it lists every
+test as `<program>:<test>`, from each program's `--list`. The names stay
+the same when a project has one program.
+
+An example for two programs, `price_tests` and `parse_tests`: a runner in
+plain C++ that every program shares, the first program, its CMake targets
+and the script. The code under test is `+[ABCPrice shippingCentsForKilos:]`
+in `src/ABCPrice.m`: 500 cents for a parcel over 5 kilograms, and 200
+otherwise.
+
+`tests/runner.h`:
+
+```cpp
+// The part of a test program that every program shares.
+
+#ifndef SHOP_TESTS_RUNNER_H_
+#define SHOP_TESTS_RUNNER_H_
+
+#include <cstdint>
+#include <source_location>
+#include <span>
+#include <vector>
+
+namespace shop::testkit {
+
+/// A test: its name, and the function that runs it and says if it passed.
+struct Test {
+  const char *name;
+  bool (*run)();
+};
+
+/// Returns whether `want` equals `got`. When it doesn't, prints the file,
+/// line and both values to standard error.
+bool Expect(std::int64_t want, std::int64_t got,
+            std::source_location where = std::source_location::current());
+
+/// Runs the tests named in `args`, in that order, or every test when `args`
+/// is empty, and returns the exit status: 0 when all pass, 1 when one fails,
+/// 2 for a name that matches no test, before running any. `--list` prints
+/// the names.
+int RunTests(const std::vector<Test> &tests, std::span<char *const> args);
+
+}  // namespace shop::testkit
+
+#endif  // SHOP_TESTS_RUNNER_H_
+```
+
+`tests/runner.cc`:
+
+```cpp
+// The part of a test program that every program shares.
+
+#include "runner.h"
+
+#include <algorithm>
+#include <cstdint>
+#include <iostream>
+#include <source_location>
+#include <span>
+#include <string_view>
+#include <vector>
+
+namespace shop::testkit {
+namespace {
+
+const Test *Find(const std::vector<Test> &tests, std::string_view name) {
+  const auto found = std::ranges::find_if(
+      tests, [name](const Test &test) { return test.name == name; });
+  return found == tests.end() ? nullptr : &*found;
+}
+
+bool RunOne(const Test &test) {
+  if (test.run()) {
+    std::cout << "ok " << test.name << '\n';
+    return true;
+  }
+  std::cerr << "FAIL " << test.name << '\n';
+  return false;
+}
+
+}  // namespace
+
+bool Expect(std::int64_t want, std::int64_t got, std::source_location where) {
+  if (want == got) {
+    return true;
+  }
+  std::cerr << where.file_name() << ':' << where.line() << ": want " << want
+            << ", got " << got << '\n';
+  return false;
+}
+
+int RunTests(const std::vector<Test> &tests, std::span<char *const> args) {
+  if (args.size() == 1 && std::string_view(args[0]) == "--list") {
+    for (const Test &test : tests) {
+      std::cout << test.name << '\n';
+    }
+    return 0;
+  }
+  for (const char *arg : args) {
+    if (Find(tests, arg) == nullptr) {
+      std::cerr << "unknown test: " << arg << '\n';
+      return 2;
+    }
+  }
+  bool passed = true;
+  if (args.empty()) {
+    for (const Test &test : tests) {
+      passed = RunOne(test) && passed;
+    }
+  }
+  for (const char *arg : args) {
+    passed = RunOne(*Find(tests, arg)) && passed;
+  }
+  return passed ? 0 : 1;
+}
+
+}  // namespace shop::testkit
+```
+
+`tests/price_tests.mm`; `parse_tests.mm` has the same shape:
+
+```objc
+// Tests for ABCPrice.h.
+
+#import <Foundation/Foundation.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <vector>
+
+#import "ABCPrice.h"
+#include "runner.h"
+
+namespace shop {
+namespace {
+
+constexpr std::int64_t kLightCents = 200;
+constexpr std::int64_t kHeavyCents = 500;
+constexpr std::int64_t kLightestHeavyKilos = 5;
+
+bool LightParcel() { return testkit::Expect(kLightCents, [ABCPrice shippingCentsForKilos:1]); }
+
+bool HeavyParcel() {
+  return testkit::Expect(kHeavyCents, [ABCPrice shippingCentsForKilos:kLightestHeavyKilos + 1]);
+}
+
+bool LightestHeavyParcelIsLight() {
+  return testkit::Expect(kLightCents, [ABCPrice shippingCentsForKilos:kLightestHeavyKilos]);
+}
+
+}  // namespace
+}  // namespace shop
+
+int main(int argc, char **argv) {
+  @autoreleasepool {
+    const std::vector<shop::testkit::Test> tests = {
+        {.name = "light_parcel", .run = shop::LightParcel},
+        {.name = "heavy_parcel", .run = shop::HeavyParcel},
+        {.name = "lightest_heavy_parcel_is_light", .run = shop::LightestHeavyParcelIsLight},
+    };
+    const std::span<char *const> args(argv, static_cast<std::size_t>(argc));
+    return shop::testkit::RunTests(tests, args.subspan(1));
+  }
+}
+```
+
+The targets, in the `CMakeLists.txt` that holds the `app_core` library, which
+links `-framework Foundation`, and the `app_warnings` target from the
+[CMake guide](../../build/CMake/idioms.md#warnings), after
+`add_compile_options(-fobjc-arc)`:
+
+```cmake
+foreach(program IN ITEMS price_tests parse_tests)
+    add_executable(${program} tests/${program}.mm tests/runner.cc)
+    target_include_directories(${program} PRIVATE tests)
+    target_compile_features(${program} PRIVATE cxx_std_20)
+    target_link_libraries(
+        ${program}
+        PRIVATE app_core $<BUILD_INTERFACE:app_warnings>
+    )
+    add_test(NAME ${program} COMMAND ${program})
+endforeach()
+```
+
+`scripts/test-one`:
+
+```bash
+#!/usr/bin/env bash
+#
+# Run only the tests given, while you work: `<program>` runs a whole test
+# program, `<program>:<test>` one test. The gate runs every test before
+# each commit.
+
+set -euo pipefail
+
+# Every test program the project builds, as its CMake target.
+readonly PROGRAMS=(price_tests parse_tests)
+
+# Builds one test program, incrementally; compiler warnings still show.
+build() {
+  cmake -S . -B build >/dev/null \
+    && cmake --build build --target "$1" >/dev/null
+}
+
+is_program() {
+  local program
+  for program in "${PROGRAMS[@]}"; do
+    if [[ ${program} == "$1" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Runs the tests the arguments name for one program: all of them when an
+# argument is its bare name, none when no argument is for it.
+run_program() {
+  local program=$1 arg whole=0
+  local -a names=()
+  shift
+  for arg in "$@"; do
+    if [[ ${arg} == "${program}" ]]; then
+      whole=1
+    elif [[ ${arg} == "${program}:"* ]]; then
+      names+=("${arg#*:}")
+    fi
+  done
+  if ((whole)); then
+    names=()
+  elif ((${#names[@]} == 0)); then
+    return 0
+  fi
+  build "${program}" || return 1
+  "build/${program}" "${names[@]}"
+}
+
+main() {
+  cd -- "$(git rev-parse --show-toplevel)"
+  local arg program status=0 rc
+  for arg in "$@"; do
+    if ! is_program "${arg%%:*}"; then
+      echo "unknown test program: ${arg%%:*}" >&2
+      return 2
+    fi
+  done
+  for program in "${PROGRAMS[@]}"; do
+    if (($# == 0)); then
+      build "${program}"
+      "build/${program}" --list | sed "s/^/${program}:/"
+      continue
+    fi
+    rc=0
+    run_program "${program}" "$@" || rc=$?
+    if ((rc > status)); then
+      status=${rc}
+    fi
+  done
+  return "${status}"
+}
+
+main "$@"
+```
+
 ### Architecture
 
 The build enforces the layers, as the
@@ -464,6 +765,7 @@ include.
 
 ## Sources
 
+- [CMake: building one target](https://cmake.org/cmake/help/latest/manual/cmake.1.html#build-a-project)
 - [Mull setup and configuration](https://mull-project.com/getting-started/setup/)
 - [Mull: diff-based mutations](https://mull-project.com/guides/diff-based-mutations/)
 - [Mull: disable mutants with annotations](https://mull-project.com/guides/annotations/)
