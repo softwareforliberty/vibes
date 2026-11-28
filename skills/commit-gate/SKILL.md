@@ -323,6 +323,12 @@ test-first runs the test it's writing in seconds, not the whole suite.
 The TDD skill and the builder use it for every red and green run; the
 gate still runs every fast test before each commit.
 
+- **Take the commands from each language guide's `### Testing`
+  subsection** for each language the project tests in (find it in the
+  guide's `tools.md`, under Code quality). It gives the runner's command for
+  one file, one test and a directory, how to build only what they need, how
+  to list tests, and how to tell a no-match name from a failing test, so the
+  script exits 2 for it.
 - **Each argument names a test** the way the project's runner does: a test
   file, a test function where the runner can pick one (`pytest`'s
   `path::name`, `cargo test <name>`, `go test -run <name> ./pkg`), a
