@@ -12,6 +12,7 @@ run them. They enforce the rules in [coding-style.md](coding-style.md) and
 | [gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Auditing | Finding secrets committed to the repository |
 | [Opengrep](https://github.com/opengrep/opengrep) | LGPL-2.1 | Auditing | Security analysis with pattern and taint rules |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
+| [Test](https://docs.julialang.org/en/v1/stdlib/Test/) (`Pkg.test`) | MIT | Code quality, Testing | Running the tests, or only the files named |
 | [Coverage.jl](https://github.com/JuliaCI/Coverage.jl) | MIT | Code quality | Measuring test coverage |
 | [Gremlins.jl](https://github.com/SuperSeriousLab/Gremlins.jl) | MIT | Code quality | Mutation testing |
 
@@ -201,6 +202,39 @@ no test runs; they don't count towards the score, so check
 so if one can't change behaviour, leave it to the margin under 80% rather
 than writing a test that contorts the code.
 
+### Testing
+
+The [Test](https://docs.julialang.org/en/v1/stdlib/Test/) standard library
+runs `@testset`s; `Pkg.test()` runs `test/runtests.jl`, which includes each
+`test/*_test.jl` file. Checked with Julia 1.13.4, Bash 5.2.37, shfmt 3.14.1
+and ShellCheck 0.11.0. After one `Pkg.instantiate()`, it needs no network.
+
+```sh
+julia --project test/price_test.jl                               # one file
+for f in test/billing/*_test.jl; do julia --project "${f}"; done # a folder
+julia --project -e 'using Pkg; Pkg.precompile()'                 # build
+find test -name '*_test.jl'                                      # list
+```
+
+- Test can't run one `@testset` by name, so the file is the nearest. Each
+  `*_test.jl` file has `using Shop` and `using Test`, so it runs alone.
+- Julia has no convention that pairs `src/price.jl` with a test file, so
+  the script takes test files and folders only.
+- `Pkg.precompile()` builds only the package and its dependencies, and
+  later runs reuse it. A run writes nothing else: leave out
+  `coverage=true`, which writes `.cov` files, and `Pkg.test`, which
+  resolves the test environment again.
+- The default output is a summary line for each `@testset`, and a failure
+  in full. Julia has no per-test pass line.
+- A missing file exits 1, as a failing test does, so the script checks each
+  argument first and exits 2 for any that isn't a file or folder, before it
+  runs anything. The first two lines are the loop's `else` branch:
+  ```bash
+  echo "unknown test: ${arg}" >&2
+  status=2
+  ((status == 0)) || exit 2
+  ```
+
 ### Architecture
 
 No maintained FOSS tool checks the dependencies between a Julia project's
@@ -302,4 +336,6 @@ To let one access through, pass its names to the check, as in
 
 ## Sources
 
+- [Julia: the Test standard library](https://docs.julialang.org/en/v1/stdlib/Test/)
+- [Pkg: testing packages](https://pkgdocs.julialang.org/v1/creating-packages/#Adding-tests-to-the-package)
 - [Gremlins.jl documentation](https://github.com/SuperSeriousLab/Gremlins.jl#readme)
