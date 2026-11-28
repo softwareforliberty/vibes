@@ -6,8 +6,8 @@ run them. They enforce the rules in [coding-style.md](coding-style.md) and
 
 | Tool | Licence | Category | Used for |
 | --- | --- | --- | --- |
-| [Erlang/OTP](https://www.erlang.org/) compiler, Dialyzer, xref and cover | Apache-2.0 | Linting, Code quality | Compiler warnings, type analysis, cross-reference checks, layer rules and test coverage |
-| [rebar3](https://rebar3.org/) | Apache-2.0 | Linting | Building, and running the other tools |
+| [Erlang/OTP](https://www.erlang.org/) compiler, Dialyzer, xref and cover | Apache-2.0 | Linting, Code quality, Testing | Compiler warnings, type analysis, cross-reference checks, layer rules, test coverage, and the EUnit and Common Test test runners |
+| [rebar3](https://rebar3.org/) | Apache-2.0 | Linting, Testing | Building, running the other tools, and running the tests, or only the ones named |
 | [erlfmt](https://github.com/WhatsApp/erlfmt) | Apache-2.0 | Formatting | Formatting source files |
 | [Elvis](https://github.com/inaka/elvis_core) (through `rebar3_lint`) | Apache-2.0 | Linting, Auditing | Linting style, and banning unsafe calls |
 | [rebar3_audit](https://github.com/Taure/rebar3_audit) | Apache-2.0 | Auditing | Checking dependencies against known vulnerabilities |
@@ -253,6 +253,60 @@ Write the test that fails on the mutant, not one that just runs the line.
 A mutant that times out counts against the score, so raise `--timeout`
 for slow tests rather than letting them fail.
 
+### Testing
+
+[EUnit](https://www.erlang.org/doc/apps/eunit/chapter.html) runs a
+`test/<module>_tests.erl` for each `src/<module>.erl`, and
+[Common Test](https://www.erlang.org/doc/apps/common_test/basics_chapter.html)
+runs the `test/*_SUITE.erl` suites, both through rebar3. Checked with
+Erlang/OTP 27, rebar3 3.27.0, and the script with Bash 5.2.37, shfmt 3.14.1
+and ShellCheck 0.11.0.
+
+The coverage settings above make every run write `eunit.coverdata` and
+`ct.coverdata`, which `rebar3 cover` reads and so would count. Add a profile
+that turns them off, and run the commands under it:
+
+```erlang
+{profiles, [{test_one, [{cover_enabled, false}]}]}.
+```
+
+```sh
+rebar3 as test_one eunit --module=price_tests                  # one file
+rebar3 as test_one eunit --test=price_tests:heavy_parcel_test  # one test
+rebar3 as test_one eunit --dir=test                            # a directory
+rebar3 as test_one ct --suite=test/price_SUITE                 # one file
+rebar3 as test_one ct --suite=test/price_SUITE --case=heavy_parcel
+rebar3 as test_one ct --dir=test                               # a directory
+rebar3 as test_one ct --compile_only          # build only, both runners
+```
+
+- `src/price.erl` stands for `test/price_tests.erl`, by name; a suite pairs
+  with no source file. The profile has its own `_build` directory, built
+  once and then incrementally. `--compile_only` builds the suites and the
+  EUnit modules in `test`. Neither runner can list tests, so with no
+  argument the script prints each `module:function`, taken from the
+  `_test()` and `_test_()` functions and the suites' `(Config)` cases.
+- A name that matches no test exits 1 in EUnit (`Module 'nope' not found`,
+  or one skipped test) and in CT for a case (`undef`) or a suite (`Suite not
+  found`), but a `--group` that matches none runs nothing and exits 0. A
+  failing test exits 1 too. So the script takes no group names, and checks
+  each `module` and `module:function` against `test`, exiting 2 for one it
+  can't place, naming it, before it runs anything:
+  ```bash
+  known() {
+    local mod=$1 fn=${2:-}
+    [[ -f test/${mod}.erl ]] || return 1
+    [[ -z ${fn} ]] || grep -q "^${fn}(" "test/${mod}.erl"
+  }
+  ```
+- `-v` makes EUnit print a line for each test, and a failure's assertion in
+  full. CT prints a dot for each pass and a failure in full, with no line
+  for each test; `-v` only adds totals.
+- Both write only under the profile's `_build` directory, and use no
+  network once the dependencies are fetched. CT's `logs` are not read by the
+  gate. `--cover_export_name` is not enough: `rebar3 cover` reads every
+  `*.coverdata` file.
+
 ### Architecture
 
 xref queries enforce the layers as the
@@ -334,4 +388,8 @@ tests_call_only_entry_points_test() ->
 
 ## Sources
 
+- [rebar3: EUnit](https://rebar3.org/docs/testing/eunit/)
+- [rebar3: Common Test](https://rebar3.org/docs/testing/ct/)
+- [EUnit](https://www.erlang.org/doc/apps/eunit/chapter.html)
+- [Common Test](https://www.erlang.org/doc/apps/common_test/basics_chapter.html)
 - [rebar3_mutate documentation](https://hexdocs.pm/rebar3_mutate/)
