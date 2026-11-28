@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -625,30 +626,50 @@ class RepositoryVariablesTest(unittest.TestCase):
 
     def real_state(self, root: str) -> dict[str, str]:
         """What a throwaway repository must not change, apart from the
-        commit being made: config, branch names and worktrees' HEADs."""
+        commit being made: config, the other branches' tips and the other
+        worktrees' HEADs."""
         common = self.git(
             root, "rev-parse", "--path-format=absolute", "--git-common-dir"
         ).strip()
         with open(os.path.join(common, "config"), encoding="utf-8") as stream:
             config = stream.read()
-        paths = [
+        mine = self.git(root, "symbolic-ref", "HEAD").strip()
+        refs = [
             line
-            for line in self.git(root, "worktree", "list", "--porcelain").splitlines()
-            if line.startswith("worktree ")
+            for line in self.git(
+                root, "for-each-ref", "--format=%(refname) %(objectname)"
+            ).splitlines()
+            if not line.startswith(mine + " ")
+        ]
+        others = [
+            block
+            for block in self.git(root, "worktree", "list", "--porcelain").split("\n\n")
+            if f"worktree {root}\n" not in block + "\n"
         ]
         return {
             "config": config,
-            "refs": self.git(root, "for-each-ref", "--format=%(refname)"),
-            "worktrees": "\n".join(paths),
+            "refs": "\n".join(refs),
+            "worktrees": "\n".join(others),
         }
 
     def commit(self, root: str, kind: str) -> subprocess.CompletedProcess:
-        """Changes a.sh and commits it the way `kind` says; `plain` stages
-        it first."""
-        self.write(root, "a.sh", f"true\n# {kind}\n")
-        if kind == "plain":
-            self.git(root, "add", "a.sh")
-        args = {"plain": [], "all": ["-a"], "path": ["a.sh"]}[kind]
+        """Changes a file and commits it the way `kind` says: `plain` stages
+        it first, `docs` is a commit of a document only. Output files of an
+        earlier commit are removed first."""
+        for path in (self.out, self.out + ".add"):
+            if os.path.exists(path):
+                os.remove(path)
+        name = "docs.md" if kind == "docs" else "a.sh"
+        self.write(root, name, f"true\n# {kind}\n")
+        if kind in ("plain", "docs"):
+            self.git(root, "add", name)
+        args = {
+            "plain": [],
+            "docs": [],
+            "all": ["-a"],
+            "path": ["a.sh"],
+            "include": ["-i", "a.sh"],
+        }[kind]
         return subprocess.run(
             ["git", "-C", root, "commit", "-q", "-m", f"Change a {kind}", *args],
             capture_output=True,
@@ -661,7 +682,7 @@ class RepositoryVariablesTest(unittest.TestCase):
         with open(self.out, encoding="utf-8") as stream:
             return stream.read().splitlines()
 
-    # Covers: gate-git-env R1, R2, R4, R6
+    # Covers: gate-git-env R1, R2, R6
     def test_a_plain_commit_runs_the_checks_without_repository_variables(self) -> None:
         self.env["GIT_CONFIG_PARAMETERS"] = "'core.abbrev=9'"
         for name, root in self.make_checkouts().items():
@@ -681,15 +702,16 @@ class RepositoryVariablesTest(unittest.TestCase):
                     "Change a plain", self.git(root, "log", "-1", "--format=%s")
                 )
 
-    # Covers: gate-git-env R5
+    # Covers: gate-git-env R4, R5
     def test_a_throwaway_repository_leaves_the_real_one_alone(self) -> None:
         for name, root in self.make_checkouts().items():
-            for kind in ("plain", "all", "path"):
+            for kind in ("plain", "all", "path", "include"):
                 with self.subTest(name, kind=kind):
                     before = self.real_state(root)
                     count = int(self.git(root, "rev-list", "--count", "HEAD"))
                     result = self.commit(root, kind)
                     self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertTrue(self.recorded(), "scripts/check did not run")
                     self.assertEqual(self.real_state(root), before)
                     self.assertEqual(
                         int(self.git(root, "rev-list", "--count", "HEAD")), count + 1
@@ -703,7 +725,7 @@ class RepositoryVariablesTest(unittest.TestCase):
     def test_a_commit_of_all_or_a_path_reads_the_normal_index(self) -> None:
         self.env["CHECK_ADD"] = "1"
         for name, root in self.make_checkouts().items():
-            for kind in ("all", "path"):
+            for kind in ("all", "path", "include"):
                 with self.subTest(name, kind=kind):
                     result = self.commit(root, kind)
                     self.assertEqual(result.returncode, 0, result.stderr)
@@ -714,11 +736,20 @@ class RepositoryVariablesTest(unittest.TestCase):
                     self.assertIn("index.lock", added)
                     self.assertIn("failed", added)
 
-    # Covers: gate-git-env R3
-    def test_a_repository_used_through_git_dir_keeps_the_variables(self) -> None:
-        gitdir = os.path.join(self.tmp, "separate.git")
-        tree = os.path.join(self.tmp, "tree")
-        os.mkdir(tree)
+    # Covers: gate-git-env R1
+    def test_a_commit_of_documents_runs_the_checks_without_the_variables(self) -> None:
+        for name, root in self.make_checkouts().items():
+            with self.subTest(name):
+                result = self.commit(root, "docs")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                names = {line.split("=", 1)[0] for line in self.recorded()}
+                self.assertFalse(names & set(REPO_VARS), names)
+
+    def commit_through_git_dir(self, tree: str, gitdir: str) -> list[str]:
+        """Commits a.sh in `tree` through a bare repository kept apart from
+        it, with the gate installed there, and returns what the check
+        recorded."""
+        os.makedirs(tree, exist_ok=True)
         subprocess.run(
             ["git", "init", "-q", "--bare", "-b", "main", gitdir],
             check=True,
@@ -736,40 +767,57 @@ class RepositoryVariablesTest(unittest.TestCase):
         hook = os.path.join(gitdir, "hooks", "pre-commit")
         self.write(gitdir, "hooks/pre-commit", f'#!/bin/sh\nexec "{HOOK}" "$@"\n')
         os.chmod(hook, 0o755)
-        base = ["git", "--git-dir", gitdir, "--work-tree", tree]
-        subprocess.run(
-            [*base, "add", "."],
-            check=True,
-            env=self.env,
-            capture_output=True,
-            cwd=tree,
-        )
-        subprocess.run(
-            [*base, "commit", "-q", "--no-verify", "-m", "Add the checks"],
-            check=True,
-            env=self.env,
-            capture_output=True,
-            cwd=tree,
-        )
+
+        def run(*args: str, check: bool = True) -> subprocess.CompletedProcess:
+            return subprocess.run(
+                ["git", "--git-dir", gitdir, "--work-tree", tree, *args],
+                capture_output=True,
+                text=True,
+                env=self.env,
+                check=check,
+                cwd=tree,
+            )
+
+        run("add", ".")
+        run("commit", "-q", "--no-verify", "-m", "Add the checks")
         self.write(tree, "a.sh", "true\n# changed\n")
-        subprocess.run(
-            [*base, "add", "a.sh"],
-            check=True,
-            env=self.env,
-            capture_output=True,
-            cwd=tree,
-        )
-        result = subprocess.run(
-            [*base, "commit", "-q", "-m", "Add"],
-            capture_output=True,
-            text=True,
-            env=self.env,
-            check=False,
-            cwd=tree,
-        )
+        run("add", "a.sh")
+        result = run("commit", "-q", "-m", "Add", check=False)
         self.assertEqual(result.returncode, 0, result.stderr)
-        names = {line.split("=", 1)[0] for line in self.recorded()}
-        self.assertIn("GIT_DIR", names)
+        return self.recorded()
+
+    # Covers: gate-git-env R3
+    def test_a_repository_used_through_git_dir_keeps_the_variables(self) -> None:
+        outer = os.path.join(self.tmp, "outer")
+        os.mkdir(outer)
+        self.git(outer, "init", "-q")
+        trees = {
+            "no repository there": os.path.join(self.tmp, "tree"),
+            "another repository there": os.path.join(outer, "tree"),
+        }
+        for name, tree in trees.items():
+            with self.subTest(name):
+                gitdir = os.path.join(self.tmp, f"separate-{len(name)}.git")
+                lines = self.commit_through_git_dir(tree, gitdir)
+                self.assertIn(f"GIT_DIR={gitdir}", lines)
+                self.assertTrue(
+                    any(line.startswith("GIT_INDEX_FILE=") for line in lines)
+                )
+
+
+class OwnCheckTest(unittest.TestCase):
+    """vibes' own scripts/check drops the repository variables itself."""
+
+    # Covers: gate-git-env R10
+    def test_the_own_check_unsets_every_variable_before_the_tests(self) -> None:
+        with open(os.path.join(ROOT, "scripts", "check"), encoding="utf-8") as stream:
+            text = stream.read()
+        found = re.search(r"^\s*unset ([A-Z_ \\\n]+?)\n\n", text, re.MULTILINE)
+        assert found is not None, "scripts/check has no unset of the variables"
+        names = found.group(1).replace("\\", " ").split()
+        self.assertEqual(sorted(names), sorted(REPO_VARS))
+        self.assertLess(found.start(), text.index("check 'fast tests' run_tests"))
+        self.assertLess(found.start(), text.index("check 'all tests' run_tests"))
 
 
 if __name__ == "__main__":
