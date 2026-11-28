@@ -6,7 +6,7 @@ them. They enforce the rules in [coding-style.md](coding-style.md) and
 
 | Tool | Licence | Category | Used for |
 | --- | --- | --- | --- |
-| [GCC](https://gcc.gnu.org/) | GPLv3 | Linting, Auditing, Code quality | Compiling C, and linting through its warning flags; static analysis with `-fanalyzer`, sanitizers, and coverage with gcov |
+| [GCC](https://gcc.gnu.org/) | GPLv3 | Linting, Auditing, Code quality, Testing | Compiling C, and linting through its warning flags; static analysis with `-fanalyzer`, sanitizers, and coverage with gcov; building the test programs |
 | [Cppcheck](https://cppcheck.sourceforge.io/) | GPL-3.0-or-later | Auditing, Code quality | Finding undefined behaviour, leaks and unused functions |
 | [Flawfinder](https://dwheeler.com/flawfinder/) | GPL-2.0-or-later | Auditing | Flagging calls to risky C library functions |
 | [Opengrep](https://github.com/opengrep/opengrep) | LGPL-2.1 | Auditing | Security analysis with pattern and taint rules |
@@ -226,6 +226,274 @@ not one that just runs the line. If a mutant can't change behaviour, put
 `// mull-ignore-next: cxx_gt_to_ge` above the line, with the reason,
 rather than writing a test that contorts the code.
 
+### Testing
+
+The tests are test programs the project builds, with no framework: one for
+each module, such as `price_tests` for `src/price.c`. A program holds a
+table of test names and functions, and runs the tests named on its command
+line, or every test when given none. This subsection was checked with
+GCC 14.2.0, CMake 3.31.6 and Cppcheck 2.17.1, and its script with Bash
+5.2.37, shfmt 3.8.0 and ShellCheck 0.10.0.
+
+```sh
+cmake --build build --target price_tests     # build only this program
+build/price_tests                            # run one test program
+build/price_tests heavy_parcel               # run one test by name
+build/price_tests light_parcel heavy_parcel  # run several, in that order
+build/price_tests --list                     # list its tests, one per line
+```
+
+- C has no convention that pairs a source file with its tests, so a source
+  file can't stand for them. Name the program after the module, and run
+  that program. For several modules, name several programs.
+- The `cmake --build` line builds the program and the library it links,
+  and only what changed, in `build/`.
+- A program checks every name before it runs any. For one it doesn't
+  know, it prints `unknown test: <name>` to standard error, runs nothing
+  and exits 2, even when the other names are good. A failing test exits 1,
+  so 2 is always a name that matches no test.
+- The output is quiet already: `ok <name>` for each pass, and for each
+  failure `FAIL <name>`, with the file, line and both values before it.
+- The programs read and write no files, and need no network. Build
+  coverage in its own directory, such as `build-cov`, so running the
+  tests here writes no `.gcda` files for the gate to read.
+- The Coverage and Mutation testing commands above build one `tests.c` as
+  `tests`. With several programs, build and run each the same way.
+
+`scripts/test-one` takes `<program>` to run a whole test program, and
+`<program>:<test>` to run one test, giving each name only to its own
+program. It exits 2, naming it, for a program the project doesn't build,
+and passes on the programs' exit status. With no argument it lists every
+test as `<program>:<test>`, from each program's `--list`. The names stay
+the same when a project has one program.
+
+An example for two programs, `price_tests` and `parse_tests`: a runner
+that every program shares, the first program, its CMake targets and the
+script.
+
+`tests/runner.h`:
+
+```c
+#ifndef RUNNER_H
+#define RUNNER_H
+
+#include <stddef.h>
+#include <stdio.h>
+
+struct test {
+	const char *name;
+	int (*run)(void); /* returns 0 when the test passes */
+};
+
+/* Fails the test, with the line and both values, unless they're equal. */
+#define EXPECT_EQ(want, got)                                          \
+	do {                                                          \
+		long want_ = (want);                                  \
+		long got_ = (got);                                    \
+		if (want_ != got_) {                                  \
+			fprintf(stderr, "%s:%d: want %ld, got %ld\n", \
+				__FILE__, __LINE__, want_, got_);     \
+			return 1;                                     \
+		}                                                     \
+	} while (0)
+
+/*
+ * Runs the named tests, or every test with no names, and returns the exit
+ * status: 0 when all pass, 1 when one fails, 2 for a name it doesn't know.
+ * `--list` prints the names instead.
+ */
+int run_tests(const struct test *tests, size_t n, int argc, char **argv);
+
+#endif
+```
+
+`tests/runner.c`:
+
+```c
+#include "runner.h"
+
+#include <stdio.h>
+#include <string.h>
+
+static const struct test *find(const struct test *tests, size_t n,
+			       const char *name)
+{
+	size_t i;
+
+	for (i = 0; i < n; i++) {
+		if (strcmp(tests[i].name, name) == 0)
+			return &tests[i];
+	}
+	return NULL;
+}
+
+static int run_one(const struct test *t)
+{
+	if (t->run() == 0) {
+		printf("ok %s\n", t->name);
+		return 0;
+	}
+	fprintf(stderr, "FAIL %s\n", t->name);
+	return 1;
+}
+
+int run_tests(const struct test *tests, size_t n, int argc, char **argv)
+{
+	int failed = 0;
+	int i;
+	size_t t;
+
+	if (argc == 2 && strcmp(argv[1], "--list") == 0) {
+		for (t = 0; t < n; t++)
+			puts(tests[t].name);
+		return 0;
+	}
+	for (i = 1; i < argc; i++) {
+		if (!find(tests, n, argv[i])) {
+			fprintf(stderr, "unknown test: %s\n", argv[i]);
+			return 2;
+		}
+	}
+	for (t = 0; argc == 1 && t < n; t++)
+		failed |= run_one(&tests[t]);
+	for (i = 1; i < argc; i++)
+		failed |= run_one(find(tests, n, argv[i]));
+	return failed;
+}
+```
+
+`tests/price_tests.c`, which tests `price_shipping()` in `src/price.c`: it
+returns 500 for a weight over 5, and 200 otherwise. `parse_tests.c` has the
+same shape:
+
+```c
+#include "price.h"
+#include "runner.h"
+
+static int test_light_parcel(void)
+{
+	EXPECT_EQ(200, price_shipping(1));
+	return 0;
+}
+
+static int test_heavy_parcel(void)
+{
+	EXPECT_EQ(500, price_shipping(9));
+	return 0;
+}
+
+static int test_five_kilos_is_light(void)
+{
+	EXPECT_EQ(200, price_shipping(5));
+	return 0;
+}
+
+int main(int argc, char **argv)
+{
+	static const struct test tests[] = {
+		{"light_parcel", test_light_parcel},
+		{"heavy_parcel", test_heavy_parcel},
+		{"five_kilos_is_light", test_five_kilos_is_light},
+	};
+
+	return run_tests(tests, sizeof(tests) / sizeof(tests[0]), argc, argv);
+}
+```
+
+The targets, in the `CMakeLists.txt` that holds the `app_core` library and
+the `app_warnings` target from the
+[CMake guide](../../build/CMake/idioms.md#warnings):
+
+```cmake
+foreach(program IN ITEMS price_tests parse_tests)
+    add_executable(${program} tests/${program}.c tests/runner.c)
+    target_link_libraries(
+        ${program}
+        PRIVATE app_core $<BUILD_INTERFACE:app_warnings>
+    )
+    add_test(NAME ${program} COMMAND ${program})
+endforeach()
+```
+
+`scripts/test-one`:
+
+```bash
+#!/usr/bin/env bash
+#
+# Run only the tests given, while you work: `<program>` runs a whole test
+# program, `<program>:<test>` one test. The gate runs every test before
+# each commit.
+
+set -euo pipefail
+
+# Every test program the project builds, as its CMake target.
+readonly PROGRAMS=(price_tests parse_tests)
+
+# Builds one test program, incrementally; compiler warnings still show.
+build() {
+  cmake -S . -B build >/dev/null \
+    && cmake --build build --target "$1" >/dev/null
+}
+
+is_program() {
+  local program
+  for program in "${PROGRAMS[@]}"; do
+    if [[ ${program} == "$1" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Runs the tests the arguments name for one program: all of them when an
+# argument is its bare name, none when no argument is for it.
+run_program() {
+  local program=$1 arg whole=0
+  local -a names=()
+  shift
+  for arg in "$@"; do
+    if [[ ${arg} == "${program}" ]]; then
+      whole=1
+    elif [[ ${arg} == "${program}:"* ]]; then
+      names+=("${arg#*:}")
+    fi
+  done
+  if ((whole)); then
+    names=()
+  elif ((${#names[@]} == 0)); then
+    return 0
+  fi
+  build "${program}" || return 1
+  "build/${program}" "${names[@]}"
+}
+
+main() {
+  cd -- "$(git rev-parse --show-toplevel)"
+  local arg program status=0 rc
+  for arg in "$@"; do
+    if ! is_program "${arg%%:*}"; then
+      echo "unknown test program: ${arg%%:*}" >&2
+      return 2
+    fi
+  done
+  for program in "${PROGRAMS[@]}"; do
+    if (($# == 0)); then
+      build "${program}"
+      "build/${program}" --list | sed "s/^/${program}:/"
+      continue
+    fi
+    rc=0
+    run_program "${program}" "$@" || rc=$?
+    if ((rc > status)); then
+      status=${rc}
+    fi
+  done
+  return "${status}"
+}
+
+main "$@"
+```
+
 ### Architecture
 
 The build enforces the layers, as the
@@ -318,6 +586,7 @@ include.
 
 ## Sources
 
+- [CMake: building one target](https://cmake.org/cmake/help/latest/manual/cmake.1.html#build-a-project)
 - [Mull setup and configuration](https://mull-project.com/getting-started/setup/)
 - [Mull: diff-based mutations](https://mull-project.com/guides/diff-based-mutations/)
 - [Mull: disable mutants with annotations](https://mull-project.com/guides/annotations/)
