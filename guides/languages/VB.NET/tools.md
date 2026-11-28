@@ -17,6 +17,7 @@ support it at all; each section below says where that leaves a gap.
 | [OSV-Scanner](https://github.com/google/osv-scanner) | Apache-2.0 | Auditing | Checking dependencies against known vulnerabilities |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
 | [coverlet](https://github.com/coverlet-coverage/coverlet) | MIT | Code quality | Measuring test coverage, and failing the build below a minimum |
+| [dotnet test](https://learn.microsoft.com/dotnet/core/testing/unit-testing-with-dotnet-test) (in the .NET SDK) | MIT | Code quality, Testing | Running the tests, or only the ones named |
 | [ArchUnitNET](https://github.com/TNG/ArchUnitNET) | Apache-2.0 | Code quality | Enforcing the dependency rules between the project's layers |
 
 ## Config files
@@ -330,6 +331,45 @@ runs it, and on the coverage minimum in [Coverage](#coverage). When you
 write a test, ask what change to the code would still pass it, such as
 `>=` turned into `>`, and add the case that catches it.
 
+### Testing
+
+[`dotnet test`](https://learn.microsoft.com/dotnet/core/testing/unit-testing-with-dotnet-test)
+runs the xUnit v3 tests in `tests/Example.Tests`, a `FooTests` class for
+each `Foo.vb`. Checked with .NET SDK 10.0.404, xunit.v3.mtp-off 4.0.2, Bash
+5.2.21, shfmt 3.14.1 and ShellCheck 0.11.0. After one `dotnet restore`:
+
+```bash
+run=(dotnet test --no-restore --logger "console;verbosity=normal")
+"${run[@]}" --filter 'FullyQualifiedName~Example.Tests.PriceTests.' # a class
+"${run[@]}" --filter 'FullyQualifiedName=Example.Tests.PriceTests.HeavyParcel'
+"${run[@]}" --filter 'FullyQualifiedName~Example.Tests.' # a namespace
+"${run[@]}" tests/Example.Tests                          # a project
+dotnet build tests/Example.Tests --no-restore            # build only
+"${run[@]}" --list-tests                                 # list tests
+```
+
+- `Price.vb` stands for `PriceTests`. A test is `Namespace.Class.Method`, as
+  listed; the script joins the names with `|` in one `--filter`.
+- `--no-restore` stops any download, and coverage runs only with
+  `/p:CollectCoverage=true`. The `console;verbosity=normal` logger prints a
+  line per pass, and each failure in full.
+- A name matching no test runs nothing and exits 0, a failing test exits 1.
+  The script lists the tests first (`resolve` prints those a name or `.vb`
+  file stands for), and exits 2 for an unknown name:
+  ```bash
+  for name in "$@"; do
+    found=$(resolve "${name}")
+    if [[ -z ${found} ]]; then
+      echo "unknown test: ${name}" >&2
+      exit 2
+    fi
+    matched+=${found}$'\n'
+  done
+  filter=$(printf '%s' "${matched}" \
+    | sed 's/^/FullyQualifiedName=/' | paste -sd '|' -)
+  "${run[@]}" --filter "${filter}" || exit 1
+  ```
+
 ### Architecture
 
 Make the build and ArchUnitNET enforce the layers, as the
@@ -471,4 +511,6 @@ and the fix.
 
 ## Sources
 
+- [Testing with dotnet test](https://learn.microsoft.com/dotnet/core/testing/unit-testing-with-dotnet-test)
+- [Running selective unit tests](https://learn.microsoft.com/dotnet/core/testing/selective-unit-tests)
 - [Stryker.NET](https://stryker-mutator.io/docs/stryker-net/introduction/)
