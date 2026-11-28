@@ -7,7 +7,7 @@ and [idioms.md](idioms.md).
 | Tool | Licence | Category | Used for |
 | --- | --- | --- | --- |
 | [PSScriptAnalyzer](https://github.com/PowerShell/PSScriptAnalyzer) | MIT | Formatting, Linting, Auditing | Formatting (`Invoke-Formatter`), linting and security rules |
-| [Pester](https://github.com/pester/Pester) | Apache-2.0 | Code quality | Running tests and measuring coverage |
+| [Pester](https://github.com/pester/Pester) | Apache-2.0 | Code quality, Testing | Running tests, or only the ones named, and measuring coverage |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Auditing | Finding secrets committed to the repository |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
 | [PSMutant](https://github.com/Fortigi/PSMutant) | MIT | Code quality | Mutation testing |
@@ -290,6 +290,50 @@ just runs the line. If a mutant can't change behaviour, declare it in
 `equivalents` with the reason, rather than writing a test that contorts the
 code; the run fails when a declaration goes stale.
 
+### Testing
+
+[Pester](https://pester.dev/docs/commands/Invoke-Pester) runs the
+`tests/*.Tests.ps1` files. Checked with Pester 5.7.1 on PowerShell 7.4.7,
+and the script with Bash 5.2.37, shfmt 3.14.1 and ShellCheck 0.11.0. It
+builds its own configuration, as `PesterConfiguration.psd1` turns coverage on.
+
+```powershell
+$c = New-PesterConfiguration
+$c.Run.Path = 'tests/Price.Tests.ps1'                    # a file, or 'tests'
+$c.Filter.FullName = 'Get-Total.prices a heavy parcel'   # one test, by name
+$c.Output.Verbosity = 'Detailed'; $c.Run.Exit = $true
+$c.CodeCoverage.Enabled = $false; $c.TestResult.Enabled = $false
+Invoke-Pester -Configuration $c
+```
+
+- A source file stands for its test file: `src/Price.ps1` runs
+  `tests/Price.Tests.ps1`. Nothing is built. To list the tests, set
+  `$c.Run.SkipRun` and `$c.Run.PassThru`, and print
+  `(Invoke-Pester -Configuration $c).Tests.ExpandedPath`.
+- A full name joins the `Describe`, `Context` and `It` names with dots.
+  `FullName` takes wildcards, so the script escapes each name.
+- A name that matches nothing exits 0 (`Filters selected 0 tests`), and a
+  missing file exits 255. A failing test exits with the number failed. The
+  script checks each argument against the list first, and exits 2 for one
+  it can't place, naming it:
+  ```bash
+  for arg in "$@"; do
+    arg=$(pair "${arg}")
+    if [[ -e ${arg} ]]; then
+      paths+="${arg}"$'\n'
+    elif grep -qxF -- "${arg}" <<<"${listed}"; then
+      names+="${arg}"$'\n'
+    else
+      echo "unknown test: ${arg}" >&2
+      status=2
+    fi
+  done
+  ((status == 0)) || exit 2
+  ```
+- `Detailed` prints a line for each test, and a failure's message and
+  line in full. Nothing needs the network, and turning off `CodeCoverage`
+  and `TestResult` writes no `coverage.xml` or `testResults.xml`.
+
 ### Architecture
 
 PowerShell's modules don't enforce layers. A module can call any command
@@ -494,6 +538,8 @@ and how to fix it.
 
 ## Sources
 
+- [Invoke-Pester](https://pester.dev/docs/commands/Invoke-Pester)
+- [Pester: configuration](https://pester.dev/docs/usage/configuration)
 - [PSMutant](https://github.com/Fortigi/PSMutant/blob/v0.9.1/README.md)
 - [PSMutant on the PowerShell Gallery](https://www.powershellgallery.com/packages/PSMutant/0.9.1)
 - [Export-ModuleMember](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/export-modulemember)
