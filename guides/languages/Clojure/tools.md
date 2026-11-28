@@ -14,6 +14,7 @@ to run them. They enforce the rules in [coding-style.md](coding-style.md) and
 | [nvd-clojure](https://github.com/rm-hull/nvd-clojure) | MIT | Auditing | Checking the resolved classpath against known vulnerabilities, using OWASP Dependency-Check |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
 | [cloverage](https://github.com/cloverage/cloverage) | EPL-1.0 | Code quality | Measuring test coverage |
+| [test-runner](https://github.com/cognitect-labs/test-runner) | EPL-1.0 | Code quality, Testing | Running the tests, or only the ones named |
 | [clj-depend](https://github.com/fabiodomingues/clj-depend) | EPL-2.0 | Code quality | Enforcing the dependency rules between the project's layers |
 
 ## Config files
@@ -201,6 +202,47 @@ runs it, and on the coverage minimum in [Coverage](#coverage). When you
 write a test, ask what change to the code would still pass it, such as
 `>=` turned into `>`, and add the case that catches it.
 
+### Testing
+
+[test-runner](https://github.com/cognitect-labs/test-runner) runs the
+`clojure.test` tests in `test`, a `foo-test` namespace beside each `foo`.
+Checked with v0.5.1, Clojure CLI 1.12.7, Bash 5.2.15, shfmt 3.8.0 and
+ShellCheck 0.10.0. Add it to `deps.edn`, offline once `~/.m2` and
+`~/.gitlibs` are filled:
+
+```clojure
+:test {:extra-paths ["test"]
+       :extra-deps {io.github.cognitect-labs/test-runner
+                    {:git/tag "v0.5.1" :git/sha "dfb30dd"}}
+       :main-opts ["-m" "cognitect.test-runner"]}
+```
+
+```sh
+clojure -M:test -n app.core-test              # one namespace, or its file
+clojure -M:test -v app.core-test/heavy-parcel # one test
+clojure -M:test -d test/app                   # a directory
+```
+
+- `-v` finds only vars in the `-n` namespaces, so the script turns every
+  name into `-v`. `src/app/core.clj` stands for `test/app/core_test.clj`.
+  Nothing is built, and test-runner can't list tests: the script lists
+  each `deftest` as `namespace/name`.
+- A namespace that matches nothing runs no test and exits 0, and a missing
+  `-v` var exits 1, as a failing test does. The script resolves each name
+  from the `deftest` forms first, and exits 2 for any that gives none:
+  ```bash
+  for name in "$@"; do
+    found=$(resolve "${name}")
+    if [[ -z ${found} ]]; then
+      echo "unknown test: ${name}" >&2
+      exit 2
+    fi
+    while read -r test; do args+=(-v "${test}"); done <<<"${found}"
+  done
+  ```
+- It prints `Testing <namespace>` and each failure in full, no line for a
+  pass: the nearest to one.
+
 ### Architecture
 
 Check the dependency rules between the project's layers, as the
@@ -267,3 +309,4 @@ clojure -Sdeps \
 - [Heretic](https://github.com/parenstech/heretic)
 - [clj-mutate](https://github.com/unclebob/clj-mutate)
 - [apophis](https://github.com/thomascothran/apophis)
+- [test-runner](https://github.com/cognitect-labs/test-runner)
