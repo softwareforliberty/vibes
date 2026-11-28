@@ -10,7 +10,7 @@ and [idioms.md](idioms.md).
 | [clang-tidy](https://clang.llvm.org/extra/clang-tidy/) | Apache-2.0 with LLVM exception | Linting | Linting naming and bug-prone patterns |
 | [Bear](https://github.com/rizsotto/Bear) | GPL-3.0-or-later | Linting | Recording a Make build's compile commands for clang-tidy |
 | [Clang Static Analyzer](https://clang-analyzer.llvm.org/) | Apache-2.0 with LLVM exception | Linting, Auditing, Code quality | Finding leaks, nil misuse and API misuse along every code path |
-| [Clang](https://clang.llvm.org/) | Apache-2.0 with LLVM exception | Linting, Auditing, Code quality | Compiling, and linting through its warning flags; sanitizers, and coverage with llvm-cov |
+| [Clang](https://clang.llvm.org/) | Apache-2.0 with LLVM exception | Linting, Auditing, Code quality, Testing | Compiling, and linting through its warning flags; sanitizers, and coverage with llvm-cov; building the test programs |
 | [Infer](https://fbinfer.com/) | MIT | Auditing | Inter-procedural analysis for nil dereferences, leaks and retain cycles |
 | [OSV-Scanner](https://github.com/google/osv-scanner) | Apache-2.0 | Auditing | Checking dependencies against known vulnerabilities |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Auditing | Finding secrets committed to the repository |
@@ -263,6 +263,293 @@ the behaviour, and on [coverage](#coverage) to find code no test runs.
 Check a new test by hand the way a mutant would: flip the comparison it
 covers, and see it fail.
 
+### Testing
+
+The tests are test programs the project builds, with no framework: one for
+each module, such as `price_tests` for `src/ABCPrice.m`. A program holds a
+table of test names and blocks, and runs the tests named on its command
+line, or every test when given none. Checked with Apple Clang 21.0.0 and
+CMake 4.4.4 on macOS, clang-format and clang-tidy 19.1.7 on Linux without
+ARC, and the script with Bash 5.3.20, shfmt 3.8.0 and ShellCheck 0.10.0.
+
+```sh
+cmake --build build --target price_tests     # build only this program
+build/price_tests                            # run one test program
+build/price_tests heavy_parcel               # run one test by name
+build/price_tests light_parcel heavy_parcel  # run several, in that order
+build/price_tests --list                     # list its tests, one per line
+```
+
+- Objective-C has no convention that pairs a source file with its tests,
+  so a source file can't stand for them. Name each program after its
+  module, and run the program.
+- The `cmake --build` line builds the program and the library it links,
+  and only what changed, in `build/`.
+- A program checks every name before it runs any. For one it doesn't
+  know, it prints `unknown test: <name>` to standard error, runs nothing
+  and exits 2, even when the other names are good. A failing test exits 1,
+  so 2 is always a name that matches no test.
+- The output is quiet already: `ok <name>` for each pass, and for each
+  failure `FAIL <name>`, with the file, line and both values before it.
+- The programs read and write no files, and need no network. Build
+  coverage in its own directory, such as `build-cov`, so running the
+  tests here writes no `.profraw` files for the gate to read.
+- The Coverage commands above build one `tests.m` as `tests`. With
+  several programs, build and run each the same way.
+
+`scripts/test-one` takes `<program>` to run a whole test program, and
+`<program>:<test>` to run one test, giving each name only to its own
+program. It exits 2, naming it, for a program the project doesn't build,
+and passes on the programs' exit status. With no argument it lists every
+test as `<program>:<test>`, from each program's `--list`. The names stay
+the same when a project has one program.
+
+An example for two programs, `price_tests` and `parse_tests`: a runner
+that every program shares, the first program, its CMake targets and the
+script. The code under test is `ABCPriceShipping()` in `src/ABCPrice.m`:
+500 cents for a parcel over 5 kilograms, and 200 otherwise.
+
+`tests/ABCTestRunner.h`:
+
+```objc
+// The part of a test program that every program shares.
+
+#import <Foundation/Foundation.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+/// A test: its name, and the block that runs it and says if it passed.
+@interface ABCTest : NSObject
+
+@property(nonatomic, readonly, copy) NSString *name;
+@property(nonatomic, readonly, copy) BOOL (^run)(void);
+
++ (instancetype)testWithName:(NSString *)name run:(BOOL (^)(void))run;
+- (instancetype)initWithName:(NSString *)name run:(BOOL (^)(void))run NS_DESIGNATED_INITIALIZER;
+- (instancetype)init NS_UNAVAILABLE;
+
+@end
+
+/// Returns whether `want` equals `got`. When it doesn't, prints the file, line
+/// and both values to standard error.
+BOOL ABCExpectEqual(NSInteger want, NSInteger got, const char *file, int line);
+
+#define ABC_EXPECT_EQUAL(want, got) ABCExpectEqual((want), (got), __FILE__, __LINE__)
+
+/// Runs the tests named in `args`, in that order, or every test when `args` is
+/// empty, and returns the exit status: 0 when all pass, 1 when one fails, 2 for
+/// a name that matches no test, before running any. `--list` prints the names.
+int ABCRunTests(NSArray<ABCTest *> *tests, NSArray<NSString *> *args);
+
+NS_ASSUME_NONNULL_END
+```
+
+`tests/ABCTestRunner.m`:
+
+```objc
+// The part of a test program that every program shares.
+
+#import "ABCTestRunner.h"
+
+@implementation ABCTest
+
++ (instancetype)testWithName:(NSString *)name run:(BOOL (^)(void))run {
+  return [[self alloc] initWithName:name run:run];
+}
+
+- (instancetype)initWithName:(NSString *)name run:(BOOL (^)(void))run {
+  self = [super init];
+  if (self) {
+    _name = [name copy];
+    _run = [run copy];
+  }
+  return self;
+}
+
+@end
+
+static void ABCWrite(FILE *stream, NSString *line) { fputs(line.UTF8String, stream); }
+
+BOOL ABCExpectEqual(NSInteger want, NSInteger got, const char *file, int line) {
+  if (want == got) {
+    return YES;
+  }
+  ABCWrite(stderr, [NSString stringWithFormat:@"%s:%d: want %ld, got %ld\n", file, line, (long)want,
+                                              (long)got]);
+  return NO;
+}
+
+static BOOL ABCRunOne(ABCTest *test) {
+  if (test.run()) {
+    ABCWrite(stdout, [NSString stringWithFormat:@"ok %@\n", test.name]);
+    return YES;
+  }
+  ABCWrite(stderr, [NSString stringWithFormat:@"FAIL %@\n", test.name]);
+  return NO;
+}
+
+static ABCTest *_Nullable ABCFindTest(NSArray<ABCTest *> *tests, NSString *name) {
+  for (ABCTest *test in tests) {
+    if ([test.name isEqualToString:name]) {
+      return test;
+    }
+  }
+  return nil;
+}
+
+int ABCRunTests(NSArray<ABCTest *> *tests, NSArray<NSString *> *args) {
+  if (args.count == 1 && [args[0] isEqualToString:@"--list"]) {
+    for (ABCTest *test in tests) {
+      ABCWrite(stdout, [test.name stringByAppendingString:@"\n"]);
+    }
+    return 0;
+  }
+  NSMutableArray<ABCTest *> *selected = [NSMutableArray array];
+  for (NSString *arg in args) {
+    ABCTest *test = ABCFindTest(tests, arg);
+    if (!test) {
+      ABCWrite(stderr, [NSString stringWithFormat:@"unknown test: %@\n", arg]);
+      return 2;
+    }
+    [selected addObject:test];
+  }
+  BOOL passed = YES;
+  for (ABCTest *test in args.count == 0 ? tests : selected) {
+    passed = ABCRunOne(test) && passed;
+  }
+  return passed ? 0 : 1;
+}
+```
+
+`tests/price_tests.m`; `parse_tests.m` has the same shape:
+
+```objc
+// Tests for ABCPrice.h.
+
+#import <Foundation/Foundation.h>
+
+#import "ABCPrice.h"
+#import "ABCTestRunner.h"
+
+int main(void) {
+  @autoreleasepool {
+    NSArray<ABCTest *> *tests = @[
+      [ABCTest testWithName:@"light_parcel"
+                        run:^BOOL {
+                          return ABC_EXPECT_EQUAL(200, ABCPriceShipping(1));
+                        }],
+      [ABCTest testWithName:@"heavy_parcel"
+                        run:^BOOL {
+                          return ABC_EXPECT_EQUAL(500, ABCPriceShipping(6));
+                        }],
+      [ABCTest testWithName:@"five_kilos_is_light"
+                        run:^BOOL {
+                          return ABC_EXPECT_EQUAL(200, ABCPriceShipping(5));
+                        }],
+    ];
+    NSArray<NSString *> *arguments = NSProcessInfo.processInfo.arguments;
+    NSArray<NSString *> *args = [arguments subarrayWithRange:NSMakeRange(1, arguments.count - 1)];
+    return ABCRunTests(tests, args);
+  }
+}
+```
+
+The targets, in the `CMakeLists.txt` that holds the `app_core` library, which
+links `-framework Foundation`, and the `app_warnings` target from the
+[CMake guide](../../build/CMake/idioms.md#warnings), after
+`add_compile_options(-fobjc-arc)`:
+
+```cmake
+foreach(program IN ITEMS price_tests parse_tests)
+    add_executable(${program} tests/${program}.m tests/ABCTestRunner.m)
+    target_include_directories(${program} PRIVATE tests)
+    target_link_libraries(
+        ${program}
+        PRIVATE app_core $<BUILD_INTERFACE:app_warnings>
+    )
+    add_test(NAME ${program} COMMAND ${program})
+endforeach()
+```
+
+`scripts/test-one`:
+
+```bash
+#!/usr/bin/env bash
+#
+# Run only the tests given, while you work: `<program>` runs a whole test
+# program, `<program>:<test>` one test. The gate runs every test before
+# each commit.
+
+set -euo pipefail
+
+# Every test program the project builds, as its CMake target.
+readonly PROGRAMS=(price_tests parse_tests)
+
+# Builds one test program, incrementally; compiler warnings still show.
+build() {
+  cmake -S . -B build >/dev/null \
+    && cmake --build build --target "$1" >/dev/null
+}
+
+is_program() {
+  local program
+  for program in "${PROGRAMS[@]}"; do
+    if [[ ${program} == "$1" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Runs the tests the arguments name for one program: all of them when an
+# argument is its bare name, none when no argument is for it.
+run_program() {
+  local program=$1 arg whole=0
+  local -a names=()
+  shift
+  for arg in "$@"; do
+    if [[ ${arg} == "${program}" ]]; then
+      whole=1
+    elif [[ ${arg} == "${program}:"* ]]; then
+      names+=("${arg#*:}")
+    fi
+  done
+  if ((whole)); then
+    names=()
+  elif ((${#names[@]} == 0)); then
+    return 0
+  fi
+  build "${program}" || return 1
+  "build/${program}" "${names[@]}"
+}
+
+main() {
+  cd -- "$(git rev-parse --show-toplevel)"
+  local arg program status=0 rc
+  for arg in "$@"; do
+    if ! is_program "${arg%%:*}"; then
+      echo "unknown test program: ${arg%%:*}" >&2
+      return 2
+    fi
+  done
+  for program in "${PROGRAMS[@]}"; do
+    if (($# == 0)); then
+      build "${program}"
+      "build/${program}" --list | sed "s/^/${program}:/"
+      continue
+    fi
+    rc=0
+    run_program "${program}" "$@" || rc=$?
+    if ((rc > status)); then
+      status=${rc}
+    fi
+  done
+  return "${status}"
+}
+
+main "$@"
+```
+
 ### Architecture
 
 The build enforces the layers, as the
@@ -358,4 +645,5 @@ include.
 
 ## Sources
 
+- [CMake: building one target](https://cmake.org/cmake/help/latest/manual/cmake.1.html#build-a-project)
 - [Mull setup and configuration](https://mull-project.com/getting-started/setup/)
