@@ -229,8 +229,8 @@ zig test --test-no-exec src/core/price.zig  # build one file's tests only
   title, so `core.test.` is the tests in `tests/core.zig`. Zig has no module
   or directory to run, so a source file stands for its layer's test module,
   if it has one, and its own `<file>.test.` tests.
-- `zig build test` writes only `.zig-cache/`, as for the gate. Zig can't
-  list tests, so the script lists the `test "..."` lines in `src/`, `tests/`.
+- `zig build test` builds only what changed, into `.zig-cache/`, as for the
+  gate. Zig can't list tests: the script greps `test "..."` in `src/` `tests/`.
 - A filter that matches no test is not an error: `zig test` prints `All 0
   tests passed.` and exits 0. A failing test and a build error exit 1. The
   script checks each name against those lines, and exits 2 for one that

@@ -312,9 +312,9 @@ $r = Invoke-Pester -Configuration $c; exit [int]($r.Result -eq 'Failed')
   `(Invoke-Pester -Configuration $c).Tests.ExpandedPath`.
 - A name matching nothing exits 0 (`Filters selected 0 tests`) and a missing
   file 255. `Run.Exit` exits with the number failed, which wraps at 256, so
-  the last line exits 1 for any failure, even a failed `AfterAll`. The script checks each argument
-  against the list, exits 2 naming one it can't place, and maps a failing
-  run to 1:
+  the last line exits 1 for any failure, even a failed `AfterAll`. The
+  script checks each argument against the list, exits 2 naming one it can't
+  place, and maps a failing run to 1:
   ```bash
   for arg in "$@"; do
     arg=$(pair "${arg}")

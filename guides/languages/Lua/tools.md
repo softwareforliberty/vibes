@@ -293,7 +293,7 @@ busted --no-coverage -o TAP spec/billing                 # a folder
 busted --no-coverage --list spec                         # list the tests
 ```
 
-- `src/price.lua` stands for `spec/price_spec.lua`, found by name. `--filter`
+- `src/price.lua` stands for its mirror `spec/price_spec.lua`. `--filter`
   is a Lua pattern on the full name, so `heavy parcel` also matches `heavy
   parcels`; the script puts `%` before each non-alphanumeric.
 - `--no-coverage` overrides `.busted`, which writes `luacov.stats.out`.
@@ -306,12 +306,12 @@ busted --no-coverage --list spec                         # list the tests
   applies inside a file given with it, and maps failure to 1:
   ```bash
   for arg in "${@:-spec}"; do
-    [[ ${arg} == src/*.lua ]] && base=$(basename "${arg}" .lua) &&
-      arg=$(find spec -name "${base}_spec.lua" | grep . || echo "no spec: ${arg}")
+    [[ ${arg} == src/* ]] && arg=spec/${arg#src/} && arg=${arg%.lua}_spec.lua
     [[ -e ${arg} ]] && files+=("${arg}") && continue
     pattern=$(printf '%s' "${arg}" | sed 's/[^[:alnum:]]/%&/g')
-    listed=$("${busted[@]}" --list --filter="${pattern}" spec)
-    [[ -n ${listed} ]] || { echo "unknown test: ${arg}" >&2; status=2; }
+    if [[ -z $("${busted[@]}" --list --filter="${pattern}" spec) ]]; then
+      echo "unknown test: ${arg}" >&2 && status=2
+    fi
     filters+=(--filter="${pattern}")
   done
   ((status == 0)) || exit 2

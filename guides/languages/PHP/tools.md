@@ -322,7 +322,7 @@ phpunit tests/Billing                            # a folder
 phpunit --list-tests                             # list the tests
 ```
 
-- `src/Price.php` stands for `tests/PriceTest.php`, found by name. Nothing is
+- `src/Price.php` stands for its mirror `tests/PriceTest.php`. Nothing is
   built. `--filter` is a regex on `Class::method`: end it with `$`, or
   `testHeavy` also runs `testHeavyParcel`.
 - `--do-not-record-test-run-history` stops `.phpunit.result.cache`.
@@ -333,14 +333,11 @@ phpunit --list-tests                             # list the tests
   each apart and turns a failure into 1:
   ```bash
   for arg in "$@"; do
-    [[ ${arg} == src/*.php ]] && base=$(basename "${arg}" .php) &&
-      arg=$(find tests -name "${base}Test.php" | grep . || echo "no test: ${arg}")
-    if [[ -e ${arg} ]]; then
-      runs+=("${arg}")
-    else
-      runs+=("--filter=/${arg}\$/")
-      grep -q '^ - ' < <("${phpunit[@]}" --list-tests "${runs[-1]}") ||
-        { echo "unknown test: ${arg}" >&2; status=2; }
+    [[ ${arg} == src/* ]] && arg=tests/${arg#src/} && arg=${arg%.php}Test.php
+    [[ -e ${arg} ]] && runs+=("${arg}") && continue
+    runs+=("--filter=/${arg}\$/")
+    if ! grep -q '^ - ' < <("${phpunit[@]}" --list-tests "${runs[-1]}"); then
+      echo "unknown test: ${arg}" >&2 && status=2
     fi
   done
   ((status == 0)) || exit 2
