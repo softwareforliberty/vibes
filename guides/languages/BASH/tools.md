@@ -257,9 +257,8 @@ bats --formatter tap --print-output-on-failure test/core        # a directory
   `bin/price` or `lib/price.sh` stands for `test/price.bats`. Nothing is
   built, and bats can't list tests, so with no argument the script prints
   the name in each `@test "..."` line.
-- `--filter` is a regular expression on the name, so anchor it with `^` and
-  `$`, and escape the name's `.`, `(` and other special characters. A
-  directory needs `-r` to reach the folders in it.
+- `--filter` is a regular expression on the name: anchor it with `^` and
+  `$`, and escape its special characters. A directory needs `-r`.
 - A filter that matches no test exits 1 (`Found no tests`), and so does a
   missing file or a failing test. But a filter listing several names with
   `|` ignores one that matches nothing. The script checks each argument
@@ -278,9 +277,9 @@ bats --formatter tap --print-output-on-failure test/core        # a directory
   done
   ((status == 0)) || exit 2
   ```
-- `--formatter tap` prints a line for each test, and
-  `--print-output-on-failure` shows a failing test's `output` in full.
-- bats needs no network, and writes only to its temporary directory.
+- `--formatter tap` prints a line per test; `--print-output-on-failure`
+  shows a failure's `output` in full. No network, and bats writes only to
+  its temporary directory.
 
 ### Architecture
 
