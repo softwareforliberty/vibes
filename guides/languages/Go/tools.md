@@ -263,31 +263,31 @@ go test -list . ./...                            # list the tests
 
 - Go can't run one file, only its package, so a source file stands for its
   package: `core/price.go` runs `./core`.
-- `go test` builds only what a package imports, and keeps it. `-run '^$'`
-  builds the tests and runs none.
-- `-run` is a regular expression, so anchor each name with `^` and `$`, or
+- `go test` builds only what a package imports, and keeps it.
+- `-run` is a regular expression: anchor each name with `^` and `$`, or
   `TestCost` also runs `TestCostHeavy`. A subtest takes one pattern for
   each level: `-run '^TestParseSize$/^2k$'`.
-- A name that matches no test is not an error: `go test` prints
-  `[no tests to run]` and exits 0. A failing test exits 1, and so does a
-  missing package. The script lists the tests first, and exits 2 for each
-  name or package it can't place, naming it, before it runs anything:
+- A name that matches no test exits 0 with `[no tests to run]`, and a
+  missing package exits 1, so the script exits 2, naming each name or
+  package it can't place, before it runs anything. A failing test exits 1.
+  It checks a subtest by its top-level name:
   ```bash
+  for pkg in "${pkgs[@]}"; do
+    go list -- "${pkg}" >/dev/null || status=2
+  done
+  ((status == 0)) || exit 2
   listed=$(go test -list . "${pkgs[@]:-./...}")
   for name in "${names[@]}"; do
-    grep -qx -- "${name}" <<<"${listed}" || {
+    grep -qxF -- "${name%%/*}" <<<"${listed}" || {
       echo "unknown test: ${name}" >&2
       status=2
     }
   done
   ((status == 0)) || exit 2
   ```
-- `-v` prints `--- PASS` or `--- FAIL` for each test, and a failure's
-  messages in full.
-- `-count=1` turns off the test result cache, which would replay a result
-  instead of running the test. Leave out `-race` and `-coverprofile`, so
-  nothing is written for the gate to read. `GOPROXY=off` stops a run
-  fetching modules.
+- `-v` prints each test's `--- PASS` or `--- FAIL`, `-count=1` skips the
+  result cache, and `GOPROXY=off` stops a fetch. Leave out `-race` and
+  `-coverprofile`, so nothing is written for the gate to read.
 
 ### Architecture
 
