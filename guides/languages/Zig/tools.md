@@ -220,14 +220,14 @@ const filters = b.option(
 ```
 
 ```sh
-zig build test -Dtest-filter='price.test.'  # one test file, price.zig
+zig build test -Dtest-filter='core.test.'   # a layer's tests, tests/core.zig
 zig build test -Dtest-filter='heavy parcel' # one test, by name
 zig test --test-no-exec src/core/price.zig  # build one file's tests only
 ```
 
 - A filter is part of a test's full name: its file's name, `.test.`, then its
-  title. So `price.test.` is a file's tests. Zig has no module or directory
-  to run, and a source file holds its own tests, so it stands for itself.
+  title, so `core.test.` is the tests in `tests/core.zig`. Zig has no module
+  or directory to run, so a source file stands for its layer's test module.
 - `zig build test` builds only what changed, in `.zig-cache/`. Zig can't list
   tests, so the script lists the `test "..."` lines under `src/` and `tests/`.
 - A filter that matches no test is not an error: `zig test` prints `All 0
@@ -296,20 +296,31 @@ pub fn build(b: *std.Build) void {
     b.installArtifact(exe);
 
     // Zig analyses only referenced code, so test every layer.
+    const filters = b.option(
+        []const []const u8,
+        "test-filter",
+        "Only run tests with this in their name",
+    ) orelse &.{};
     const test_step = b.step("test", "Run the tests");
     for ([_]*std.Build.Module{ core, adapters }) |module| {
-        const tests = b.addTest(.{ .root_module = module });
+        const tests = b.addTest(.{
+            .root_module = module,
+            .filters = filters,
+        });
         test_step.dependOn(&b.addRunArtifact(tests).step);
     }
 
     // The core's tests are a module of their own, which sees only the
     // core's root file.
-    const core_tests = b.addTest(.{ .root_module = b.createModule(.{
-        .root_source_file = b.path("tests/core.zig"),
-        .target = target,
-        .optimize = optimize,
-        .imports = &.{.{ .name = "core", .module = core }},
-    }) });
+    const core_tests = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tests/core.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{.{ .name = "core", .module = core }},
+        }),
+        .filters = filters,
+    });
     test_step.dependOn(&b.addRunArtifact(core_tests).step);
 }
 ```
