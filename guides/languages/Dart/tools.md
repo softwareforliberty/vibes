@@ -270,21 +270,21 @@ dart test test/billing                                       # a folder
   flags, and writes nothing but the `.dart_tool/` cache. The default
   `expanded` reporter prints a line per test, and each failure in full.
 - Names given together add up, and `dart test` fails only when none match,
-  so the script runs each name apart. A name matching no test runs nothing
-  and exits 79, `No tests ran`, and a failing test or a missing file exits
-  1. The script exits 2 for 79:
+  so the script runs each name apart. A name matching no test exits 79,
+  `No tests ran`, and a failing test or a missing file exits 1, so the
+  script checks each path, and exits 2 for 79 or a missing path:
   ```bash
   for target in "${targets[@]}"; do
-    status=0
-    dart test "${target}" || status=$?
-    case ${status} in
-      0) ;;
-      79) # No tests ran: the name matches no test.
-        echo "unknown test: ${target}" >&2
-        exit 2
-        ;;
-      *) failed=1 ;;
-    esac
+    status=79 # nothing ran: no such file, or no such test
+    if [[ -e ${target%%\?*} ]]; then
+      status=0
+      dart test "${target}" || status=$?
+    fi
+    ((status != 79)) || {
+      echo "unknown test: ${target}" >&2
+      exit 2
+    }
+    ((status == 0)) || failed=1
   done
   exit "${failed}"
   ```
