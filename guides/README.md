@@ -89,7 +89,10 @@ for its tests; how to build only what those tests need; how to list tests;
 what a no-match name does, and how the script exits 2 for it; and the
 output flag and the flags that keep a run from writing what the gate
 reads. A guide whose tests are a program it builds shows that program,
-with its test table, `--list` and `unknown test` exit 2. A guide that tests
+with its test table, `--list`, a line for each pass, each failure in full
+and exit 1, and `unknown test` exit 2. It shows `scripts/test-one` taking
+`<program>` and `<program>:<test>`, exiting 2 for an unknown program, and
+listing `<program>:<test>`, even with one program. A guide that tests
 through another language says so, and gives that runner's commands. This
 is apart from the Testing section of a tools or framework guide, which
 stays as [below](#tools-and-frameworks) says.
