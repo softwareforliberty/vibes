@@ -322,29 +322,29 @@ phpunit tests/Billing                            # a folder
 phpunit --list-tests                             # list the tests
 ```
 
-- `src/Price.php` stands for `tests/PriceTest.php`, found under `tests/` by
-  name. Nothing is built. `--filter` is a regex on `Class::method`: end it
-  with `$`, or `testHeavy` also runs `testHeavyParcel`.
-- `--do-not-record-test-run-history` stops PHPUnit writing
-  `.phpunit.result.cache`. `--testdox` prints a line for each test, and a
-  failure in full. No network, and no coverage option, so no coverage data.
-- A name matching no test prints `No tests executed!` and exits 1, like a
-  failing test. A missing file or an erroring test (a call to a method not
-  written yet) exits 2. The script lists each name's tests, exits 2 for one
-  that lists none, then runs each name and turns a failure into 1:
+- `src/Price.php` stands for `tests/PriceTest.php`, found by name. Nothing is
+  built. `--filter` is a regex on `Class::method`: end it with `$`, or
+  `testHeavy` also runs `testHeavyParcel`.
+- `--do-not-record-test-run-history` stops `.phpunit.result.cache`.
+  `--testdox` prints a line per test, and each failure in full. No network.
+- A name matching no test (`No tests executed!`) exits 1, like a failing test;
+  a missing file or an erroring test exits 2. The script takes an argument
+  that isn't a file as a name, exits 2 for one that lists no test, then runs
+  each apart and turns a failure into 1:
   ```bash
-  for name in "${names[@]}"; do
-    listed=$("${phpunit[@]}" --list-tests --filter "/${name}\$/")
-    grep -q '^ - ' <<<"${listed}" || {
-      echo "unknown test: ${name}" >&2
-      status=2
-    }
+  for arg in "$@"; do
+    if [[ -e ${arg} ]]; then
+      runs+=("${arg}")
+    else
+      runs+=("--filter=/${arg}\$/")
+      grep -q '^ - ' < <("${phpunit[@]}" --list-tests "${runs[-1]}") || {
+        echo "unknown test: ${arg}" >&2
+        status=2
+      }
+    fi
   done
   ((status == 0)) || exit 2
-  for name in "${names[@]}"; do
-    "${phpunit[@]}" --filter "/${name}\$/" || status=1
-  done
-  exit "${status}"
+  for run in "${runs[@]}"; do "${phpunit[@]}" "${run}" || exit 1; done
   ```
 
 ### Architecture
