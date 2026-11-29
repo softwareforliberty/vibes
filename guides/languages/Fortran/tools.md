@@ -269,8 +269,9 @@ build/price_tests --list                     # list its tests, one per line
 - A program checks every name before it runs any. For one it doesn't
   know, it prints `unknown test: <name>` to standard error, runs nothing
   and exits 2, even when the other names are good. A failing test exits 1.
-  A gfortran runtime error, such as a bounds violation, also exits 2, but
-  prints `Fortran runtime error:`.
+  A gfortran runtime error, such as a bounds violation, also exits 2, so
+  the script checks every name against `--list` itself, and turns the
+  program's own exit 2 into 1.
 - The output is quiet already: `ok <name>` for each pass, and for each
   failure `FAIL <name>`, with both values before it.
 - The programs read and write no files, and need no network. Build coverage
@@ -282,9 +283,9 @@ build/price_tests --list                     # list its tests, one per line
 `scripts/test-one` takes `<program>` to run a whole test program, and
 `<program>:<test>` to run one test, giving each name only to its own
 program. It exits 2, naming it, for a program the project doesn't build,
-and passes on the programs' exit status. With no argument it lists every
-test as `<program>:<test>`, from each program's `--list`. The names stay
-the same when a project has one program.
+and passes on the programs' exit status, with 2 turned into 1. With no
+argument it lists every test as `<program>:<test>`, from each program's
+`--list`. The names stay the same when a project has one program.
 
 An example for two programs, `price_tests` and `parse_tests`: a runner
 that every program shares, the first program and its tests, the CMake
@@ -350,9 +351,9 @@ contains
             if (find(tests, name) == 0) then
                 write (error_unit, "(2a)") "unknown test: ", name
                 status = 2
-                return
             end if
         end do
+        if (status /= 0) return
         if (command_argument_count() == 0) then
             do i = 1, size(tests)
                 call run_one(tests(i), status)
@@ -534,6 +535,29 @@ is_program() {
   return 1
 }
 
+# Checks every name against a program's listing, naming each it lacks.
+check_names() {
+  local listed=$1 name ok=0
+  shift
+  for name in "$@"; do
+    if ! grep -qxF -- "${name}" <<<"${listed}"; then
+      echo "unknown test: ${name}" >&2
+      ok=1
+    fi
+  done
+  return "${ok}"
+}
+
+# Runs the program, turning its exit 2, a gfortran runtime error, into 1.
+run_checked() {
+  local rc=0
+  "$@" || rc=$?
+  if ((rc == 2)); then
+    rc=1
+  fi
+  return "${rc}"
+}
+
 # Runs the tests the arguments name for one program: all of them when an
 # argument is its bare name, none when no argument is for it.
 run_program() {
@@ -553,7 +577,8 @@ run_program() {
     return 0
   fi
   build "${program}" || return 1
-  "build/${program}" "${names[@]}"
+  check_names "$("build/${program}" --list)" "${names[@]}" || return 2
+  run_checked "build/${program}" "${names[@]}"
 }
 
 main() {
@@ -662,6 +687,29 @@ is_program() {
   return 1
 }
 
+# Checks every name against a program's listing, naming each it lacks.
+check_names() {
+  local listed=$1 name ok=0
+  shift
+  for name in "$@"; do
+    if ! grep -qxF -- "${name}" <<<"${listed}"; then
+      echo "unknown test: ${name}" >&2
+      ok=1
+    fi
+  done
+  return "${ok}"
+}
+
+# Runs the program, turning its exit 2, a gfortran runtime error, into 1.
+run_checked() {
+  local rc=0
+  "$@" || rc=$?
+  if ((rc == 2)); then
+    rc=1
+  fi
+  return "${rc}"
+}
+
 # Runs the tests the arguments name for one program: all of them when an
 # argument is its bare name, none when no argument is for it.
 run_program() {
@@ -680,7 +728,8 @@ run_program() {
   elif ((${#names[@]} == 0)); then
     return 0
   fi
-  fpm_test "${program}" "${names[@]}"
+  check_names "$(fpm_test "${program}" --list)" "${names[@]}" || return 2
+  run_checked fpm_test "${program}" "${names[@]}"
 }
 
 main() {
