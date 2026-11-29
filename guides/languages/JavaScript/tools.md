@@ -343,8 +343,9 @@ node --test --test-reporter=spec 'src/core/**/*.test.js'      # a folder
   checks each name against the titles in the files it was given, and exits
   2 for one that matches none, naming it, before it runs anything:
   ```bash
-  titles=$(grep -rhoE "\b(describe|it|test)\('[^']*'" --include='*.test.js' \
-    "${roots[@]:-src}" | cut -d"'" -f2 || true)
+  titles=$(grep -rhoE "\b(describe|it|test)\((\"[^\"]*\"|'[^']*'|\`[^\`]*\`)" \
+    --include='*.test.js' "${roots[@]:-src}" \
+    | sed -E 's/^[a-z]+\(.//; s/.$//' || true)
   grep -qF -- "${name}" <<<"${titles}" || {
     echo "unknown test: ${name}" >&2
     status=2
