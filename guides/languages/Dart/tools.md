@@ -271,8 +271,8 @@ dart test test/billing                                       # a folder
   `expanded` reporter prints a line per test, and each failure in full.
 - Names given together add up, and `dart test` fails only when none match,
   so the script runs each name apart. A name matching no test runs nothing
-  and exits 79, `No tests ran`, and a failing test exits 1. The script
-  exits 2 for a missing file, and for 79:
+  and exits 79, `No tests ran`, and a failing test or a missing file exits
+  1. The script exits 2 for 79:
   ```bash
   for target in "${targets[@]}"; do
     status=0
