@@ -306,13 +306,12 @@ busted --no-coverage --list spec                         # list the tests
   applies inside a file given with it, and maps failure to 1:
   ```bash
   for arg in "${@:-spec}"; do
+    [[ ${arg} == src/*.lua ]] && base=$(basename "${arg}" .lua) &&
+      arg=$(find spec -name "${base}_spec.lua" | grep . || echo "no spec: ${arg}")
     [[ -e ${arg} ]] && files+=("${arg}") && continue
     pattern=$(printf '%s' "${arg}" | sed 's/[^[:alnum:]]/%&/g')
     listed=$("${busted[@]}" --list --filter="${pattern}" spec)
-    [[ -n ${listed} ]] || {
-      echo "unknown test: ${arg}" >&2
-      status=2
-    }
+    [[ -n ${listed} ]] || { echo "unknown test: ${arg}" >&2; status=2; }
     filters+=(--filter="${pattern}")
   done
   ((status == 0)) || exit 2

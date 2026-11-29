@@ -302,7 +302,7 @@ $c.Run.Path = 'tests/Price.Tests.ps1'                    # a file, or 'tests'
 $c.Filter.FullName = 'Get-Total.prices a heavy parcel'   # one test, by name
 $c.Output.Verbosity = 'Detailed'   # a line per test, failures in full
 $c.CodeCoverage.Enabled = $false; $c.TestResult.Enabled = $false  # no files
-$r = Invoke-Pester -Configuration $c; exit [int]($r.FailedCount -gt 0)
+$r = Invoke-Pester -Configuration $c; exit [int]($r.Result -eq 'Failed')
 ```
 
 - A source file stands for its test file: `src/Price.ps1` runs
@@ -312,7 +312,7 @@ $r = Invoke-Pester -Configuration $c; exit [int]($r.FailedCount -gt 0)
   `(Invoke-Pester -Configuration $c).Tests.ExpandedPath`.
 - A name matching nothing exits 0 (`Filters selected 0 tests`) and a missing
   file 255. `Run.Exit` exits with the number failed, which wraps at 256, so
-  the last line exits 1 for any failure. The script checks each argument
+  the last line exits 1 for any failure, even a failed `AfterAll`. The script checks each argument
   against the list, exits 2 naming one it can't place, and maps a failing
   run to 1:
   ```bash
