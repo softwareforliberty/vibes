@@ -57,7 +57,8 @@ Add the formatter, coverage and test aliases in [`deps.edn`](deps.edn):
                          "--fail-threshold" "80"]}
   :test {:extra-paths ["test"]
          :extra-deps {io.github.cognitect-labs/test-runner
-                      {:git/tag "v0.5.1" :git/sha "dfb30dd"}}
+                      {:git/tag "v0.5.1"
+                       :git/sha "dfb30dd6605cb6c0efc275e1df1736f6e90d4d73"}}
          :main-opts ["-m" "cognitect.test-runner"]}}}
 ```
 
@@ -226,7 +227,9 @@ clojure -M:test -d test/app                   # a directory
   each `deftest` as `namespace/name`.
 - A namespace that matches nothing runs no test and exits 0, and a missing
   `-v` var exits 1, as a failing test does. The script resolves each name
-  from the `deftest` forms first, and exits 2 for any that gives none:
+  from the `deftest` forms first, and exits 2 for any that gives none.
+  `resolve` prints each match as `namespace/name`, and `args` is what
+  follows `clojure -M:test`:
   ```bash
   for name in "$@"; do
     found=$(resolve "${name}")
@@ -238,7 +241,10 @@ clojure -M:test -d test/app                   # a directory
   done
   ```
 - It prints `Testing <namespace>` and each failure in full, no line for a
-  pass: the nearest to one.
+  pass: the nearest to one. A run writes nothing and needs no flags.
+- v0.5.1 is from May 2022, and the last commit from November 2024, past
+  the two years `guides/README.md` asks for. It stays for it runs plain
+  `clojure.test` tests with the Clojure CLI, and nothing else to install.
 
 ### Architecture
 
