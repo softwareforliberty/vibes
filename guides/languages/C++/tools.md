@@ -489,11 +489,15 @@ int RunTests(const std::vector<Test> &tests, std::span<char *const> args) {
     }
     return 0;
   }
+  bool known = true;
   for (const char *arg : args) {
     if (Find(tests, arg) == nullptr) {
       std::cerr << "unknown test: " << arg << '\n';
-      return 2;
+      known = false;
     }
+  }
+  if (!known) {
+    return 2;
   }
   bool passed = true;
   if (args.empty()) {

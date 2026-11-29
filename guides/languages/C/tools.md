@@ -340,6 +340,7 @@ static int run_one(const struct test *t)
 int run_tests(const struct test *tests, size_t n, int argc, char **argv)
 {
 	int failed = 0;
+	int unknown = 0;
 	int i;
 	size_t t;
 
@@ -351,9 +352,11 @@ int run_tests(const struct test *tests, size_t n, int argc, char **argv)
 	for (i = 1; i < argc; i++) {
 		if (!find(tests, n, argv[i])) {
 			fprintf(stderr, "unknown test: %s\n", argv[i]);
-			return 2;
+			unknown = 1;
 		}
 	}
+	if (unknown)
+		return 2;
 	for (t = 0; argc == 1 && t < n; t++)
 		failed |= run_one(&tests[t]);
 	for (i = 1; i < argc; i++)

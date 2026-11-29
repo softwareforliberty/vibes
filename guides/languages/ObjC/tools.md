@@ -405,13 +405,18 @@ int ABCRunTests(NSArray<ABCTest *> *tests, NSArray<NSString *> *args) {
     return 0;
   }
   NSMutableArray<ABCTest *> *selected = [NSMutableArray array];
+  BOOL known = YES;
   for (NSString *arg in args) {
     ABCTest *test = ABCFindTest(tests, arg);
     if (!test) {
       ABCWrite(stderr, [NSString stringWithFormat:@"unknown test: %@\n", arg]);
-      return 2;
+      known = NO;
+      continue;
     }
     [selected addObject:test];
+  }
+  if (!known) {
+    return 2;
   }
   BOOL passed = YES;
   for (ABCTest *test in args.count == 0 ? tests : selected) {

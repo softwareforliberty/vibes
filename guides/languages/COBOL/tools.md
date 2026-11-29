@@ -312,7 +312,7 @@ other program has the same shape.
 
        9200-CHECK-NAMES.
            PERFORM VARYING WS-ARG-NO FROM 1 BY 1
-               UNTIL WS-ARG-NO > WS-ARG-COUNT OR WS-STATUS NOT = ZERO
+               UNTIL WS-ARG-NO > WS-ARG-COUNT
                PERFORM 9900-GET-ARGUMENT
                PERFORM 9210-FIND-TEST
                IF NOT WS-TEST-FOUND
