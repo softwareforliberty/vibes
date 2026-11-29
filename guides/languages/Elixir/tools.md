@@ -268,13 +268,13 @@ MIX_ENV=test mix compile                              # build only
 ```
 
 - `lib/price.ex` stands for `test/price_test.exs`. `mix test` compiles only
-  what changed, which `mix compile` does too. Mix can't list tests, so with
-  no argument the script prints each `test "..."` name, with the text of
-  its `describe` first.
-- `--only` with no match exits 1 (`no test was executed`), but next to a
-  name that matches it is ignored, and a missing path exits 1. A failing
-  test exits 2. The script checks each argument first, exits 2 for one it
-  can't place, naming it, and turns a failing run into exit 1:
+  what changed, as `mix compile` does. Mix can't list tests, so with no
+  argument the script prints each `test "..."` name, `describe` first.
+- `--only` with no match exits 1 (`no test was executed`), and next to a
+  match it's ignored. A missing path exits 1, a failing test exits 2. The
+  script checks each argument first, exits 2 for one it can't place,
+  naming it, runs paths and names in separate `mix test` calls, since
+  `--only` filters inside the paths, and turns a failing run into exit 1:
   ```bash
   for arg in "$@"; do
     if [[ -e ${arg%%:*} ]]; then
@@ -289,9 +289,9 @@ MIX_ENV=test mix compile                              # build only
   ```
 - `--trace` prints a line for each test and a failure's assertion in full,
   and runs the tests one at a time. Plain `mix test` prints dots.
-- The commands need no network once the dependencies are fetched. The
-  coverage minimum applies only to `--cover`, so leave that to the gate.
-  `_build` holds `.mix_test_failures`, read only by `--failed`: don't use it.
+- The commands need no network once the dependencies are fetched. Leave
+  `--cover` to the gate, and `--failed`, which reads `_build`'s
+  `.mix_test_failures`.
 
 ### Architecture
 

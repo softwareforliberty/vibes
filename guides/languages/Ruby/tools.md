@@ -195,11 +195,13 @@ loads:
 # frozen_string_literal: true
 
 require 'simplecov'
-SimpleCov.start unless ENV.key?('TEST_ONE')
+SimpleCov.start unless ENV.fetch('TEST_ONE', nil) == '1'
 ```
 
 `scripts/test-one` sets `TEST_ONE`, so a run of a few specs neither fails
-the minimum nor writes `coverage/`; see [Testing](#testing).
+the minimum nor writes `coverage/`; see [Testing](#testing). Run the gate's
+full suite as `env -u TEST_ONE bundle exec rspec`, so a variable left in
+the shell can't switch the minimum off.
 
 `.simplecov` holds only the settings, because SimpleCov 1.x warns when that
 file calls `SimpleCov.start` itself:

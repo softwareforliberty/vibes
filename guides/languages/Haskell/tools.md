@@ -349,7 +349,7 @@ cabal --offline test app:core-test --test-option=--dry-run  # list the tests
   elif [[ -z ${path} ]]; then
     whole[${suite}]=1
     matches[${suite}]=${matches[${suite}]:-}
-  elif tests "${suite}" | grep -qxF -- "${suite}:${path}"; then
+  elif grep -qxF -- "${suite}:${path}" <<<"$(tests "${suite}")"; then
     matches[${suite}]+="${path}"$'\n'
   else
     echo "unknown test: ${arg}" >&2

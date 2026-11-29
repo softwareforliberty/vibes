@@ -254,7 +254,7 @@ prove --dry -lr t      # list the test files
 - A file or folder that matches nothing needs no detection: prove prints
   `Cannot detect source of 't/nope.t'!` and exits 2, whether or not
   another name matches, and runs the names that match first. A failing
-  test and a file that dies both exit 1, and nothing else exits 2.
+  test and a file that dies both exit 1, and no failing test exits 2.
   `--dry` can't list a test, only its file.
 
 ### Architecture
