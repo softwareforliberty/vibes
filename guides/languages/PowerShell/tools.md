@@ -293,29 +293,28 @@ code; the run fails when a declaration goes stale.
 ### Testing
 
 [Pester](https://pester.dev/docs/commands/Invoke-Pester) runs the
-`tests/*.Tests.ps1` files. Checked with Pester 5.7.1 on PowerShell 7.4.7,
-and the script with Bash 5.2.37, shfmt 3.14.1 and ShellCheck 0.11.0. It
-builds its own configuration, as `PesterConfiguration.psd1` turns coverage on.
+`tests/*.Tests.ps1` files. Checked with Pester 5.7.1, PowerShell 7.4.7,
+Bash 5.2.37, shfmt 3.14.1 and ShellCheck 0.11.0. It needs no network.
 
 ```powershell
-$c = New-PesterConfiguration
+$c = New-PesterConfiguration; $c.Run.Exit = $true  # .psd1 turns coverage on
 $c.Run.Path = 'tests/Price.Tests.ps1'                    # a file, or 'tests'
 $c.Filter.FullName = 'Get-Total.prices a heavy parcel'   # one test, by name
-$c.Output.Verbosity = 'Detailed'; $c.Run.Exit = $true
-$c.CodeCoverage.Enabled = $false; $c.TestResult.Enabled = $false
+$c.Output.Verbosity = 'Detailed'   # a line per test, failures in full
+$c.CodeCoverage.Enabled = $false; $c.TestResult.Enabled = $false  # no files
 Invoke-Pester -Configuration $c
 ```
 
 - A source file stands for its test file: `src/Price.ps1` runs
-  `tests/Price.Tests.ps1`. Nothing is built. To list the tests, set
-  `$c.Run.SkipRun` and `$c.Run.PassThru`, and print
+  `tests/Price.Tests.ps1`. Nothing is built. A full name joins the `Describe`,
+  `Context` and `It` names with dots, and `FullName` takes wildcards, so the
+  script escapes each. To list the tests, set `$c.Run.SkipRun` and
+  `$c.Run.PassThru`, and print
   `(Invoke-Pester -Configuration $c).Tests.ExpandedPath`.
-- A full name joins the `Describe`, `Context` and `It` names with dots.
-  `FullName` takes wildcards, so the script escapes each name.
-- A name that matches nothing exits 0 (`Filters selected 0 tests`), and a
-  missing file exits 255. A failing test exits with the number failed. The
-  script checks each argument against the list first, and exits 2 for one
-  it can't place, naming it:
+- A name matching nothing exits 0 (`Filters selected 0 tests`), a missing
+  file 255, and a failing run the number failed, so two failures exit 2.
+  The script checks each argument against the list, exits 2 naming one it
+  can't place, and turns a failing run's status into 1:
   ```bash
   for arg in "$@"; do
     arg=$(pair "${arg}")
@@ -329,10 +328,8 @@ Invoke-Pester -Configuration $c
     fi
   done
   ((status == 0)) || exit 2
+  pwsh -NoProfile -File "${run}" || exit 1
   ```
-- `Detailed` prints a line for each test, and a failure's message and
-  line in full. Nothing needs the network, and turning off `CodeCoverage`
-  and `TestResult` writes no `coverage.xml` or `testResults.xml`.
 
 ### Architecture
 
