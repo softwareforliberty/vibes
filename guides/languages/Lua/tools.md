@@ -295,24 +295,29 @@ busted --no-coverage --list spec                         # list the tests
 
 - `src/price.lua` stands for `spec/price_spec.lua`, which the script finds
   under `spec/` by name. Nothing is built. `--filter` is a Lua pattern on
-  the full name, so `heavy parcel` also matches `heavy parcels`.
+  the full name, so `heavy parcel` also matches `heavy parcels`, and the
+  script puts a `%` before every character that isn't a letter or digit.
 - `--no-coverage` overrides `.busted`, which would write
   `luacov.stats.out`. `-o TAP` prints `ok N - name` for each test and each
   failure in full; the default prints a dot.
 - A name that matches no test is not an error: busted prints
-  `0 successes` and exits 0. A missing file exits 1, as a failing test
-  does. The script lists each name's tests first, runs the names together
-  and the files together, and exits 2 for a name that lists none, before
-  it runs anything:
+  `0 successes` and exits 0. A missing file exits 1, and a run exits with the
+  number of failures and errors, so two failing tests exit 2. The script
+  lists each name's tests first, and exits 2 for a name that lists none,
+  before it runs anything. It then runs the names together and the files
+  together, and turns a failing run's status into 1:
   ```bash
   for name in "${names[@]}"; do
-    listed=$("${busted[@]}" --list --filter="${name}" spec)
+    pattern=$(printf '%s' "${name}" | sed 's/[^[:alnum:]]/%&/g')
+    listed=$("${busted[@]}" --list --filter="${pattern}" spec)
     [[ -n ${listed} ]] || {
       echo "unknown test: ${name}" >&2
       status=2
     }
+    filters+=(--filter="${pattern}")
   done
   ((status == 0)) || exit 2
+  "${busted[@]}" "${filters[@]}" "${files[@]:-spec}" || exit 1
   ```
 
 ### Architecture
