@@ -293,31 +293,31 @@ busted --no-coverage -o TAP spec/billing                 # a folder
 busted --no-coverage --list spec                         # list the tests
 ```
 
-- `src/price.lua` stands for `spec/price_spec.lua`, which the script finds
-  under `spec/` by name. Nothing is built. `--filter` is a Lua pattern on
-  the full name, so `heavy parcel` also matches `heavy parcels`, and the
-  script puts a `%` before every character that isn't a letter or digit.
-- `--no-coverage` overrides `.busted`, which would write
-  `luacov.stats.out`. `-o TAP` prints `ok N - name` for each test and each
-  failure in full; the default prints a dot.
-- A name that matches no test is not an error: busted prints
-  `0 successes` and exits 0. A missing file exits 1, and a run exits with the
-  number of failures and errors, so two failing tests exit 2. The script
-  lists each name's tests first, and exits 2 for a name that lists none,
-  before it runs anything. It then runs the names together and the files
-  together, and turns a failing run's status into 1:
+- `src/price.lua` stands for `spec/price_spec.lua`, found by name. `--filter`
+  is a Lua pattern on the full name, so `heavy parcel` also matches `heavy
+  parcels`; the script puts `%` before each non-alphanumeric.
+- `--no-coverage` overrides `.busted`, which writes `luacov.stats.out`.
+  `-o TAP` prints `ok N - name` per test, and each failure in full.
+- A name matching no test is not an error: busted prints `0 successes` and
+  exits 0. A missing file exits 1, and a run exits with its failure count.
+  The script takes an argument that isn't a file as a name, lists each
+  name's tests, and exits 2 for an unknown name or a missing file before
+  anything runs. It runs the names, then the files, apart, as a filter
+  applies inside a file given with it, and maps failure to 1:
   ```bash
-  for name in "${names[@]}"; do
-    pattern=$(printf '%s' "${name}" | sed 's/[^[:alnum:]]/%&/g')
+  for arg in "${@:-spec}"; do
+    [[ -e ${arg} ]] && files+=("${arg}") && continue
+    pattern=$(printf '%s' "${arg}" | sed 's/[^[:alnum:]]/%&/g')
     listed=$("${busted[@]}" --list --filter="${pattern}" spec)
     [[ -n ${listed} ]] || {
-      echo "unknown test: ${name}" >&2
+      echo "unknown test: ${arg}" >&2
       status=2
     }
     filters+=(--filter="${pattern}")
   done
   ((status == 0)) || exit 2
-  "${busted[@]}" "${filters[@]}" "${files[@]:-spec}" || exit 1
+  ((${#filters[@]} == 0)) || "${busted[@]}" "${filters[@]}" spec || exit 1
+  ((${#files[@]} == 0)) || "${busted[@]}" "${files[@]}" || exit 1
   ```
 
 ### Architecture
