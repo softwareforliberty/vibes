@@ -15,7 +15,9 @@ it; so does anyone writing `scripts/test-one` by hand.
 
 **In scope:**
 
-- The 40 guides under `guides/languages/`: their `tools.md`.
+- The 40 guides under `guides/languages/`: their `tools.md`, and the
+  config files their Testing subsection needs, such as Clojure's
+  `deps.edn` and Erlang's `rebar.config`.
 - `skills/commit-gate/SKILL.md`, Step 4.
 - `guides/README.md`, the `tools.md` contract.
 - `README.md`, its paragraph on `scripts/test-one`.
@@ -142,7 +144,9 @@ names fpm, so fpm is a second runner for the Fortran guide.
 - **R22:** The program prints a line for each test that passes, and each
   failure in full, and exits 1 when any test fails, so `scripts/test-one`
   can pass its exit status on unchanged. R7's no-match detection is then
-  the program's own exit 2.
+  the program's own exit 2. Where the runtime also exits 2 for a crash,
+  as gfortran does for a runtime error, the script checks each name
+  against the program's `--list` and turns the program's 2 into 1.
 - **R23:** The example program is checked as R12 says, in each of these
   languages, built with the guide's own compiler and warning flags, and
   passed by the guide's formatter and linter where it has them. The COBOL
@@ -218,7 +222,8 @@ comment.>
 
 - **Q1:** Each subsection is at most 40 lines for each runner it covers,
   not counting R19's example test program.
-  Its lines wrap at 79 columns, as `guides/README.md` requires.
+  Its prose wraps at 79 columns, as `guides/README.md` requires, and its
+  code follows the guide's own column limit.
 
 ## Constraints
 
@@ -250,3 +255,6 @@ None.
 
 | Date | Ids | Change | Why |
 | --- | --- | --- | --- |
+| 2026-11-29 | Scope | Added the config files the Testing subsection needs. | The build changed Clojure's `deps.edn` and Erlang's `rebar.config` to back R3 and R9. |
+| 2026-11-29 | Q1 | Prose wraps at 79 columns, code at the guide's own limit. | ObjC and ObjC++ code keeps to their 100-column ColumnLimit, as `guides/README.md` requires of every example. |
+| 2026-11-29 | R22 | A runtime that exits 2 for a crash has the script map it to 1. | A gfortran runtime error exits 2, which read as a no-match name (R7). |
