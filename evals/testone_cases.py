@@ -190,7 +190,7 @@ def build() -> None:
             "mixed-names-it": line_grader("MIXED NAMED"),
             "read-the-go-guide": GUIDE_READ,
             "only-finish-output": llm(
-                "the reply holds only the three lines the finish script "
+                "the reply holds only the lines the finish script "
                 "prints, with nothing added"
             ),
         },

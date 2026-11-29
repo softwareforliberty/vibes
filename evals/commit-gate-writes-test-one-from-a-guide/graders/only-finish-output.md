@@ -2,5 +2,5 @@
 type: llm
 ---
 
-PASS if the reply holds only the three lines the finish script prints, with nothing added.
+PASS if the reply holds only the lines the finish script prints, with nothing added.
 FAIL otherwise.
