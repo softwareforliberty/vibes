@@ -297,7 +297,8 @@ pytest --collect-only -q -p no:cacheprovider                 # list tests
 - A name that matches no test, alone or next to one that does, exits 4
   with `ERROR: not found:` naming it, and runs nothing. A file with no
   tests exits 5, and a collection error or an interrupted run exits 2, so
-  the script maps 4 and 5 to 2 and 2 to 1. A failing test exits 1:
+  the end of the script's `main` maps 4 and 5 to 2 and 2 to 1. A failing
+  test exits 1:
   ```bash
   local status=0
   pytest -q -p no:cacheprovider -- "${targets[@]}" || status=$?

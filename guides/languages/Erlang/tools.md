@@ -287,9 +287,10 @@ rebar3 as test_one ct --compile_only          # build only, both runners
 - A name that matches no test exits 1 in EUnit (`Module 'nope' not found`,
   or one skipped test) and in CT for a case (`undef`) or a suite (`Suite not
   found`), but a `--group` that matches none runs nothing and exits 0. A
-  failing test exits 1 too. So the script takes no group names, and checks
-  each `module` and `module:function` against `test`, exiting 2 for one it
-  can't place, naming it, before it runs anything:
+  failing test exits 1 too. So the script takes no group names, and calls
+  `known` for each name, with the text before the `:` as `mod` and any
+  after it as `fn`, exiting 2 for one it can't place, naming it, before
+  it runs anything:
   ```bash
   known() {
     local mod=$1 fn=${2:-}
