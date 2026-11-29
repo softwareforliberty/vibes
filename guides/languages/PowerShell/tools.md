@@ -297,24 +297,24 @@ code; the run fails when a declaration goes stale.
 Bash 5.2.37, shfmt 3.14.1 and ShellCheck 0.11.0. It needs no network.
 
 ```powershell
-$c = New-PesterConfiguration; $c.Run.Exit = $true  # .psd1 turns coverage on
+$c = New-PesterConfiguration; $c.Run.PassThru = $true # .psd1 turns coverage on
 $c.Run.Path = 'tests/Price.Tests.ps1'                    # a file, or 'tests'
 $c.Filter.FullName = 'Get-Total.prices a heavy parcel'   # one test, by name
 $c.Output.Verbosity = 'Detailed'   # a line per test, failures in full
 $c.CodeCoverage.Enabled = $false; $c.TestResult.Enabled = $false  # no files
-Invoke-Pester -Configuration $c
+$r = Invoke-Pester -Configuration $c; exit [int]($r.FailedCount -gt 0)
 ```
 
 - A source file stands for its test file: `src/Price.ps1` runs
   `tests/Price.Tests.ps1`. Nothing is built. A full name joins the `Describe`,
   `Context` and `It` names with dots, and `FullName` takes wildcards, so the
-  script escapes each. To list the tests, set `$c.Run.SkipRun` and
-  `$c.Run.PassThru`, and print
+  script escapes each. To list the tests, set `$c.Run.SkipRun` and print
   `(Invoke-Pester -Configuration $c).Tests.ExpandedPath`.
-- A name matching nothing exits 0 (`Filters selected 0 tests`), a missing
-  file 255, and a failing run the number failed, so two failures exit 2.
-  The script checks each argument against the list, exits 2 naming one it
-  can't place, and turns a failing run's status into 1:
+- A name matching nothing exits 0 (`Filters selected 0 tests`) and a missing
+  file 255. `Run.Exit` exits with the number failed, which wraps at 256, so
+  the last line exits 1 for any failure. The script checks each argument
+  against the list, exits 2 naming one it can't place, and maps a failing
+  run to 1:
   ```bash
   for arg in "$@"; do
     arg=$(pair "${arg}")
