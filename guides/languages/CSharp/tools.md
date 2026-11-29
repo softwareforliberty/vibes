@@ -495,12 +495,12 @@ shfmt 3.14.1 and ShellCheck 0.11.0. After one `dotnet restore`:
 ```bash
 run=(dotnet test --no-restore -p:TestingPlatformCommandLineArguments=
   --ignore-exit-code 8 --output Detailed)
-"${run[@]}" --filter-class Example.Tests.PriceTests          # one class
-"${run[@]}" --filter-method Example.Tests.PriceTests.Cost_X  # one test
-"${run[@]}" --filter-namespace Example.Tests                 # a namespace
-"${run[@]}" --project tests/Example.Tests                    # a project
-dotnet build tests/Example.Tests --no-restore                # build only
-"${run[@]}" --list-tests                                     # list tests
+"${run[@]}" --filter-class Example.Tests.PriceTests # one class
+"${run[@]}" --filter-method Example.Tests.PriceTests.Cost_HeavyParcel_IsHigher
+"${run[@]}" --filter-namespace Example.Tests  # a namespace
+"${run[@]}" --project tests/Example.Tests     # a project
+dotnet build tests/Example.Tests --no-restore # build only
+"${run[@]}" --list-tests                      # list tests
 ```
 
 - A file stands for its class: `Price.cs` for `PriceTests`. Filters of
