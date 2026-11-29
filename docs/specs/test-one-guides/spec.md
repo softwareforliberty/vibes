@@ -258,3 +258,5 @@ None.
 | 2026-11-29 | Scope | Added the config files the Testing subsection needs. | The build changed Clojure's `deps.edn` and Erlang's `rebar.config` to back R3 and R9. |
 | 2026-11-29 | Q1 | Prose wraps at 79 columns, code at the guide's own limit. | ObjC and ObjC++ code keeps to their 100-column ColumnLimit, as `guides/README.md` requires of every example. |
 | 2026-11-29 | R22 | A runtime that exits 2 for a crash has the script map it to 1. | A gfortran runtime error exits 2, which read as a no-match name (R7). |
+| 2026-11-29 | R12, R25 | Zig's `build.zig` option and filters, and fpm's displayed forms and `check_names` step, stay unrun, and each subsection says so. | The user decided not to fetch Zig or fpm to run them, as the third assumption allows. |
+| 2026-11-29 | R12 | Clojure keeps Cognitect's test-runner, v0.5.1 from May 2022, as an accepted exception to the two-year release rule, and its note says so. | The user decided to keep it: it runs plain `clojure.test` with the Clojure CLI and needs nothing else installed. |

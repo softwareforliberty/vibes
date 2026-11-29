@@ -207,8 +207,9 @@ not one that just runs the line.
 ### Testing
 
 `zig build test` runs the tests: `test "..."` blocks beside the code, and the
-layers' files in `tests/`. Checked with Zig 0.16.0, and the script with Bash
-5.2.37, shfmt 3.8.0 and ShellCheck 0.10.0. Give the build a filter, and pass
+layers' files in `tests/`. Checked with Zig 0.16.0 and the script with Bash
+5.2.37, shfmt 3.8.0 and ShellCheck 0.10.0, but not run: the `build.zig`
+option and the two `-Dtest-filter` commands. Give the build a filter, and pass
 `.filters = filters` to each `b.addTest`:
 
 ```zig

@@ -611,7 +611,9 @@ main "$@"
 [fpm](https://fpm.fortran-lang.org/) runs the same programs: `test/` holds
 `runner.f90`, the case modules and the programs, and `fpm.toml` names the
 package. A project uses CMake or fpm for these programs. Checked with fpm
-0.14.0 and gfortran 14.2.0.
+0.14.0 and gfortran 14.2.0, but not run as shown: `fpm build --tests`, the
+`-- heavy_parcel` and `-- light_parcel heavy_parcel` forms, and the script's
+`check_names` step.
 
 ```sh
 fpm build --tests                     # build every test program

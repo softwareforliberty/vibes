@@ -243,8 +243,9 @@ clojure -M:test -d test/app                   # a directory
 - It prints `Testing <namespace>` and each failure in full, no line for a
   pass: the nearest to one. A run writes nothing and needs no flags.
 - v0.5.1 is from May 2022, and the last commit from November 2024, past
-  the two years `guides/README.md` asks for. It stays for it runs plain
-  `clojure.test` tests with the Clojure CLI, and nothing else to install.
+  the two years `guides/README.md` asks for. This is a deliberate
+  exception, accepted on 2026-11-29: it runs plain `clojure.test` tests
+  with the Clojure CLI, and nothing else to install.
 
 ### Architecture
 
