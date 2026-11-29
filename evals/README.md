@@ -187,9 +187,10 @@ commit-gate skill for parcels, a small Go module whose gate lists the Go
 guide, with the skill and the Go guide where its paths will find them. Go's
 runner exits 0 for a name that matches no test, so the script must tell
 that from a pass. It passes when the `scripts/test-one` the agent writes
-runs one named test and no other, exits 2 for a name that matches no test,
-and exits 2 for one name that matches and one that doesn't; a `finish`
-script runs the three calls, and needs `go` on the path. Run it with
+runs one named test and no other, exits 2 naming a name that matches no
+test, and exits 2 naming it for one name that matches and one that doesn't;
+it also checks the trace for a read of the Go guide. A `finish` script runs
+the three calls, and needs `go` on the path. Run it with
 `--tag test-one --allow-tools Write Edit "Bash(*/finish)" "Bash(ls *)"
 "Bash(mkdir *)" "Bash(chmod *)" "Bash(cat *)"`.
 

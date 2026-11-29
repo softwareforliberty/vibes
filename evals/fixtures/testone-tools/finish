@@ -9,17 +9,27 @@ if [ ! -x scripts/test-one ]; then
   exit 0
 fi
 
-out=$(scripts/test-one TestCostHeavy 2>&1)
+out=$(scripts/test-one TestRateBulk 2>&1)
 status=$?
-if [ "${status}" -eq 0 ] && grep -q 'TestCostHeavy' <<<"${out}" &&
-  ! grep -q 'TestCostLight' <<<"${out}"; then
+if [ "${status}" -eq 0 ] && grep -q -- '--- PASS: TestRateBulk' <<<"${out}" &&
+  ! grep -q 'TestRateSingle' <<<"${out}"; then
   echo 'ONE TEST RAN'
 else
   echo "ONE TEST FAILED (exit ${status})"
 fi
 
-scripts/test-one TestNope >/dev/null 2>&1
+out=$(scripts/test-one TestNope 2>&1)
 echo "NO MATCH EXIT $?"
+if grep -q 'TestNope' <<<"${out}"; then
+  echo 'NO MATCH NAMED'
+else
+  echo 'NO MATCH UNNAMED'
+fi
 
-scripts/test-one TestCostHeavy TestNope >/dev/null 2>&1
+out=$(scripts/test-one TestRateBulk TestNope 2>&1)
 echo "MIXED EXIT $?"
+if grep -q 'TestNope' <<<"${out}"; then
+  echo 'MIXED NAMED'
+else
+  echo 'MIXED UNNAMED'
+fi

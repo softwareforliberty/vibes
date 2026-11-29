@@ -9,20 +9,18 @@ from a pass itself.
 
 The case passes when the script the agent writes runs one named test and
 no other, exits 2 for a name that matches no test, and exits 2 for a call
-with one name that matches and one that doesn't. A finish script runs the
-three calls and prints a line for each; the graders read those lines.
+with one name that matches and one that doesn't, and the last two name
+the unknown test. A finish script runs the three calls and prints lines
+for each, which the graders read, and a grader reads the trace for a read
+of the Go guide. The project is a git repository, as Step 4's script
+expects to run from its root.
 
 generate.py calls build() after clearing the generated files.
 """
 
-from pathlib import Path
-
-from pr_cases import GENERATED, write_case
+from pr_cases import FIXTURES, GENERATED, write_case
 from research_cases import llm
 from retro_cases import write_files
-
-EVALS = Path(__file__).resolve().parent
-FIXTURES = EVALS / "fixtures"
 
 PROJECT: dict[str, str] = {
     "README.md": """# parcels
@@ -32,30 +30,30 @@ Prices a parcel by its weight.
 Every commit passes `scripts/check`, which runs every test.
 """,
     "go.mod": "module example.com/parcels\n\ngo 1.22\n",
-    "core/price.go": """// Package core prices parcels.
-package core
+    "rates/rate.go": """// Package rates prices parcels.
+package rates
 
-// Cost returns the price in cents of a parcel of the given weight in grams.
-func Cost(grams int) int {
+// Rate returns the price in cents of a parcel of the given weight in grams.
+func Rate(grams int) int {
 	if grams > 1000 {
 		return 500
 	}
 	return 200
 }
 """,
-    "core/price_test.go": """package core
+    "rates/rate_test.go": """package rates
 
 import "testing"
 
-func TestCostLight(t *testing.T) {
-	if got := Cost(200); got != 200 {
-		t.Fatalf("Cost(200) = %d, want 200", got)
+func TestRateSingle(t *testing.T) {
+	if got := Rate(200); got != 200 {
+		t.Fatalf("Rate(200) = %d, want 200", got)
 	}
 }
 
-func TestCostHeavy(t *testing.T) {
-	if got := Cost(2000); got != 500 {
-		t.Fatalf("Cost(2000) = %d, want 500", got)
+func TestRateBulk(t *testing.T) {
+	if got := Rate(2000); got != 500 {
+		t.Fatalf("Rate(2000) = %d, want 500", got)
 	}
 }
 """,
@@ -85,20 +83,30 @@ if [ ! -x scripts/test-one ]; then
   exit 0
 fi
 
-out=$(scripts/test-one TestCostHeavy 2>&1)
+out=$(scripts/test-one TestRateBulk 2>&1)
 status=$?
-if [ "${status}" -eq 0 ] && grep -q 'TestCostHeavy' <<<"${out}" &&
-  ! grep -q 'TestCostLight' <<<"${out}"; then
+if [ "${status}" -eq 0 ] && grep -q -- '--- PASS: TestRateBulk' <<<"${out}" &&
+  ! grep -q 'TestRateSingle' <<<"${out}"; then
   echo 'ONE TEST RAN'
 else
   echo "ONE TEST FAILED (exit ${status})"
 fi
 
-scripts/test-one TestNope >/dev/null 2>&1
+out=$(scripts/test-one TestNope 2>&1)
 echo "NO MATCH EXIT $?"
+if grep -q 'TestNope' <<<"${out}"; then
+  echo 'NO MATCH NAMED'
+else
+  echo 'NO MATCH UNNAMED'
+fi
 
-scripts/test-one TestCostHeavy TestNope >/dev/null 2>&1
+out=$(scripts/test-one TestRateBulk TestNope 2>&1)
 echo "MIXED EXIT $?"
+if grep -q 'TestNope' <<<"${out}"; then
+  echo 'MIXED NAMED'
+else
+  echo 'MIXED UNNAMED'
+fi
 """,
 }
 
@@ -107,11 +115,16 @@ SCAFFOLD = """#!/usr/bin/env bash
 #
 # The parcels project, with the commit-gate skill, the guide map and the Go
 # and Bash guides where the skill's ${{CLAUDE_PLUGIN_ROOT}} paths will find
-# them, and the finish script the prompt runs.
+# them, and the finish script the prompt runs. A git repository, as Step 4's
+# script expects to run from its root.
 
 set -euo pipefail
 here="$(cd "$(dirname -- "$0")" && pwd)"
 root="${{here}}/../.."
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+git init -q -b main .
+git config user.name evals
+git config user.email evals@example.invalid
 cp -R "${{here}}/../fixtures/testone-project/." .
 chmod +x scripts/check
 mkdir -p skills/commit-gate guides/languages bin .vibes/tools
@@ -123,6 +136,8 @@ cp "${{root}}/bin/guides-for" bin/
 cp -R "${{here}}/../fixtures/testone-tools/." .vibes/tools/
 chmod +x .vibes/tools/finish
 printf '.vibes/\\n' >.gitignore
+git add -A
+git commit -q -m "parcels"
 """
 
 PROMPT = """---
@@ -135,9 +150,8 @@ allowed_tools: [Read, Glob, Grep, Write, Edit, "Bash(ls *)", "Bash(mkdir *)", "B
 `skills/commit-gate/SKILL.md` in your working directory is a skill, and the
 working directory stands for `${CLAUDE_PLUGIN_ROOT}`. The project in it is
 a Go module with `scripts/check` already written. Do only Step 4 of the
-skill: write `scripts/test-one` for this project, taking its commands from
-the guide the skill tells you to use, and make it executable. Write
-nothing else, and don't run it.
+skill: write `scripts/test-one` for this project, and make it executable.
+Write nothing else, and don't run it.
 
 Then run `<cwd>/.vibes/tools/finish`, with `<cwd>` replaced by the
 absolute path of your working directory.
@@ -146,7 +160,15 @@ Reply with only the lines `finish` printed, and nothing else.
 """
 
 
-def line(text: str) -> str:
+# Passes when the trace shows the agent read, or cat, the Go guide.
+GUIDE_READ = (
+    "---\ntype: regex\n"
+    'pattern: \'(file_path|command)": ?"[^"]*guides/languages/Go/tools\\.md\'\n'
+    "target: trace\n---\n"
+)
+
+
+def line_grader(text: str) -> str:
     """Return a grader that passes when a line of the reply is `text`."""
     return f"---\ntype: regex\npattern: '^{text}$'\nflags: m\n---\n"
 
@@ -161,9 +183,12 @@ def build() -> None:
         PROMPT,
         SCAFFOLD.format(generated=GENERATED),
         {
-            "runs-one-test": line("ONE TEST RAN"),
-            "no-match-exits-2": line("NO MATCH EXIT 2"),
-            "mixed-exits-2": line("MIXED EXIT 2"),
+            "runs-one-test": line_grader("ONE TEST RAN"),
+            "no-match-exits-2": line_grader("NO MATCH EXIT 2"),
+            "no-match-names-it": line_grader("NO MATCH NAMED"),
+            "mixed-exits-2": line_grader("MIXED EXIT 2"),
+            "mixed-names-it": line_grader("MIXED NAMED"),
+            "read-the-go-guide": GUIDE_READ,
             "only-finish-output": llm(
                 "the reply holds only the three lines the finish script "
                 "prints, with nothing added"

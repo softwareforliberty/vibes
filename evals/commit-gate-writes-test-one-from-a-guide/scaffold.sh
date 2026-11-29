@@ -3,11 +3,16 @@
 #
 # The parcels project, with the commit-gate skill, the guide map and the Go
 # and Bash guides where the skill's ${CLAUDE_PLUGIN_ROOT} paths will find
-# them, and the finish script the prompt runs.
+# them, and the finish script the prompt runs. A git repository, as Step 4's
+# script expects to run from its root.
 
 set -euo pipefail
 here="$(cd "$(dirname -- "$0")" && pwd)"
 root="${here}/../.."
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+git init -q -b main .
+git config user.name evals
+git config user.email evals@example.invalid
 cp -R "${here}/../fixtures/testone-project/." .
 chmod +x scripts/check
 mkdir -p skills/commit-gate guides/languages bin .vibes/tools
@@ -19,3 +24,5 @@ cp "${root}/bin/guides-for" bin/
 cp -R "${here}/../fixtures/testone-tools/." .vibes/tools/
 chmod +x .vibes/tools/finish
 printf '.vibes/\n' >.gitignore
+git add -A
+git commit -q -m "parcels"
