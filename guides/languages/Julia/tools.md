@@ -210,14 +210,16 @@ runs `@testset`s; `Pkg.test()` runs `test/runtests.jl`, which includes each
 and ShellCheck 0.11.0. After one `Pkg.instantiate()`, it needs no network.
 
 ```sh
-julia --project test/price_test.jl                               # one file
-for f in test/billing/*_test.jl; do julia --project "${f}"; done # a folder
-julia --project -e 'using Pkg; Pkg.precompile()'                 # build
-find test -name '*_test.jl'                                      # list
+julia --project test/price_test.jl # one file
+for f in test/billing/*_test.jl; do julia --project "${f}" || exit 1; done
+julia --project -e 'using Pkg; Pkg.precompile()' # build
+find test -name '*_test.jl'                      # list
 ```
 
 - Test can't run one `@testset` by name, so the file is the nearest. Each
-  `*_test.jl` file has `using Shop` and `using Test`, so it runs alone.
+  `*_test.jl` file has `using Shop` and `using Test`, so it runs alone. A
+  folder is a loop that exits 1 at the first failing file: a plain loop
+  would exit with the last file's status alone.
 - Julia has no convention that pairs `src/price.jl` with a test file, so
   the script takes test files and folders only.
 - `Pkg.precompile()` builds only the package and its dependencies, and
