@@ -273,7 +273,7 @@ go test -list . ./...                            # list the tests
   It checks a subtest by its top-level name:
   ```bash
   for pkg in "${pkgs[@]}"; do
-    go list -- "${pkg}" >/dev/null || status=2
+    [[ -n $(go list -- "${pkg}") ]] || status=2
   done
   ((status == 0)) || exit 2
   listed=$(go test -list . "${pkgs[@]:-./...}")
