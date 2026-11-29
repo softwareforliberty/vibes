@@ -227,9 +227,10 @@ zig test --test-no-exec src/core/price.zig  # build one file's tests only
 
 - A filter is part of a test's full name: its file's name, `.test.`, then its
   title, so `core.test.` is the tests in `tests/core.zig`. Zig has no module
-  or directory to run, so a source file stands for its layer's test module.
-- `zig build test` builds only what changed, in `.zig-cache/`. Zig can't list
-  tests, so the script lists the `test "..."` lines under `src/` and `tests/`.
+  or directory to run, so a source file stands for its layer's test module,
+  if it has one, and its own `<file>.test.` tests.
+- `zig build test` builds only what changed, writing only `.zig-cache/`, as
+  for the gate. Zig can't list tests, so the script lists the `test "..."` lines under `src/` and `tests/`.
 - A filter that matches no test is not an error: `zig test` prints `All 0
   tests passed.` and exits 0. A failing test and a build error exit 1. The
   script checks each name against those lines, and exits 2 for one that
@@ -242,8 +243,7 @@ zig test --test-no-exec src/core/price.zig  # build one file's tests only
   }
   ```
 - A pass prints nothing; a failure prints in full. `zig test` lists each test.
-- Only `.zig-cache/` is written, as for the gate. No dependency is fetched
-  if `build.zig.zon` lists none, or they are cached.
+- No dependency is fetched if `build.zig.zon` lists none, or they are cached.
 
 ### Architecture
 

@@ -211,7 +211,7 @@ and ShellCheck 0.11.0. After one `Pkg.instantiate()`, it needs no network.
 
 ```sh
 julia --project test/price_test.jl # one file
-for f in test/billing/*_test.jl; do julia --project "${f}" || exit 1; done
+(for f in test/billing/*_test.jl; do julia --project "${f}" || exit 1; done)
 julia --project -e 'using Pkg; Pkg.precompile()' # build
 find test -name '*_test.jl'                      # list
 ```
