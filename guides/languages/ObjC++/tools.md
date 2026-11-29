@@ -376,7 +376,9 @@ each module, such as `price_tests` for `src/ABCPrice.m`. A program, a `.mm`
 file, holds a table of test names and functions, and runs the tests named
 on its command line, or all of them with none. Checked with Apple Clang
 21.0.0, CMake 4.4.4 and Bash 5.3.20 on macOS, and with clang-format and
-clang-tidy 19.1.7, shfmt 3.8.0 and ShellCheck 0.10.0 on Linux, without ARC.
+clang-tidy 19.1.7, shfmt 3.8.0 and ShellCheck 0.10.0 on Linux, without ARC,
+and with `clang-analyzer-osx.cocoa.Dealloc`, `-Wincomplete-implementation` and
+`cppcoreguidelines-avoid-const-or-ref-data-members` off.
 
 ```sh
 cmake --build build --target price_tests     # build only this program

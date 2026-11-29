@@ -531,6 +531,10 @@ returns 500 cents for a weight over 5 kilograms, and 200 otherwise.
 namespace shop {
 namespace {
 
+constexpr int kLightCents = 200;
+constexpr int kHeavyCents = 500;
+constexpr int kLightestHeavyKilos = 5;
+
 bool LightParcel() { return testkit::Expect(kLightCents, PriceShipping(1)); }
 
 bool HeavyParcel() {

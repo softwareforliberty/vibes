@@ -270,7 +270,8 @@ each module, such as `price_tests` for `src/ABCPrice.m`. A program holds a
 table of test names and blocks, and runs the tests named on its command
 line, or every test when given none. Checked with Apple Clang 21.0.0 and
 CMake 4.4.4 on macOS, clang-format and clang-tidy 19.1.7 on Linux without
-ARC, and the script with Bash 5.3.20, shfmt 3.8.0 and ShellCheck 0.10.0.
+ARC, with `clang-analyzer-osx.cocoa.Dealloc` and `-Wincomplete-implementation`
+off, and the script with Bash 5.3.20, shfmt 3.8.0 and ShellCheck 0.10.0.
 
 ```sh
 cmake --build build --target price_tests     # build only this program
