@@ -17,6 +17,8 @@ source "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/guides.sh"
 
 readonly GATE_CHECK_SCRIPT="scripts/check"
 readonly GATE_OUTPUT_LINES=60
+# Where the last run of scripts/check keeps its whole output.
+readonly GATE_LOG=".vibes/commit-gate/check.log"
 # Applies each breach that proved a boundary rule, and checks the rule
 # still catches it.
 GATE_RULES_BITE="$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")"
@@ -178,6 +180,41 @@ gate::check_unchanged() {
   return 1
 }
 
+# Keeps a run's whole output in .vibes/commit-gate/check.log, since a
+# failure early in a long run is cut from the tail the gate prints.
+gate::save_output() {
+  mkdir -p -- "${GATE_LOG%/*}" || return 1
+  [[ -e .vibes/.gitignore ]] || printf '*\n' >.vibes/.gitignore || return 1
+  printf '%s\n' "$1" >"${GATE_LOG}"
+}
+
+# Says that scripts/check failed, with the last lines of its output.
+gate::report_failure() {
+  local output="$1"
+  gate::err "${GATE_CHECK_SCRIPT} failed, so the commit is blocked."
+  gate::err "Fix the problems below, then commit again."
+  if [[ -f "${GATE_LOG}" ]]; then
+    gate::err "Its whole output is in ${GATE_LOG}; the last"
+    gate::err "${GATE_OUTPUT_LINES} lines of it are below."
+  fi
+  printf '%s\n' "${output}" | tail -n "${GATE_OUTPUT_LINES}" >&2
+}
+
+# Runs scripts/check, with the arguments given, in the checkout, then the
+# breaches. Returns 1 when either fails or a file changed meanwhile.
+gate::check_in_checkout() {
+  local before output status=0
+  before="$(gate::snapshot)"
+  output="$(gate::run_check "$@" 2>&1)" || status=$?
+  gate::save_output "${output}" || true
+  if ((status != 0)); then
+    gate::report_failure "${output}"
+    return 1
+  fi
+  gate::check_breaches || return 1
+  gate::check_unchanged "${before}"
+}
+
 # Returns 1 when a commit changes the checks or a breach, and a boundary
 # rule no longer fails on the breach that proved it.
 gate::check_breaches() {
@@ -277,7 +314,7 @@ gate::run() {
     return 1
   fi
 
-  local output before key passed mode_name=full
+  local key passed mode_name=full
   local -a mode=()
   if gate::docs_only; then
     mode=(--static)
@@ -292,21 +329,7 @@ gate::run() {
     return 0
   fi
   rm -f -- "${passed}"
-  before="$(gate::snapshot)"
-  if ! output="$(gate::run_check ${mode[@]+"${mode[@]}"} 2>&1)"; then
-    gate::err "${GATE_CHECK_SCRIPT} failed, so the commit is blocked."
-    gate::err "Fix the problems below, then commit again."
-    printf '%s\n' "${output}" | tail -n "${GATE_OUTPUT_LINES}" >&2
-    return 1
-  fi
-
-  if ! gate::check_breaches; then
-    return 1
-  fi
-
-  if ! gate::check_unchanged "${before}"; then
-    return 1
-  fi
+  gate::check_in_checkout ${mode[@]+"${mode[@]}"} || return 1
 
   [[ -z "${key}" ]] || printf '%s\n' "${key}" >"${passed}"
   return 0

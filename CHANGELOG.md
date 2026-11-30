@@ -21,6 +21,10 @@ guides behave, and says so under **Changed**.
   removes its throwaway copy,** so what `scripts/check` started there,
   such as a container named after the copy's folder, doesn't pile up.
 
+- **A failed gate keeps its whole output** in
+  `.vibes/commit-gate/check.log`, and names it, since the 60 lines it
+  prints can leave out a failure early in a long run.
+
 ### Changed
 
 - **Every language guide now says how to run only named tests.** Each

@@ -50,7 +50,8 @@ whose code is thrown away, and files git ignores.
    that adds a Python script or a Dockerfile, can't commit those files
    until the gate checks them too.
 5. It runs `scripts/check` and blocks the commit if it fails, showing the end
-   of its output. For a commit of documents only, such as a spec, it runs
+   of its output and keeping all of it in `.vibes/commit-gate/check.log`.
+   For a commit of documents only, such as a spec, it runs
    `scripts/check --static`, without the tests, since a document can't
    break a test. Test data, such as a Markdown fixture under `tests/`,
    isn't a document. It doesn't run it again for the very commit it just

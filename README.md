@@ -899,9 +899,10 @@ Once it exists, the gate:
   until `scripts/check` runs that guide's checks too
 - blocks a commit with a file no guide covers, until a `# No guide:` line
   lists it, so a file is never quietly left unchecked
-- runs `scripts/check` before each commit, and blocks the commit if it fails;
-  for a commit of documents only, such as a spec, it runs
-  `scripts/check --static`, without the tests
+- runs `scripts/check` before each commit, and blocks the commit if it fails,
+  showing the end of its output and keeping all of it in
+  `.vibes/commit-gate/check.log`; for a commit of documents only, such as
+  a spec, it runs `scripts/check --static`, without the tests
 - refuses to commit while there are unstaged changes or untracked files, so
   the checks test exactly what's being committed, and refuses it too when
   a file changes while the checks run, such as an edit made while a slow

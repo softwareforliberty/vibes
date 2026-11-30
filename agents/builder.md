@@ -229,6 +229,8 @@ as the audit's, fix each one the same way.
   outlasts the shell's time limit and your commit carries on in the
   background, wait for it to report, and change no file, before you go
   on.
+- **Read a failed gate's whole output** in `.vibes/commit-gate/check.log`
+  when the lines it prints don't show the first failure.
 - **Leave the working tree clean** when you finish: everything committed,
   nothing stashed.
 

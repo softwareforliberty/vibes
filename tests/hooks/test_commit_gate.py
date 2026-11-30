@@ -427,6 +427,49 @@ class ChangedWhileCheckingTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
 
+class FullOutputTest(unittest.TestCase):
+    """A failed scripts/check shows its last lines, and keeps all of them in
+    .vibes/commit-gate/check.log."""
+
+    def setUp(self) -> None:
+        self.repo = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.repo)
+        self.git("init", "-q", "-b", "main")
+        self.write(
+            "scripts/check",
+            "#!/bin/sh\n# Guides: languages/SH\n"
+            'i=1; while [ "$i" -le 100 ]; do echo "line $i"; i=$((i + 1)); done\n'
+            "exit 1\n",
+        )
+        os.chmod(os.path.join(self.repo, "scripts", "check"), 0o755)
+        self.git("add", ".")
+
+    git = DocsOnlyTest.git
+    write = DocsOnlyTest.write
+
+    def test_keeps_the_whole_output(self) -> None:
+        result = subprocess.run(
+            [HOOK], cwd=self.repo, capture_output=True, text=True, check=False
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(".vibes/commit-gate/check.log", result.stderr)
+        self.assertIn("line 100", result.stderr)
+        self.assertNotIn("line 40\n", result.stderr)
+        with open(
+            os.path.join(self.repo, ".vibes", "commit-gate", "check.log"),
+            encoding="utf-8",
+        ) as stream:
+            kept = stream.read().splitlines()
+        self.assertEqual(kept, [f"line {i}" for i in range(1, 101)])
+        status = subprocess.run(
+            ["git", "-C", self.repo, "status", "--porcelain", "--", ".vibes"],
+            text=True,
+            capture_output=True,
+            check=True,
+        ).stdout
+        self.assertEqual(status, "")
+
+
 class PassedBeforeTest(unittest.TestCase):
     """A retry of the very commit the gate just passed, as after a refused
     message, isn't checked again; anything else is."""
