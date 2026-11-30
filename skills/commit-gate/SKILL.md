@@ -148,8 +148,8 @@ commits when many sign at once. The commit being made is still signed.
 `bin/check-all` and `bin/rules-bite` run it the same way.
 
 **The slow tests** run only with `scripts/check --all`, which the vibe
-workflow runs once its batches are built, before each review round and
-before it finishes, through vibes' `bin/check-all`, which skips a tree that
+workflow runs alongside each review round of a rebuild and before it
+finishes, through vibes' `bin/check-all`, which skips a tree that
 already passed; `scripts/audit` runs it too. A test is slow when it takes more than
 about ten seconds, or needs a virtual machine, an emulator, a container or
 a browser, such as a boot or smoke test. Mark them with the test runner's
@@ -164,7 +164,7 @@ waits for them.
 | --- | --- | --- |
 | `scripts/check` | The static checks, then the fast tests | The gate, on every commit |
 | `scripts/check --static` | The static checks | The gate, on a commit of documents only |
-| `scripts/check --all` | The static checks, then every test | `bin/check-all`, once the batches are built, before each review round and at the finish; `scripts/audit` |
+| `scripts/check --all` | The static checks, then every test | `bin/check-all`, alongside each review round of a rebuild and at the finish; `scripts/audit` |
 
 Architecture rules and requirement markers count as static checks when
 they don't run the tests. Put an architecture rule that is itself a test

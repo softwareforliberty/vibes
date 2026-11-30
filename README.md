@@ -49,8 +49,8 @@ while holding it to the standards of careful, experienced developers.
   `scripts/check` still catches it. It's in `lib/rules_bite/`, and its
   tests in `tests/rules_bite/`.
 - **`bin/check-all`:** runs `scripts/check --all`, unless the same files
-  already passed, as the workflows do once a task's batches are built,
-  before each review round and at the finish. It's in `lib/check_all/`,
+  already passed, as the workflows do alongside each review round of a
+  task's rebuild and at the finish. It's in `lib/check_all/`,
   and its tests in `tests/check_all/`.
 - **`bin/tracker`:** reaches the project's issue tracker through the
   commands it names in `.vibes-tracker`, only as you approved them, as
@@ -196,10 +196,10 @@ could lose your work.
    on and fix the findings, and reply in a line or two, so its context
    stays small however long the run.
 7. **Gate.** Every commit runs the project's linters and fast tests, and is
-   blocked if anything fails. Each batch ends with the slow tests too. The
-   first batch adds the design's boundary rules to the gate, the layers
-   and each component's entry points, and proves each one bites by
-   breaking it once on purpose.
+   blocked if anything fails. The slow tests run once every batch is
+   built, alongside the first review round. The first batch adds the
+   design's boundary rules to the gate, the layers and each component's
+   entry points, and proves each one bites by breaking it once on purpose.
 8. **Review again.** The same reviewers, plus reviewers for code
    cleanliness, coding style, idioms and test quality, check the rebuild,
    and their findings are fixed test-first. The spec reviewer verifies
@@ -949,8 +949,8 @@ Once it exists, the gate:
 `scripts/check` runs its static checks first, and stops before the tests
 if any fail, since the tests are the slow part. It runs only the fast
 tests; the slow ones, such as boot or smoke tests, run with
-`scripts/check --all`, once a task's batches are built, before each review
-round and before the task finishes. They run through vibes' `bin/check-all`,
+`scripts/check --all`, alongside each review round of a task's rebuild and
+before the task finishes. They run through vibes' `bin/check-all`,
 which remembers each set of files that passed, so a tree that already
 passed isn't run again.
 

@@ -221,8 +221,8 @@ as the audit's, fix each one the same way.
   on its own, before the files that need it. If no guide covers the file,
   add a pattern for it to a `# No guide:` line, and report it.
 - **Leave the slow tests to the main agent,** which runs
-  `scripts/check --all` once the batches are built and before each review
-  round, and gives you any failure in `fix` mode. Fix one the same way as
+  `scripts/check --all` alongside each review round, and gives you any
+  failure in `fix` mode. Fix one the same way as
   any other: a failing test first if the cause isn't the test, then the
   fix, through the gate.
 - **Rerun a failing test on its own, by name,** such as

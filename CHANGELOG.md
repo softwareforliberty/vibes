@@ -10,6 +10,14 @@ guides behave, and says so under **Changed**.
 
 ### Changed
 
+- **The review no longer waits for the slow tests.** Once the batches are
+  built, the slow tests start in a worktree of their own and review
+  round 1 starts alongside them; a failure goes to the round's fixer. The
+  same goes for the run after each round's fixes. In Solibre's vibe 6 the
+  slow tests ran for 58 minutes, failed on one unused function, and ran
+  again for 59, so review round 1 started two hours after the build ended.
+  The audit now starts when the first slow-test run ends, so the two
+  heaviest runs don't slow each other.
 - **A builder runs the tests a commit is most likely to break before
   committing:** those beside each changed source file, and those that hold
   a value, name or message it changed. Solibre's builder raised a window

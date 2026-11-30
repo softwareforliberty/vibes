@@ -610,9 +610,10 @@ apply to it.
    answers to a fresh fixer. For a small task's spec, which you wrote,
    decide on and fix the findings yourself. In the rebuild phase, check
    the fixer's commits are on the right branch and the working tree is
-   clean, then run the slow tests before the next round:
-   `"${CLAUDE_PLUGIN_ROOT}/bin/check-all"` in the shell's background mode, as Phase 6
-   step 5 says, with a `FAILED` going to a fresh fixer.
+   clean, then start the slow tests at its head, once any earlier run of
+   them has ended, in a worktree of their own as Phase 6 step 5 says.
+   Start the next round alongside them, without waiting, and give a
+   `FAILED` to that round's fixer.
 5. **Start the next round** with only the reviewers whose verdict was
    `CHANGES REQUESTED`, to check the fixes to their BLOCKER and MAJOR
    findings and any rejections. A fix to a MINOR finding isn't reviewed
@@ -878,17 +879,32 @@ below that mention one don't apply.
    what the user asked for, which you ask the user about. Then carry on
    with the next batch.
 
-5. **Run the slow tests once,** when every batch is built and joined:
-   `"${CLAUDE_PLUGIN_ROOT}/bin/check-all"`, in the shell's background mode, on the
-   rebuild branch with a clean working tree. It runs
-   `scripts/check --all`, unless it already passed on the same files, and
-   ends with `PASSED` or `FAILED`. On `FAILED`, give the output to a fresh
-   `vibes:builder` in `fix` mode, then run it again. Builders don't run it
-   per batch: on a project whose slow tests take most of an hour, one run
-   here replaces one for every batch.
+5. **Start the slow tests,** when every batch is built and joined, and go
+   straight on to Phase 7: they run alongside review round 1, so the
+   review doesn't wait most of an hour for them. Run them in a worktree of
+   their own at the rebuild branch's head, so the fixers' commits don't
+   change what they check, with the second command in the shell's
+   background mode:
 
-By the end of the build, every entry is ticked off, the slow tests pass,
-and the spec and design hold every change from the spike phase.
+   ```sh
+   git worktree add --detach .vibes/<name>/check-all <head>
+   "${CLAUDE_PLUGIN_ROOT}/bin/check-all" --tree .vibes/<name>/check-all \
+     > .vibes/<name>/check-all.log 2>&1
+   ```
+
+   It runs `scripts/check --all`, unless it already passed on the same
+   files, and its log ends with `PASSED` or `FAILED`. Record the commit it
+   checks in `state.md`, and when it ends, remove the worktree with
+   `git worktree remove --force .vibes/<name>/check-all`. On `FAILED`,
+   give the log to the round's fixer with its findings. If that fixer has
+   started, or the round needs none, give it to a fresh `vibes:builder` in
+   `fix` mode once no other fixer is running, since two on the branch
+   would clash. The next run, after the round's fixes, checks the fix.
+   Builders don't run the slow tests per batch: on a project whose slow
+   tests take most of an hour, one run here replaces one for every batch.
+
+By the end of the build, every entry is ticked off, the slow tests are
+running, and the spec and design hold every change from the spike phase.
 
 ## Phase 7: Review the rebuild
 
@@ -905,8 +921,9 @@ requirement it reports. The spec reviewer's final verdict must be
 `APPROVED`, with every requirement met and tested.
 
 **Run the audit alongside the review.** If the project has `scripts/audit`,
-start it as round 1 starts, on the rebuild branch's head, in a worktree of
-its own so the fixers' commits don't change what it checks:
+start it once the slow tests from Phase 6 step 5 end, so the two heaviest
+runs don't slow each other, on the rebuild branch's head then, in a
+worktree of its own so the fixers' commits don't change what it checks:
 
 ```sh
 git worktree add --detach .vibes/<name>/audit <head>
@@ -926,8 +943,9 @@ with `git worktree remove --force .vibes/<name>/audit`.
    same way, only when a commit since the audited one changed the
    project's dependencies, such as a manifest or lock file. The review's
    fixes went through the gate and the reviewers.
-2. Check `git status` is clean and `"${CLAUDE_PLUGIN_ROOT}/bin/check-all"` prints `PASSED`
-   (at once, when nothing changed since its last run), and that
+2. Once any run of the slow tests has ended, check `git status` is clean
+   and `"${CLAUDE_PLUGIN_ROOT}/bin/check-all"` prints `PASSED` (at once,
+   when nothing changed since its last run), and that
    every boundary rule still bites:
    `"${CLAUDE_PLUGIN_ROOT}/bin/rules-bite"` prints `BITES` for each
    breach, or `NO BREACHES` for a task with no design. Have anything else

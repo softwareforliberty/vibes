@@ -366,8 +366,9 @@ tool, never `bin/bench`, and the gate runs it only at its small size.
 After each batch, check its commits are on the rebuild branch, the tree is
 clean and the plan's entries are ticked off, and check the guides. Don't
 run `scripts/check` yourself: the gate ran it on every commit. When every
-batch is built, run the slow tests once, as the vibe skill's Phase 6
-step 5 says, with `"${CLAUDE_PLUGIN_ROOT}/bin/check-all"`.
+batch is built, start the slow tests alongside the first review round,
+as the vibe skill's Phase 6 step 5 says, with
+`"${CLAUDE_PLUGIN_ROOT}/bin/check-all"`.
 
 ## Phase 7: Verify the rebuild
 
@@ -476,9 +477,9 @@ A round reviews one phase, `spec`, `design`, `spike` or `rebuild`, in
 5. **Have them decided on and fixed:** a fresh `vibes:designer` in `revise`
    mode for the spec, design and spike phases, or `vibes:builder` in `fix`
    mode for the rebuild. Ask the user about anything it leaves to you, and
-   give the answers to a fresh fixer. In the rebuild, run the slow tests
-   before the next round, as the vibe skill's Phase 6 step 5 says, with
-   `"${CLAUDE_PLUGIN_ROOT}/bin/check-all"`.
+   give the answers to a fresh fixer. In the rebuild, start the slow
+   tests alongside the next round, as the vibe skill's Phase 6 step 5
+   says, with `"${CLAUDE_PLUGIN_ROOT}/bin/check-all"`.
 6. **The next round** runs only the reviewers that requested changes, until
    all approve. In the rebuild, a last round then runs the spec reviewer
    and each reviewer that approved before a fix to a BLOCKER or MAJOR
