@@ -216,6 +216,11 @@ as the audit's, fix each one the same way.
   round, and gives you any failure in `fix` mode. Fix one the same way as
   any other: a failing test first if the cause isn't the test, then the
   fix, through the gate.
+- **Rerun a failing test on its own, by name,** such as
+  `scripts/test-one tests/x.bats::'the name'`, not its whole file or
+  suite, which can take many minutes for one slow test. When
+  `scripts/test-one` can't run a single test of that kind, run its file,
+  and report that it can't.
 - **Run anything long in the shell's background mode,** such as
   `scripts/check --all` or a slow test suite, and wait for the report it
   sends when it ends, however it ends. Never start a process yourself with

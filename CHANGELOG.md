@@ -42,6 +42,10 @@ guides behave, and says so under **Changed**.
   long each phase took and what it waited on longest, so a slow run can
   be measured afterwards.
 
+- **The builder reruns a failing test on its own, by name,** not its whole
+  file: in one Solibre OS vibe, ten reruns of a slow test file took 3.6
+  hours.
+
 - **A failed gate keeps its whole output** in
   `.vibes/commit-gate/check.log`, and names it, since the 60 lines it
   prints can leave out a failure early in a long run.
