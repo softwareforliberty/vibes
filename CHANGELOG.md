@@ -8,6 +8,8 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-11-30
+
 ### Fixed
 
 - **A project's tests no longer fail now and then when git signs
@@ -659,7 +661,8 @@ The first versioned release.
 - **A worked example** of a large, unattended run, in
   [`docs/example/`](docs/example/README.md).
 
-[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/softwareforliberty/vibes/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/softwareforliberty/vibes/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/softwareforliberty/vibes/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/softwareforliberty/vibes/compare/v0.6.1...v0.7.0
