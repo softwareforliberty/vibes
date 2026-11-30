@@ -98,6 +98,13 @@ files changed while it was checking them. When `scripts/check` has a
 you, and a builder, may go on working while it runs, staging nothing
 until it reports.
 
+**Waiting.** To wait for anything running in the background, such as a
+commit or an agent, do any other work you have, then end your turn: its
+report starts your next one. Check on nothing while it runs, by a loop or
+by rereading its output, since each check is a turn that learns nothing.
+The only other wait is the timer in
+[Keep watch on a running agent](#keep-watch-on-a-running-agent).
+
 ## Keep watch on a running agent
 
 A builder, a spiker, the optimiser, the profiler or the diagnoser can run

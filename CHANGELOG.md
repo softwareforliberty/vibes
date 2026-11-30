@@ -32,6 +32,8 @@ guides behave, and says so under **Changed**.
   shipped in 15 minutes. When one part holds most of the facts to
   research or the long measurements, the main agent now offers to make it
   a task of its own before researching.
+- **The vibe's main agent waits by ending its turn too,** as its agents
+  do. Solibre's main agent checked on its own commit in a loop.
 
 ## [0.9.2] - 2026-11-30
 
