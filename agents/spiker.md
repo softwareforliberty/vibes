@@ -79,6 +79,25 @@ and when it passes, report what you were waiting for.
 
 Don't push, merge or change any branch other than the spike branch.
 
+## Measurements
+
+When the spec or design asks for timings, such as a baseline a
+requirement is compared against:
+
+- **Measure in a worktree of your own,** so the spike's checkout stays
+  free for building: `git worktree add --detach <dir> <commit>`, beside
+  the checkout, never inside it. Measure the base and the spike there
+  the same way, with `git -C <dir> switch --detach <commit>` between
+  them, and remove it with `git worktree remove <dir>` when you're done.
+- **Start the base's measurements first,** in the shell's background
+  mode, then write the spike's code while they run. Hold its tests and
+  builds until they end: a heavy command alongside them skews the
+  timings.
+- **Run each case once before you repeat any,** fastest first, and
+  compare each time with what you expected. A case far slower than
+  expected is a finding: look into it before you spend an hour
+  repeating it.
+
 ## Fix mode
 
 The spike review has changed the spec and design, and committed the

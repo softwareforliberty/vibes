@@ -17,6 +17,12 @@ guides behave, and says so under **Changed**.
   builder, spiker, diagnoser, profiler, optimiser and prototyper now end
   their turn with what they're waiting for, and the report starts the
   next one.
+- **The spiker measures in a worktree of its own,** and writes the
+  spike's code while the base's timings run. It used to measure in the
+  spike's checkout, which it then couldn't change: in Solibre the spike
+  built nothing for over an hour while its timings ran. It also runs each
+  case once before repeating any, fastest first, after a slow case run
+  first cost 24 minutes before it was reordered.
 
 ## [0.9.1] - 2026-11-30
 
