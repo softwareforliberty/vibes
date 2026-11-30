@@ -17,7 +17,10 @@ guides behave, and says so under **Changed**.
   slow tests ran for 58 minutes, failed on one unused function, and ran
   again for 59, so review round 1 started two hours after the build ended.
   The audit now starts when the first slow-test run ends, so the two
-  heaviest runs don't slow each other.
+  heaviest runs don't slow each other. The commit-gate skill now says
+  both must pass in a fresh worktree: Solibre's audit failed there after
+  47 minutes, as its vendored sources live in volumes named after each
+  checkout.
 - **A builder runs the tests a commit is most likely to break before
   committing:** those beside each changed source file, and those that hold
   a value, name or message it changed. Solibre's builder raised a window

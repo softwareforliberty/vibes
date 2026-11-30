@@ -902,6 +902,10 @@ below that mention one don't apply.
    would clash. The next run, after the round's fixes, checks the fix.
    Builders don't run the slow tests per batch: on a project whose slow
    tests take most of an hour, one run here replaces one for every batch.
+   If they fail in the worktree on something missing there, such as
+   sources the project fetches into the checkout, run them in the checkout
+   before round 1 instead, and tell the user, as the commit-gate skill's
+   Step 5 asks them to run in a worktree.
 
 By the end of the build, every entry is ticked off, the slow tests are
 running, and the spec and design hold every change from the spike phase.

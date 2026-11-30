@@ -408,6 +408,13 @@ tests. It follows the same rules as
 `scripts/check`. The vibe workflow runs it before finishing a task, and CI
 should run it too.
 
+The vibe workflow runs both `scripts/audit` and `scripts/check --all` in a
+fresh worktree of the repository, beside the checkout, so the review's
+commits don't change what they check. Both must pass there: fetch
+anything they need that isn't in git, such as vendored sources, or share
+it in a way that doesn't depend on which checkout runs them, such as by
+naming it after its own version, not the checkout's folder.
+
 ## Step 6: install the hooks
 
 1. Make the scripts executable, then run `scripts/check --all` on the current
