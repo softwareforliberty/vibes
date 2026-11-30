@@ -1002,6 +1002,23 @@ class OwnCheckTest(unittest.TestCase):
         self.assertLess(found.start(), text.index("check 'fast tests' run_tests"))
         self.assertLess(found.start(), text.index("check 'all tests' run_tests"))
 
+    def test_the_tests_commit_without_signing(self) -> None:
+        """A user's commit.gpgsign would sign the tests' throwaway commits,
+        and gpg fails some when many sign at once. scripts/check and
+        scripts/test-one turn it off for the tests' git."""
+        repo = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, repo)
+        subprocess.run(["git", "init", "-q", repo], check=True)
+        for key in ("commit.gpgsign", "tag.gpgsign"):
+            with self.subTest(key=key):
+                found = subprocess.run(
+                    ["git", "-C", repo, "config", "--type=bool", "--get", key],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(found.stdout.strip(), "false")
+
 
 if __name__ == "__main__":
     unittest.main()

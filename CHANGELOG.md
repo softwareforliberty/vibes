@@ -8,6 +8,14 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Fixed
+
+- **vibes' own tests no longer fail now and then when git signs
+  commits.** With `commit.gpgsign` on, gpg failed some of the tests'
+  throwaway commits when many signed at once, three in 24 here.
+  `scripts/check` and `scripts/test-one` turn signing off for the tests'
+  git; the commit being made is still signed.
+
 ## [0.9.0] - 2026-11-30
 
 ### Added

@@ -14,6 +14,9 @@
 
 set -euo pipefail
 
+# shellcheck source=scripts/test-env.sh
+source "$(dirname -- "${BASH_SOURCE[0]}")/test-env.sh"
+
 err() {
   printf 'test-one: %s\n' "$*" >&2
 }
@@ -68,6 +71,7 @@ run_one() {
 
 main() {
   cd -- "$(git rev-parse --show-toplevel)"
+  test_env::no_signing
   if (($# == 0)); then
     find tests -name 'test_*.py' | sort
     return

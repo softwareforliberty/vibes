@@ -17,6 +17,9 @@
 
 set -euo pipefail
 
+# shellcheck source=scripts/test-env.sh
+source "$(dirname -- "${BASH_SOURCE[0]}")/test-env.sh"
+
 # The folders no check reads, as a git pathspec.
 readonly EXCLUDED=(':!evals/fixtures/' ':!evals/source/' ':!guides/*/*/')
 # How many test files run at once.
@@ -139,6 +142,8 @@ main() {
   # when an older installed gate passed them on.
   unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR \
     GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE
+
+  test_env::no_signing
 
   if [[ "${mode}" == --all ]]; then
     export VIBES_SLOW_TESTS=1
