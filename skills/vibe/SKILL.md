@@ -399,7 +399,8 @@ file that holds the details, such as a round's `responses.md` or a
 builder's report. The details live there, not in `state.md`. Start each
 line with the time you write it, from `date '+%F %H:%M'`, such as
 `- 2026-11-30 14:05 spec-1 approved`, so the run's phases can be timed
-afterwards.
+afterwards. Do this in a run you resume too, even when its earlier lines
+have no time.
 
 ## Keep the guides current
 

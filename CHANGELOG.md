@@ -23,6 +23,8 @@ guides behave, and says so under **Changed**.
   built nothing for over an hour while its timings ran. It also runs each
   case once before repeating any, fastest first, after a slow case run
   first cost 24 minutes before it was reordered.
+- **A resumed run's state lines carry the time too.** A run started
+  before 0.9.0 kept writing its lines without one after resuming on it.
 
 ## [0.9.1] - 2026-11-30
 
