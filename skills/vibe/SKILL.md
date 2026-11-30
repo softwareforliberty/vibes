@@ -640,7 +640,12 @@ apply to it.
 2. **Resolve every open question,** as [Open questions](#open-questions)
    describes: the facts researched, the decisions asked, and the answers
    written into the spec as requirements. Done when the spec's Open
-   questions section says "None.".
+   questions section says "None.". First, when one part of the task holds
+   most of the facts to research, or requirements that need long
+   measurements, and the rest doesn't depend on it, offer the user to
+   split that part into a task of its own, with a rough time for each.
+   With a yes, a designer in `revise` mode takes it out of the spec, and
+   `state.md` names it as deferred.
 3. **Review the spec** in rounds with `vibes:spec-reviewer` and
    `vibes:project-docs-reviewer`, as [Size the task](#size-the-task) says,
    with the designer deciding on and fixing their findings, until they

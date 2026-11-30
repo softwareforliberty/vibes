@@ -26,6 +26,12 @@ guides behave, and says so under **Changed**.
   open question for a researcher, and writes no spike list, and the vibe
   skill asks the user, with the time it would take, before moving a
   medium task up to a spike.
+- **The spec phase offers to split off a costly part.** In gate-speed-2,
+  the clang-tidy cache held nearly all of the research and the long
+  measurements, and was deferred only after three hours; the rest then
+  shipped in 15 minutes. When one part holds most of the facts to
+  research or the long measurements, the main agent now offers to make it
+  a task of its own before researching.
 
 ## [0.9.2] - 2026-11-30
 
