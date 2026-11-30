@@ -987,7 +987,9 @@ from the newest vibes installed, so updates apply and removing an old
 version breaks nothing, and refuses the commit if vibes is gone. It leaves
 a hook that isn't vibes' alone unless you add `--replace`. `/vibes:vibe`
 and `/vibes:optimise` run it at the start of each run, which also mends
-hooks installed as links by earlier versions.
+hooks installed as links by earlier versions. In a project with
+`scripts/check` but no `scripts/check-file` or `scripts/test-one`, it
+names the missing ones, so the run brings the gate up to date.
 
 The hooks need Bash, git and `realpath`. The agents' hooks also use `jq`
 or Python 3 to read their input, and Python 3 for Codex's and Gemini

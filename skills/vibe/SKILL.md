@@ -504,7 +504,9 @@ its steps.
    isn't vibes', ask the user whether to replace it, with `--replace`; in
    an unattended run, leave it and report it. If it reports that
    `core.hooksPath` is set, tell the user that their hook manager needs to
-   run the vibes hooks.
+   run the vibes hooks. If it says the gate is older than the commit-gate
+   skill, the gate needs the setup in step 9, even though `scripts/check`
+   exists.
 9. **Start the commit gate setup.** If the project has no executable
    `scripts/check`, `scripts/check-file` or `scripts/test-one`, or the
    `# Guides:` line

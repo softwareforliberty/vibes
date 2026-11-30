@@ -7,7 +7,10 @@
 # from the newest vibes in Claude Code's plugin cache. A link would point
 # into one version's folder, and git silently skips a hook whose link no
 # longer resolves. A vibes hook already there, including such a broken link,
-# is replaced; any other hook is left alone unless --replace is given.
+# is replaced; any other hook is left alone unless --replace is given. When
+# the repository has a gate, scripts/check, but not the other scripts the
+# commit-gate skill writes, it names them, so a run brings the gate up to
+# date instead of going on without them.
 #
 # Usage: install-git-hooks [--replace]
 
@@ -19,6 +22,8 @@ readonly STUB="${ROOT}/hooks/git_hook_stub"
 readonly MARKER='vibes-commit-gate'
 # Each git hook, and the vibes hook it runs.
 readonly HOOKS='pre-commit:git_pre_commit commit-msg:git_commit_msg'
+# The scripts a gate needs beside scripts/check.
+readonly GATE_SCRIPTS='scripts/check-file scripts/test-one'
 
 err() {
   printf 'install-git-hooks: %s\n' "$*" >&2
@@ -56,6 +61,22 @@ stub() {
       *) printf '%s\n' "${line}" ;;
     esac
   done <"${STUB}"
+}
+
+# Names the scripts a repository's gate lacks, if it has a gate.
+report_missing() {
+  local root script missing=""
+  root="$(git rev-parse --show-toplevel)"
+  [[ -x "${root}/scripts/check" ]] || return 0
+  for script in ${GATE_SCRIPTS}; do
+    [[ -x "${root}/${script}" ]] || missing+="  ${script}"$'\n'
+  done
+  [[ -n "${missing}" ]] || return 0
+  err "the gate is older than the commit-gate skill, which also writes:"
+  printf '%s' "${missing}" >&2
+  err "Bring the gate up to date, as the skill's section"
+  err "\"When the gate is older than this skill\" says:"
+  err "  ${ROOT}/skills/commit-gate/SKILL.md"
 }
 
 main() {
@@ -97,6 +118,7 @@ main() {
     mv -f -- "${path}.vibes-new" "${path}"
     printf 'installed %s\n' "${path}"
   done
+  report_missing
 }
 
 main "$@"

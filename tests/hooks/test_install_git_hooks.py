@@ -134,6 +134,29 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("core.hooksPath", result.stderr)
 
+    def gate(self, *scripts: str) -> None:
+        """Executable gate scripts in the repository, such as scripts/check."""
+        os.makedirs(os.path.join(self.repo, "scripts"), exist_ok=True)
+        for script in scripts:
+            path = os.path.join(self.repo, script)
+            with open(path, "w", encoding="utf-8") as stream:
+                stream.write("#!/bin/sh\n")
+            os.chmod(path, 0o755)
+
+    def test_names_the_gate_scripts_a_gate_lacks(self) -> None:
+        self.gate("scripts/check", "scripts/test-one")
+        result = self.install(os.path.join(self.versions, "0.6.0"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("\n  scripts/check-file\n", result.stderr)
+        self.assertNotIn("scripts/test-one", result.stderr)
+        self.assertIn("When the gate is older than this skill", result.stderr)
+
+    def test_a_complete_gate_or_none_is_not_mentioned(self) -> None:
+        root = os.path.join(self.versions, "0.6.0")
+        self.assertEqual(self.install(root).stderr, "")
+        self.gate("scripts/check", "scripts/check-file", "scripts/test-one")
+        self.assertEqual(self.install(root).stderr, "")
+
 
 if __name__ == "__main__":
     unittest.main()

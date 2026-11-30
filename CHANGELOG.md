@@ -31,6 +31,13 @@ guides behave, and says so under **Changed**.
   `scripts/check` started there, such as a container named after the
   copy's folder, doesn't pile up.
 
+- **`bin/install-git-hooks` names a gate script the project lacks.** A
+  project with `scripts/check` but no `scripts/check-file` or
+  `scripts/test-one` is told which, and the vibe's setup brings the gate
+  up to date. Vibe 6 in Solibre OS went on without `scripts/check-file`,
+  so its builders found format and lint problems only in 6 to 68 minute
+  static runs; ten of its twenty builders had a first run fail on them.
+
 - **A failed gate keeps its whole output** in
   `.vibes/commit-gate/check.log`, and names it, since the 60 lines it
   prints can leave out a failure early in a long run.
