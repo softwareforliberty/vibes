@@ -52,6 +52,9 @@ whose code is thrown away, and files git ignores.
    until the gate checks them too.
 5. It runs `scripts/check` and blocks the commit if it fails, showing the end
    of its output and keeping all of it in `.vibes/commit-gate/check.log`.
+   Each run adds a line to `.vibes/commit-gate/runs.log`, with when it
+   ended, the branch, whether it checked a copy or the checkout, full or
+   static, its seconds and whether it passed.
    It blocks the commit too when a file changes while the checks run,
    unless they run in a copy, as [Checking a copy](#checking-a-copy) says.
    For a commit of documents only, such as a spec, it runs

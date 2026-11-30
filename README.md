@@ -905,6 +905,10 @@ Once it exists, the gate:
   showing the end of its output and keeping all of it in
   `.vibes/commit-gate/check.log`; for a commit of documents only, such as
   a spec, it runs `scripts/check --static`, without the tests
+- adds a line for each run to `.vibes/commit-gate/runs.log`, with when it
+  ended, the branch, whether it checked a copy or the checkout, full or
+  static, its seconds and whether it passed, so a gate that has grown slow
+  shows at a glance
 - refuses to commit while there are unstaged changes or untracked files, so
   the checks test exactly what's being committed, and refuses it too when
   a file changes while the checks run, such as an edit made while a slow

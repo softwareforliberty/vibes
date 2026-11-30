@@ -8,6 +8,14 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Added
+
+- **The gate keeps a line for each run** in `.vibes/commit-gate/runs.log`:
+  when it ended, the branch, whether it checked a copy or the checkout,
+  full or static, its seconds and whether it passed. Solibre's builders
+  waited 30 to 48 minutes on single commits, and nothing recorded it: the
+  times had to be rebuilt from the session's transcripts.
+
 ## [0.9.3] - 2026-11-30
 
 ### Changed

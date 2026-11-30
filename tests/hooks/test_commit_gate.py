@@ -626,6 +626,79 @@ class FullOutputTest(unittest.TestCase):
         self.assertEqual(status, "")
 
 
+class RunsLogTest(unittest.TestCase):
+    """Each run of scripts/check adds a line to .vibes/commit-gate/runs.log:
+    when it ended, the branch, where and how it checked, its seconds and its
+    result."""
+
+    def setUp(self) -> None:
+        self.repo = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.repo)
+        self.git("init", "-q", "-b", "main")
+
+    git = DocsOnlyTest.git
+    write = DocsOnlyTest.write
+
+    def gate(self, check: str, *paths: str) -> list[str]:
+        """Stages a scripts/check of `check` and the paths, runs the gate, and
+        returns the log's lines."""
+        self.write("scripts/check", "#!/bin/sh\n# Guides: languages/SH\n" + check)
+        os.chmod(os.path.join(self.repo, "scripts", "check"), 0o755)
+        for path in paths:
+            self.write(path, "text\n")
+        self.git("add", "scripts/check", *paths)
+        subprocess.run([HOOK], cwd=self.repo, capture_output=True, check=False)
+        path = os.path.join(self.repo, ".vibes", "commit-gate", "runs.log")
+        with open(path, encoding="utf-8") as stream:
+            return stream.read().splitlines()
+
+    def test_a_pass_in_the_checkout(self) -> None:
+        (line,) = self.gate("true\n")
+        self.assertRegex(
+            line, r"^\d{4}-\d\d-\d\d \d\d:\d\d main checkout full \d+s passed$"
+        )
+
+    def test_a_failure_in_a_copy(self) -> None:
+        (line,) = self.gate("# Gate: copy\nfalse\n")
+        self.assertRegex(line, r" main copy full \d+s blocked$")
+
+    def test_documents_only_run_static(self) -> None:
+        (line,) = self.gate("true\n", "README.md")
+        self.assertRegex(line, r" main checkout full \d+s passed$")
+        self.git(
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "commit",
+            "-q",
+            "--no-verify",
+            "-m",
+            "Add the checks",
+        )
+        lines = self.gate("true\n", "docs/guide.md")
+        self.assertEqual(len(lines), 2)
+        self.assertRegex(lines[1], r" main checkout static \d+s passed$")
+
+    def test_keeps_only_the_latest_lines(self) -> None:
+        path = os.path.join(self.repo, ".vibes", "commit-gate", "runs.log")
+        self.write(".vibes/.gitignore", "*\n")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as stream:
+            stream.writelines(f"old {i}\n" for i in range(600))
+        lines = self.gate("true\n")
+        self.assertEqual(len(lines), 500)
+        self.assertEqual(lines[0], "old 101")
+        self.assertRegex(lines[-1], r" passed$")
+
+    def test_a_commit_passed_before_adds_no_line(self) -> None:
+        self.gate("true\n")
+        subprocess.run([HOOK], cwd=self.repo, capture_output=True, check=False)
+        path = os.path.join(self.repo, ".vibes", "commit-gate", "runs.log")
+        with open(path, encoding="utf-8") as stream:
+            self.assertEqual(len(stream.read().splitlines()), 1)
+
+
 # Git config in the environment as a user with signing on might have it,
 # with another entry that must be kept.
 SIGNING_ON = {

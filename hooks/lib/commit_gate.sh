@@ -26,6 +26,9 @@ readonly GATE_CHECK_SCRIPT="scripts/check"
 readonly GATE_OUTPUT_LINES=60
 # Where the last run of scripts/check keeps its whole output.
 readonly GATE_LOG=".vibes/commit-gate/check.log"
+# A line for each run, and the most lines it keeps; the oldest go first.
+readonly GATE_RUNS_LOG=".vibes/commit-gate/runs.log"
+readonly GATE_RUNS_KEEP=500
 # Run in a copy before it's removed, when the project has it.
 readonly GATE_CLEANUP_SCRIPT="scripts/check-cleanup"
 # Applies each breach that proved a boundary rule, and checks the rule
@@ -322,6 +325,23 @@ gate::save_output() {
   printf '%s\n' "$1" >"${GATE_LOG}"
 }
 
+# Adds a line for a run to .vibes/commit-gate/runs.log: when it ended, the
+# branch, where and how it checked, its seconds and its result, so a slow
+# or failing gate shows at a glance.
+# Arguments:
+#   Where it checked (copy or checkout), its mode (full or static), its
+#   seconds and its result (passed or blocked).
+gate::record_run() {
+  local branch kept
+  branch="$(git symbolic-ref --quiet --short HEAD || echo '(detached)')"
+  mkdir -p -- "${GATE_RUNS_LOG%/*}" || return 1
+  [[ -e .vibes/.gitignore ]] || printf '*\n' >.vibes/.gitignore || return 1
+  printf '%s %s %s %s %ss %s\n' "$(date '+%F %H:%M')" "${branch}" "$@" \
+    >>"${GATE_RUNS_LOG}" || return 1
+  kept="$(tail -n "${GATE_RUNS_KEEP}" -- "${GATE_RUNS_LOG}")" || return 1
+  printf '%s\n' "${kept}" >"${GATE_RUNS_LOG}"
+}
+
 # Says that scripts/check failed, with the last lines of its output.
 gate::report_failure() {
   local output="$1"
@@ -485,11 +505,16 @@ gate::run() {
     return 0
   fi
   rm -f -- "${passed}"
+  local started="${SECONDS}" place=checkout result=passed
   if ((copy)); then
-    gate::check_in_copy ${mode[@]+"${mode[@]}"} || return 1
+    place=copy
+    gate::check_in_copy ${mode[@]+"${mode[@]}"} || result=blocked
   else
-    gate::check_in_checkout ${mode[@]+"${mode[@]}"} || return 1
+    gate::check_in_checkout ${mode[@]+"${mode[@]}"} || result=blocked
   fi
+  gate::record_run "${place}" "${mode_name}" "$((SECONDS - started))" \
+    "${result}" || true
+  [[ "${result}" == passed ]] || return 1
 
   [[ -z "${key}" ]] || printf '%s\n' "${key}" >"${passed}"
   return 0
