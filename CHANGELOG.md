@@ -8,6 +8,8 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-11-30
+
 ### Changed
 
 - **A gate that checks a copy no longer refuses unstaged changes or
@@ -33,7 +35,7 @@ guides behave, and says so under **Changed**.
   research or the long measurements, the main agent now offers to make it
   a task of its own before researching.
 - **The vibe's main agent waits by ending its turn too,** as its agents
-  do. Solibre's main agent checked on its own commit in a loop.
+  do. A Solibre session checked on its own commit in a loop.
 
 ## [0.9.2] - 2026-11-30
 
@@ -708,7 +710,8 @@ The first versioned release.
 - **A worked example** of a large, unattended run, in
   [`docs/example/`](docs/example/README.md).
 
-[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.9.2...HEAD
+[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.9.3...HEAD
+[0.9.3]: https://github.com/softwareforliberty/vibes/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/softwareforliberty/vibes/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/softwareforliberty/vibes/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/softwareforliberty/vibes/compare/v0.8.0...v0.9.0
