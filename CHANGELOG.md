@@ -8,6 +8,8 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+## [0.9.4] - 2026-11-30
+
 ### Changed
 
 - **The review no longer waits for the slow tests.** Once the batches are
@@ -738,7 +740,8 @@ The first versioned release.
 - **A worked example** of a large, unattended run, in
   [`docs/example/`](docs/example/README.md).
 
-[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.9.3...HEAD
+[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.9.4...HEAD
+[0.9.4]: https://github.com/softwareforliberty/vibes/compare/v0.9.3...v0.9.4
 [0.9.3]: https://github.com/softwareforliberty/vibes/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/softwareforliberty/vibes/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/softwareforliberty/vibes/compare/v0.9.0...v0.9.1
