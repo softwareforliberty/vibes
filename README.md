@@ -893,7 +893,9 @@ Once it exists, the gate:
 
 - runs `scripts/check` without git's repository variables, so git in it
   finds the checkout's own repository; in a `git commit -a` or path commit
-  it sees the checkout's normal index, not the commit's
+  it sees the checkout's normal index, not the commit's. Git in it signs
+  no commit or tag, so a test's throwaway commits don't fail to sign, and
+  `bin/check-all` and `bin/rules-bite` run it the same way
 - blocks a commit with a file that needs a guide the `# Guides:` line
   doesn't name, such as the project's first Python file or Dockerfile,
   until `scripts/check` runs that guide's checks too

@@ -610,6 +610,60 @@ class FullOutputTest(unittest.TestCase):
         self.assertEqual(status, "")
 
 
+# Git config in the environment as a user with signing on might have it,
+# with another entry that must be kept.
+SIGNING_ON = {
+    "GIT_CONFIG_COUNT": "2",
+    "GIT_CONFIG_KEY_0": "commit.gpgsign",
+    "GIT_CONFIG_VALUE_0": "true",
+    "GIT_CONFIG_KEY_1": "user.name",
+    "GIT_CONFIG_VALUE_1": "kept",
+}
+# Records what git in scripts/check would sign with, and the kept entry.
+RECORD_SIGNING = (
+    "for key in commit.gpgsign tag.gpgsign; do\n"
+    '  git config --type=bool --get "${key}" >> "${COPY_LOG}"\n'
+    "done\n"
+    'git config --get user.name >> "${COPY_LOG}"\n'
+)
+
+
+class SigningTest(unittest.TestCase):
+    """The checks the gate runs commit unsigned, whatever the user's git
+    config says, as their throwaway commits fail to sign when many sign at
+    once."""
+
+    setUp = CopyTest.setUp
+    git = DocsOnlyTest.git
+    write = DocsOnlyTest.write
+    logged = CopyTest.logged
+
+    def gate(self, *lines: str) -> subprocess.CompletedProcess:
+        self.write(
+            "scripts/check",
+            "#!/bin/sh\n# Guides: languages/SH\n" + "".join(lines) + RECORD_SIGNING,
+        )
+        self.git("add", "scripts/check")
+        return subprocess.run(
+            [HOOK],
+            cwd=self.repo,
+            capture_output=True,
+            text=True,
+            check=False,
+            env={**os.environ, **SIGNING_ON, "COPY_LOG": self.log},
+        )
+
+    def test_in_the_checkout(self) -> None:
+        result = self.gate()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.logged(), ["false", "false", "kept"])
+
+    def test_in_a_copy(self) -> None:
+        result = self.gate("# Gate: copy\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.logged(), ["false", "false", "kept"])
+
+
 class PassedBeforeTest(unittest.TestCase):
     """A retry of the very commit the gate just passed, as after a refused
     message, isn't checked again; anything else is."""

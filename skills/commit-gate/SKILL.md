@@ -136,7 +136,11 @@ commit's, and can't write it: git holds its lock while the hook runs. So a
 check must not pick its files from `git diff --cached` or the index: in
 such a commit it would find nothing and check nothing. List the tracked
 files and read them from disk instead, which matches the commit, since the
-gate refuses unstaged and untracked changes.
+gate refuses unstaged and untracked changes. Git in it signs no commit or
+tag, through `GIT_CONFIG_COUNT` entries after any already set: with the
+user's `commit.gpgsign` on, gpg fails some of a test suite's throwaway
+commits when many sign at once. The commit being made is still signed.
+`bin/check-all` and `bin/rules-bite` run it the same way.
 
 **The slow tests** run only with `scripts/check --all`, which the vibe
 workflow runs once its batches are built, before each review round and
@@ -344,6 +348,10 @@ gate still runs every fast test before each commit.
 - **It runs them quietly,** a line for a pass and each failure in full,
   and exits non-zero when any fails. A name it can't place fails with
   exit 2 and says why. With no argument, it lists what it can run.
+- **It runs them unsigned,** as the gate runs `scripts/check`: it sets
+  `commit.gpgsign` and `tag.gpgsign` to `false` through `GIT_CONFIG_COUNT`
+  entries, after any already set, so a test's throwaway commits don't
+  fail to sign.
 - It follows the same rules as `scripts/check`: Bash, run from the
   repository root, no network.
 
@@ -357,8 +365,20 @@ A skeleton to start from, for a Python project:
 
 set -euo pipefail
 
+# Turns commit and tag signing off for git in the tests, as the gate does,
+# after any git config entries already in the environment.
+unsigned() {
+  local count="${GIT_CONFIG_COUNT:-0}" key
+  for key in commit.gpgsign tag.gpgsign; do
+    export "GIT_CONFIG_KEY_${count}=${key}" "GIT_CONFIG_VALUE_${count}=false"
+    count=$((count + 1))
+  done
+  export GIT_CONFIG_COUNT="${count}"
+}
+
 main() {
   cd -- "$(git rev-parse --show-toplevel)"
+  unsigned
   if (($# == 0)); then
     pytest --collect-only -q
     return
@@ -420,17 +440,17 @@ should run it too.
 
 ## When the gate is older than this skill
 
-A project whose gate has `scripts/check` but no `scripts/check-file` or
-no `scripts/test-one` was set up before the steps above. Bring it up to
-date in one commit: write whichever is missing, `scripts/check-file` as
-Step 3 says and `scripts/test-one` as Step 4 says; make `scripts/check`
-fail fast, with its static checks before its tests; add its `--static`
-and `--all` modes; and move its slow tests under `--all`, telling the
-user which tests moved. Keep every check it already has. Then install
-the hooks again as Step 6 says, which turns links to a plugin version's
-folder into stubs and adds a missing `commit-msg` hook. A script that
-ignores its arguments still works with the gate meanwhile: it runs
-everything every time.
+A project whose gate has `scripts/check` but no `scripts/check-file` or no
+`scripts/test-one` was set up before the steps above. Bring it up to date in
+one commit: write whichever is missing, `scripts/check-file` as Step 3 says and
+`scripts/test-one` as Step 4 says, or make an existing `scripts/test-one` run
+its tests unsigned, as Step 4 says; make `scripts/check` fail fast, with its
+static checks before its tests; add its `--static` and `--all` modes; and move
+its slow tests under `--all`, telling the user which tests moved. Keep every
+check it already has. Then install the hooks again as Step 6 says, which turns
+links to a plugin version's folder into stubs and adds a missing `commit-msg`
+hook. A script that ignores its arguments still works with the gate meanwhile:
+it runs everything every time.
 
 ## When the project needs a new guide
 

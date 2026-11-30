@@ -71,6 +71,30 @@ class CheckAllTest(unittest.TestCase):
         self.assertIn("(already)", second.stdout)
         self.assertEqual(self.runs_of_check(), ["--all"])
 
+    def test_runs_the_check_unsigned(self) -> None:
+        self.check(
+            f'git config --type=bool --get commit.gpgsign >> "{self.runs}"\n'
+            f'git config --get user.name >> "{self.runs}"'
+        )
+        self.commit("Record the signing")
+        result = subprocess.run(
+            [TOOL],
+            cwd=self.repo,
+            check=False,
+            capture_output=True,
+            text=True,
+            env={
+                **os.environ,
+                "GIT_CONFIG_COUNT": "2",
+                "GIT_CONFIG_KEY_0": "commit.gpgsign",
+                "GIT_CONFIG_VALUE_0": "true",
+                "GIT_CONFIG_KEY_1": "user.name",
+                "GIT_CONFIG_VALUE_1": "kept",
+            },
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.runs_of_check(), ["--all", "false", "kept"])
+
     def test_the_same_files_at_another_commit_count_as_passed(self) -> None:
         self.run_tool()
         self.git("commit", "-q", "--no-verify", "--allow-empty", "-m", "Mark")

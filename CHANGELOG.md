@@ -10,11 +10,13 @@ guides behave, and says so under **Changed**.
 
 ### Fixed
 
-- **vibes' own tests no longer fail now and then when git signs
-  commits.** With `commit.gpgsign` on, gpg failed some of the tests'
-  throwaway commits when many signed at once, three in 24 here.
-  `scripts/check` and `scripts/test-one` turn signing off for the tests'
-  git; the commit being made is still signed.
+- **A project's tests no longer fail now and then when git signs
+  commits.** With `commit.gpgsign` on, gpg failed some of a test suite's
+  throwaway commits when many signed at once: three in 24 here. The gate,
+  `bin/check-all` and `bin/rules-bite` run `scripts/check` with commit
+  and tag signing off, and so does the commit-gate skill's
+  `scripts/test-one`; the commit being made is still signed. vibes' own
+  `scripts/check` and `scripts/test-one` do it too.
 
 ## [0.9.0] - 2026-11-30
 

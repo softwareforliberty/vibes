@@ -185,6 +185,33 @@ class RulesBiteTest(Project):
         self.git("commit", "-qm", "Drop it")
         self.assertEqual(self.bite().stdout, "NO BREACHES\n")
 
+    def test_runs_the_check_unsigned(self) -> None:
+        log = os.path.join(self.repo, ".git", "signing.log")
+        self.write(
+            "scripts/check",
+            CHECK.replace(
+                "#!/bin/sh\n",
+                '#!/bin/sh\ngit config --type=bool --get commit.gpgsign >> "${SIGN_LOG}"\n'
+                'git config --get user.name >> "${SIGN_LOG}"\n',
+                1,
+            ),
+            executable=True,
+        )
+        self.git("commit", "-qam", "Record the signing")
+        result = self.bite(
+            env={
+                "SIGN_LOG": log,
+                "GIT_CONFIG_COUNT": "2",
+                "GIT_CONFIG_KEY_0": "commit.gpgsign",
+                "GIT_CONFIG_VALUE_0": "true",
+                "GIT_CONFIG_KEY_1": "user.name",
+                "GIT_CONFIG_VALUE_1": "kept",
+            }
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with open(log, encoding="utf-8") as stream:
+            self.assertEqual(stream.read().split(), ["false", "kept"])
+
     def test_staged_on_a_first_commit(self) -> None:
         shutil.rmtree(os.path.join(self.repo, ".git"))
         self.git("init", "-q", "-b", "main")

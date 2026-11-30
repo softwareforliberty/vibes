@@ -213,8 +213,24 @@ gate::copy_mode() {
   guides::covered copy "$(guides::declared "${GATE_CHECK_SCRIPT}" 'Gate')"
 }
 
-# Runs a command in the copy, without git's repository variables, so git in
-# it finds the copy, and with VIBES_GATE_CHECKOUT naming the checkout.
+# Runs a command with commit and tag signing off for git in it, by git's
+# environment config, after any entries already set. A project's tests
+# commit in throwaway repositories, and with the user's commit.gpgsign on,
+# gpg fails some of those commits when many sign at once. The commit being
+# made keeps its signing: its git doesn't see these variables.
+gate::unsigned() {
+  local count="${GIT_CONFIG_COUNT:-0}" key
+  local -a config=()
+  for key in commit.gpgsign tag.gpgsign; do
+    config+=("GIT_CONFIG_KEY_${count}=${key}" "GIT_CONFIG_VALUE_${count}=false")
+    count=$((count + 1))
+  done
+  env "${config[@]}" GIT_CONFIG_COUNT="${count}" "$@"
+}
+
+# Runs a command in the copy, unsigned, without git's repository variables,
+# so git in it finds the copy, and with VIBES_GATE_CHECKOUT naming the
+# checkout.
 gate::in_copy() {
   local var
   local -a unset_args=()
@@ -223,7 +239,8 @@ gate::in_copy() {
   done
   (
     cd -- "${GATE_COPY}" \
-      && env "${unset_args[@]}" VIBES_GATE_CHECKOUT="${GATE_ROOT}" "$@"
+      && gate::unsigned env "${unset_args[@]}" \
+        VIBES_GATE_CHECKOUT="${GATE_ROOT}" "$@"
   )
 }
 
@@ -236,10 +253,11 @@ gate::make_copy() {
   if ! base="$(git rev-parse --quiet --verify HEAD)"; then
     empty="$(git hash-object -t tree /dev/null)" || return 1
     base="$(
-      GIT_AUTHOR_NAME="vibes commit gate" GIT_COMMITTER_NAME="vibes commit gate" \
+      GIT_AUTHOR_NAME="vibes commit gate" \
+        GIT_COMMITTER_NAME="vibes commit gate" \
         GIT_AUTHOR_EMAIL="gate@vibes.invalid" \
         GIT_COMMITTER_EMAIL="gate@vibes.invalid" \
-        git commit-tree -m "No commit yet" "${empty}"
+        gate::unsigned git commit-tree -m "No commit yet" "${empty}"
     )" || return 1
   fi
   GATE_ROOT="${PWD}"
@@ -381,10 +399,10 @@ gate::common_dir() {
   realpath -- "${dir}"
 }
 
-# Runs scripts/check with the arguments given, without the repository
-# variables when git run here without them finds the repository the hook was
-# given. When it finds none, or another, as with --git-dir and --work-tree,
-# the variables are passed on.
+# Runs scripts/check unsigned, with the arguments given, without the
+# repository variables when git run here without them finds the repository
+# the hook was given. When it finds none, or another, as with --git-dir and
+# --work-tree, the variables are passed on.
 gate::run_check() {
   local here found var
   local -a unset_args=()
@@ -394,9 +412,9 @@ gate::run_check() {
   if here="$(gate::common_dir)" \
     && found="$(gate::common_dir "${unset_args[@]}" 2>/dev/null)" \
     && [[ "${found}" == "${here}" ]]; then
-    env "${unset_args[@]}" "./${GATE_CHECK_SCRIPT}" "$@"
+    gate::unsigned env "${unset_args[@]}" "./${GATE_CHECK_SCRIPT}" "$@"
   else
-    "./${GATE_CHECK_SCRIPT}" "$@"
+    gate::unsigned "./${GATE_CHECK_SCRIPT}" "$@"
   fi
 }
 

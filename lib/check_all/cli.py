@@ -30,6 +30,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from unsigned_git import unsigned
+
 RECORD = "vibes-check-all-passed"
 # The most trees kept; the oldest go first.
 KEEP = 200
@@ -93,7 +95,7 @@ def main(argv: list[str]) -> int:
         print(f"PASSED {tree} (already)")
         return 0
     status_code = subprocess.run(
-        [str(check), "--all"], cwd=root, check=False
+        [str(check), "--all"], cwd=root, check=False, env=unsigned(os.environ)
     ).returncode
     if status_code != 0:
         print(f"FAILED {tree}")

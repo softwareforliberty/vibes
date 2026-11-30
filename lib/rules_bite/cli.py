@@ -43,6 +43,8 @@ import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 
+from unsigned_git import unsigned
+
 BREACHES = Path("scripts") / "breaches"
 CHECK = Path("scripts") / "check"
 CLEANUP = Path("scripts") / "check-cleanup"
@@ -74,7 +76,12 @@ HOOK_VARIABLES = (
 
 def git(*args: str, cwd: Path) -> str:
     found = subprocess.run(
-        ["git", *args], cwd=cwd, capture_output=True, text=True, check=False
+        ["git", *args],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        check=False,
+        env=unsigned(os.environ),
     )
     if found.returncode != 0:
         raise RuntimeError(found.stderr.strip() or f"git {args[0]} failed")
@@ -133,6 +140,7 @@ def clean_up(work: Path) -> None:
             text=True,
             check=False,
             timeout=TIMEOUT,
+            env=unsigned(os.environ),
         )
     except (subprocess.TimeoutExpired, OSError) as error:
         print(f"rules-bite: {CLEANUP} failed: {error}", file=sys.stderr)
@@ -167,6 +175,7 @@ def check(root: Path, work: Path, commit: str, patch: Path, log: Path) -> str:
             text=True,
             check=False,
             timeout=TIMEOUT,
+            env=unsigned(os.environ),
         )
         output = run.stdout + run.stderr
         status = run.returncode
