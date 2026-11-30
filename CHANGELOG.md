@@ -19,6 +19,13 @@ guides behave, and says so under **Changed**.
 - **The spiker records each measurement as it lands,** and commits it.
   Solibre's spike was stopped after 70 minutes of timings, and its state
   said none had been recorded: they were only in a scratch folder.
+- **A medium task gets a spike only when the user agrees.** Solibre's
+  gate-speed-2 was sized medium, but its design listed things to try in a
+  spike, and the run spiked it unasked for 93 minutes before the user
+  stopped it. The designer now reports a fact the design hangs on as an
+  open question for a researcher, and writes no spike list, and the vibe
+  skill asks the user, with the time it would take, before moving a
+  medium task up to a spike.
 
 ## [0.9.2] - 2026-11-30
 

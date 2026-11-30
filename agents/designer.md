@@ -171,7 +171,11 @@ describes, replacing the comments.
   existing component, name the entry points its callers use today, and
   say in the boundary rules which callers reach past them now.
 - Keep to structure and boundaries, at the level of modules, not lines of
-  code. Leave the details to the spike, which exists to test them.
+  code. Leave the details to the code: a large task's spike tests them,
+  and a medium task has no spike. When the design hangs on a fact you
+  can't settle by reading, such as how a tool prints a value, report it
+  as an open question, `(fact)`, for a researcher. Write no list of
+  things to try in a spike.
 - Name components and types with the glossary's terms.
 
 **Keep to the decision records.** Read the ones about the code the task
@@ -282,10 +286,10 @@ Reply with:
 - **To try in the spike:** in a spike round, each design change you can't
   vouch for without building it, such as a new way to walk a directory
   tree, with its findings.
-- **Open questions:** in spec mode, each one, marked `(fact)` or
-  `(decision)`, with what it waits on, each decision with your
-  recommended answer and the other options; in design mode, each decision record the task can't keep to;
-  and in revise mode, each fix you didn't make because it would change
-  what the user asked for. Give each decision a recommendation worded so
-  "yes" accepts it. Write `None.` when there are none.
+- **Open questions:** in spec mode, each one, marked `(fact)` or `(decision)`,
+  with what it waits on, each decision with your recommended answer and the
+  other options; in design mode, each decision record the task can't keep to,
+  and each fact the design hangs on; and in revise mode, each fix you didn't
+  make because it would change what the user asked for. Give each decision a
+  recommendation worded so "yes" accepts it. Write `None.` when there are none.
 - **Notes:** anything else the main agent should know, in a few lines.

@@ -176,7 +176,9 @@ code.
   a design that's clear: the spike is for uncertainty, not for size.
 - **Move up a size when the work shows the task is bigger,** and tell the
   user. A small task that needs a new module, interface or dependency gets a
-  design. A medium task whose design proves uncertain gets a spike.
+  design. A medium task whose design proves uncertain gets a spike, but
+  only once the user agrees: ask, with how long the spike would take, as
+  it's often the longest phase.
 - **A small task has no designer and no design document.** You write the
   spec yourself, from the template in
   `${CLAUDE_PLUGIN_ROOT}/skills/vibe/templates/spec.md`, writing "None."

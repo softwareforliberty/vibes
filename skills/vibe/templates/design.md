@@ -5,7 +5,7 @@ The design says how the code will be structured, at the level of modules
 and their boundaries, not lines of code. Keep every heading, replace each
 comment with the section's content, and write "None." under a heading that
 doesn't apply. Keep to structure and boundaries: the details are the
-spike's to test. Name the spec's ids instead of restating requirements, and
+code's. Name the spec's ids instead of restating requirements, and
 say each thing once: every agent in the run reads the design.
 -->
 
