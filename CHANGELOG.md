@@ -8,6 +8,16 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Changed
+
+- **Agents wait for a long command by ending their turn,** not by
+  checking on it. A long-running agent was told to wait for a background
+  command's report, but not how, and a spiker in Solibre made 25 checks
+  of about 3 minutes each on one measurement script, a turn each. The
+  builder, spiker, diagnoser, profiler, optimiser and prototyper now end
+  their turn with what they're waiting for, and the report starts the
+  next one.
+
 ## [0.9.1] - 2026-11-30
 
 ### Fixed

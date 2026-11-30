@@ -68,11 +68,14 @@ the spec doesn't describe.
 
 Run anything long, such as the tests or the program, in the shell's
 background mode, and wait for the report it sends when it ends, however
-it ends. Never start a process yourself with `&`, `nohup` or `setsid` to
-run on after your command returns, and never wait in a loop for a file
-or a line to appear: if that process dies, nothing tells you, and you
-wait forever. Any other wait gets a deadline, and when it passes, report
-what you were waiting for.
+it ends. To wait, do any other work you have, then end your turn with a
+line saying what you're waiting for: the report starts your next turn,
+and your run ends only with your final report. Check on nothing while it
+runs, by a loop, a `sleep` or rereading its output: each check is a turn
+that learns nothing. Never start a process yourself with `&`, `nohup` or
+`setsid` to run on after your command returns: if that process dies,
+nothing tells you, and you wait forever. Any other wait gets a deadline,
+and when it passes, report what you were waiting for.
 
 Don't push, merge or change any branch other than the spike branch.
 
