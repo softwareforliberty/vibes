@@ -38,6 +38,10 @@ guides behave, and says so under **Changed**.
   so its builders found format and lint problems only in 6 to 68 minute
   static runs; ten of its twenty builders had a first run fail on them.
 
+- **A vibe's `state.md` times each step,** and the final report says how
+  long each phase took and what it waited on longest, so a slow run can
+  be measured afterwards.
+
 - **A failed gate keeps its whole output** in
   `.vibes/commit-gate/check.log`, and names it, since the 60 lines it
   prints can leave out a failure early in a long run.

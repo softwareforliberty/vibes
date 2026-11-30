@@ -396,7 +396,10 @@ round, and after every commit. It holds:
 
 Keep it short: one line for each finished step, naming the commits or the
 file that holds the details, such as a round's `responses.md` or a
-builder's report. The details live there, not in `state.md`.
+builder's report. The details live there, not in `state.md`. Start each
+line with the time you write it, from `date '+%F %H:%M'`, such as
+`- 2026-11-30 14:05 spec-1 approved`, so the run's phases can be timed
+afterwards.
 
 ## Keep the guides current
 
@@ -925,6 +928,9 @@ with `git worktree remove --force .vibes/<name>/audit`.
    - the wizard, if there is one: what it asks for, and
      `bash .vibes/<name>/wizard.sh`, to run in their own terminal
    - the task's size, and any move to a larger size, with why
+   - how long each phase took, from the times in `state.md`, and its
+     longest waits, such as a slow gate or test, so the next run can be
+     made faster
    - the guides the task added to the gate, and any files no guide covers
    - the rebuild branch and its commits (`git log --oneline <base>..HEAD`),
      and the commit the audit checked
