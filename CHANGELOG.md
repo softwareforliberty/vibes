@@ -17,6 +17,10 @@ guides behave, and says so under **Changed**.
   commit-gate skill. The evals' fixtures and the guides' examples are
   left out. CONTRIBUTING.md says how to run them.
 
+- **A project's `scripts/check-cleanup` runs before `bin/rules-bite`
+  removes its throwaway copy,** so what `scripts/check` started there,
+  such as a container named after the copy's folder, doesn't pile up.
+
 ### Changed
 
 - **Every language guide now says how to run only named tests.** Each
@@ -32,6 +36,10 @@ guides behave, and says so under **Changed**.
   files from `git diff --cached` should list the tracked files instead.
 
 ### Fixed
+
+- **`bin/rules-bite --staged` works on a repository's first commit.** It
+  made its staged commit on HEAD, which a new repository doesn't have yet,
+  so the gate blocked a first commit that added `scripts/check`.
 
 - **The gate no longer lets a project's tests change the real repository.**
   It runs `scripts/check` without git's repository variables, so tests

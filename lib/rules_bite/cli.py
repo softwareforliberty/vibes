@@ -21,7 +21,10 @@ for each:
     ELSEWHERE <patch>   scripts/check failed, but not saying what's expected
     STALE <patch>       the breach no longer applies to the code
 
-Each run's output is kept in .vibes/rules-bite/<patch>.log. Curly and
+Each run's output is kept in .vibes/rules-bite/<patch>.log. When the
+project has an executable scripts/check-cleanup, it runs in the worktree
+just before the worktree is removed, to remove what scripts/check started
+for it, such as a container; a failure is reported but changes no verdict. Curly and
 straight quotes count as the same, since a tool's quotes can depend on the
 locale. A breach that
 adds a new file, rather than changing one, stays applicable as the code
@@ -42,6 +45,7 @@ from pathlib import Path
 
 BREACHES = Path("scripts") / "breaches"
 CHECK = Path("scripts") / "check"
+CLEANUP = Path("scripts") / "check-cleanup"
 LOGS = Path(".vibes") / "rules-bite"
 HEADER = re.compile(r"^(Rule|Fails with):\s*(.*?)\s*$")
 TIMEOUT = 3600
@@ -100,11 +104,45 @@ def expected(patch: Path) -> tuple[str, str]:
 
 
 def staged_commit(root: Path) -> str:
-    """A commit holding what's staged, on top of HEAD, that no ref points
-    to.
+    """A commit holding what's staged, on top of HEAD when there is one,
+    that no ref points to.
     """
     tree = git("write-tree", cwd=root)
-    return git("commit-tree", tree, "-p", "HEAD", "-m", "Staged", cwd=root)
+    head = subprocess.run(
+        ["git", "rev-parse", "--quiet", "--verify", "HEAD"],
+        cwd=root,
+        capture_output=True,
+        check=False,
+    )
+    parent = ["-p", "HEAD"] if head.returncode == 0 else []
+    return git("commit-tree", tree, *parent, "-m", "Staged", cwd=root)
+
+
+def clean_up(work: Path) -> None:
+    """Run the project's scripts/check-cleanup in the worktree, when it has
+    one, and report its failure.
+    """
+    script = work / CLEANUP
+    if not os.access(script, os.X_OK):
+        return
+    try:
+        run = subprocess.run(
+            [str(script)],
+            cwd=work,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=TIMEOUT,
+        )
+    except (subprocess.TimeoutExpired, OSError) as error:
+        print(f"rules-bite: {CLEANUP} failed: {error}", file=sys.stderr)
+        return
+    if run.returncode != 0:
+        print(
+            f"rules-bite: {CLEANUP} failed, so what it removes may be left behind:",
+            file=sys.stderr,
+        )
+        print(run.stdout + run.stderr, file=sys.stderr, end="")
 
 
 def check(root: Path, work: Path, commit: str, patch: Path, log: Path) -> str:
@@ -201,6 +239,7 @@ def main(argv: Sequence[str]) -> int:
                 print(f"{verdict} {path}")
                 failed += verdict != "BITES"
         finally:
+            clean_up(work)
             subprocess.run(
                 ["git", "worktree", "remove", "--force", str(work)],
                 cwd=root,

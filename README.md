@@ -914,7 +914,9 @@ Once it exists, the gate:
   it. Each rule's breach, such as a new file that imports a component's
   internals, is kept in `scripts/breaches/<rule>.patch`, starting with the
   rule and the text its failure prints, and `bin/rules-bite` applies each
-  to a throwaway copy and runs `scripts/check` there
+  to a throwaway copy and runs `scripts/check` there, then
+  `scripts/check-cleanup`, when the project has one, before it removes the
+  copy
 - runs no checks on `spike/*` branches, apart from the subject's length
 - doesn't check again the very commit it just passed, with the same parent,
   staged files and mode, as when you retry after git refused the commit's

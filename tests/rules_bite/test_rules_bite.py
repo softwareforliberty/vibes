@@ -74,9 +74,16 @@ class Project(unittest.TestCase):
         if executable:
             os.chmod(full, 0o755)
 
-    def bite(self, *args: str) -> subprocess.CompletedProcess:
+    def bite(
+        self, *args: str, env: dict[str, str] | None = None
+    ) -> subprocess.CompletedProcess:
         return subprocess.run(
-            [SCRIPT, *args], cwd=self.repo, text=True, capture_output=True, check=False
+            [SCRIPT, *args],
+            cwd=self.repo,
+            text=True,
+            capture_output=True,
+            check=False,
+            env={**os.environ, **(env or {})},
         )
 
 
@@ -177,6 +184,42 @@ class RulesBiteTest(Project):
         self.git("rm", "-q", "scripts/breaches/edge-entry-points.patch")
         self.git("commit", "-qm", "Drop it")
         self.assertEqual(self.bite().stdout, "NO BREACHES\n")
+
+    def test_staged_on_a_first_commit(self) -> None:
+        shutil.rmtree(os.path.join(self.repo, ".git"))
+        self.git("init", "-q", "-b", "main")
+        self.git("add", ".")
+        result = self.bite("--staged")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("BITES", result.stdout)
+
+    def test_runs_the_cleanup_in_the_copy_before_it_goes(self) -> None:
+        log = os.path.join(self.repo, ".git", "cleanup.log")
+        self.write(
+            "scripts/check-cleanup",
+            '#!/bin/sh\ntest -f scripts/check && pwd >> "${CLEANUP_LOG}"\n',
+            executable=True,
+        )
+        self.git("add", ".")
+        self.git("commit", "-qm", "Add the cleanup")
+        result = self.bite(env={"CLEANUP_LOG": log})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with open(log, encoding="utf-8") as stream:
+            cleaned = stream.read().splitlines()
+        self.assertEqual(len(cleaned), 1)
+        self.assertNotEqual(os.path.realpath(cleaned[0]), self.repo)
+        self.assertFalse(os.path.exists(cleaned[0]))
+
+    def test_a_failed_cleanup_is_reported_but_keeps_the_verdict(self) -> None:
+        self.write(
+            "scripts/check-cleanup", "#!/bin/sh\necho stuck; exit 1\n", executable=True
+        )
+        self.git("add", ".")
+        self.git("commit", "-qm", "Add the cleanup")
+        result = self.bite()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("scripts/check-cleanup failed", result.stderr)
+        self.assertIn("stuck", result.stderr)
 
 
 class GateTest(Project):
