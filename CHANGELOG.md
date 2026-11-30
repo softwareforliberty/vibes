@@ -17,9 +17,19 @@ guides behave, and says so under **Changed**.
   commit-gate skill. The evals' fixtures and the guides' examples are
   left out. CONTRIBUTING.md says how to run them.
 
-- **A project's `scripts/check-cleanup` runs before `bin/rules-bite`
-  removes its throwaway copy,** so what `scripts/check` started there,
-  such as a container named after the copy's folder, doesn't pile up.
+- **The gate can check a copy, so a builder can work while it runs.** A
+  `scripts/check` with a `# Gate: copy` line runs in a throwaway worktree
+  of what's staged, with `VIBES_GATE_CHECKOUT` naming the checkout, so
+  the checkout may change while the gate runs; only a change to what's
+  staged refuses the commit. The builder then runs each commit in the
+  background, starts its next entry, and stashes it to fix a refused
+  commit. Projects without the line are checked in the checkout, as
+  before.
+
+- **A project's `scripts/check-cleanup` runs before a throwaway copy is
+  removed,** by the gate in copy mode and by `bin/rules-bite`, so what
+  `scripts/check` started there, such as a container named after the
+  copy's folder, doesn't pile up.
 
 - **A failed gate keeps its whole output** in
   `.vibes/commit-gate/check.log`, and names it, since the 60 lines it

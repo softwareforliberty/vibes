@@ -93,7 +93,10 @@ as the builders, write their own. Every subject is 50 characters at most:
 the gate refuses a longer one. Change nothing in the checkout while a
 commit runs, even when a slow gate outlasts the shell's time limit and
 the commit carries on in the background: the gate refuses a commit whose
-files changed while it was checking them.
+files changed while it was checking them. When `scripts/check` has a
+`# Gate: copy` line, the gate checks a copy of what's staged instead, so
+you, and a builder, may go on working while it runs, staging nothing
+until it reports.
 
 ## Keep watch on a running agent
 

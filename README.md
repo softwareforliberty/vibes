@@ -907,6 +907,13 @@ Once it exists, the gate:
   the checks test exactly what's being committed, and refuses it too when
   a file changes while the checks run, such as an edit made while a slow
   gate carries on in the background
+- runs `scripts/check` in a throwaway copy of what's staged instead, when
+  it has a `# Gate: copy` line, so an agent can go on with its next change
+  while a slow gate runs; only staging something meanwhile refuses the
+  commit. `VIBES_GATE_CHECKOUT` names the checkout the copy stands for,
+  and the project's `scripts/check-cleanup`, when it has one, runs in the
+  copy before it's removed, to remove what the checks started there, such
+  as a container. The commit-gate skill says when a project should opt in
 - blocks a commit whose subject is longer than 50 characters
 - blocks a commit that adds a line carrying a `/vibes:debug` run's debug
   tag, such as `vibes-debug-month-end`

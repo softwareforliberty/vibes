@@ -223,12 +223,20 @@ as the audit's, fix each one the same way.
   wait in a loop for a file or a line to appear: if that process dies,
   nothing tells you, and you wait forever. Any other wait gets a deadline,
   and when it passes, report what you were waiting for.
-- **Change nothing while a commit runs.** The gate checks the working
-  tree, so a file that changes while it runs could be checked in place of
-  what's committed; the gate refuses such a commit. When a slow gate
-  outlasts the shell's time limit and your commit carries on in the
-  background, wait for it to report, and change no file, before you go
-  on.
+- **While a commit runs, work on only when the gate checks a copy.** When
+  `scripts/check` has a `# Gate: copy` line, the gate checks a copy of
+  what's staged. Run `git commit` in the shell's background mode and start
+  your next entry while it runs: write files and run their tests, but
+  stage nothing and start no other commit until it reports, since the gate
+  refuses a commit whose staged files changed. If it refuses the commit,
+  set the new work aside with
+  `git stash push --keep-index --include-untracked`, fix the refused
+  commit and commit it, then run `git stash pop`, resolve any conflict
+  where the fix and the new work changed the same lines, and go on.
+  Without that line, the gate checks the working tree itself, so change
+  no file while a commit runs: when a slow gate outlasts the shell's time
+  limit and your commit carries on in the background, wait for it to
+  report before you go on.
 - **Read a failed gate's whole output** in `.vibes/commit-gate/check.log`
   when the lines it prints don't show the first failure.
 - **Leave the working tree clean** when you finish: everything committed,

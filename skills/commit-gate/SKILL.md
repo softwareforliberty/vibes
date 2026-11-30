@@ -51,6 +51,8 @@ whose code is thrown away, and files git ignores.
    until the gate checks them too.
 5. It runs `scripts/check` and blocks the commit if it fails, showing the end
    of its output and keeping all of it in `.vibes/commit-gate/check.log`.
+   It blocks the commit too when a file changes while the checks run,
+   unless they run in a copy, as [Checking a copy](#checking-a-copy) says.
    For a commit of documents only, such as a spec, it runs
    `scripts/check --static`, without the tests, since a document can't
    break a test. Test data, such as a Markdown fixture under `tests/`,
@@ -442,6 +444,34 @@ first Dockerfile, the gate blocks the commit and names the guide. Then:
    copy its config files, and add the guide to the `# Guides:` line.
 3. Run `scripts/check`, fix what it finds, and commit the gate change on
    its own, before the files that need it.
+
+## Checking a copy
+
+By default the gate runs `scripts/check` in the checkout, so nothing may
+change there until the commit ends, and an agent waits out every gate. A
+`# Gate: copy` line in `scripts/check` has the gate run it in a throwaway
+worktree of what's staged instead: HEAD, with the commit's files staged.
+The agent can then go on with its next change while the gate runs; only
+staging something refuses the commit. Add the line when the checks need
+nothing but the tracked files and tools outside the checkout. A copy has
+none of the checkout's ignored files, such as `node_modules/`, a build
+folder or `.vibes/`, so a check that needs them would start cold or fail.
+The agent can only go on while the gate runs inside git, so install the
+git hooks, as Step 6 says: without them, Claude Code's own hook runs the
+gate before the commit starts, and the agent waits.
+
+In a copy, `VIBES_GATE_CHECKOUT` names the checkout the copy stands for.
+A check that names what it starts after the checkout's folder, such as a
+container or a volume, or reads state kept there, can use it. Anything it
+shares with the checkout must stay correct while the agent goes on
+working there, such as running `scripts/test-one` at the same time.
+
+When `scripts/check` starts something that outlives it, such as a
+container named after the folder it runs in, add an executable
+`scripts/check-cleanup` that removes it. The gate runs it in the copy, with
+the same `VIBES_GATE_CHECKOUT`, just before it removes the copy, and
+`bin/rules-bite` runs it in its own throwaway copy too. Its failure is
+reported, but never blocks the commit.
 
 ## Rules for every commit
 

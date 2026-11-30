@@ -11,6 +11,13 @@
 # or a breach in scripts/breaches/ also has bin/rules-bite apply each breach
 # that proved a boundary rule, and is blocked if the rule no longer catches
 # it. A commit is also refused when files change while the checks run.
+#
+# A scripts/check with a "# Gate: copy" line runs instead in a throwaway
+# copy of what's staged, with VIBES_GATE_CHECKOUT naming the checkout, so
+# the checkout may change while it runs; only a change to what's staged
+# refuses the commit. Before the copy goes, the gate runs the project's
+# scripts/check-cleanup in it, when there is one, to remove what the checks
+# started for it, such as a container.
 
 # shellcheck source=hooks/lib/guides.sh
 source "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/guides.sh"
@@ -19,6 +26,8 @@ readonly GATE_CHECK_SCRIPT="scripts/check"
 readonly GATE_OUTPUT_LINES=60
 # Where the last run of scripts/check keeps its whole output.
 readonly GATE_LOG=".vibes/commit-gate/check.log"
+# Run in a copy before it's removed, when the project has it.
+readonly GATE_CLEANUP_SCRIPT="scripts/check-cleanup"
 # Applies each breach that proved a boundary rule, and checks the rule
 # still catches it.
 GATE_RULES_BITE="$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")"
@@ -31,6 +40,10 @@ readonly GATE_DEBUG_LINES=20
 # The file, in the repository's git folder, that names the last commit the
 # gate passed: the commit it sits on, its tree and the mode it was checked in.
 readonly GATE_PASSED_FILE="vibes-gate-passed"
+# The copy the checks run in, in copy mode, and the checkout it stands for.
+# They're globals so that the EXIT trap can remove the copy.
+GATE_COPY=""
+GATE_ROOT=""
 
 # The variables that point git at a repository, an index or its objects.
 # scripts/check runs without them, so the git commands in a project's tests
@@ -180,6 +193,91 @@ gate::check_unchanged() {
   return 1
 }
 
+# Returns 1, naming the files, when what's staged changed while the checks
+# ran in a copy: the commit would then take something they didn't check.
+# The checkout itself may change.
+gate::check_staged_unchanged() {
+  local before="$1" after
+  after="$(git write-tree)" || return 1
+  [[ "${after}" != "${before}" ]] || return 0
+  gate::err "what's staged changed while the gate was checking it, so it"
+  gate::err "can't tell what it checked. Stage nothing while a commit runs,"
+  gate::err "then stage and commit again. Changed:"
+  git diff --name-only "${before}" "${after}" | sed 's/^/  /' >&2
+  return 1
+}
+
+# Returns 0 when scripts/check asks, on a "# Gate: copy" line, to be run in
+# a copy of what's staged.
+gate::copy_mode() {
+  guides::covered copy "$(guides::declared "${GATE_CHECK_SCRIPT}" 'Gate')"
+}
+
+# Runs a command in the copy, without git's repository variables, so git in
+# it finds the copy, and with VIBES_GATE_CHECKOUT naming the checkout.
+gate::in_copy() {
+  local var
+  local -a unset_args=()
+  for var in "${GATE_REPO_VARS[@]}" GIT_PREFIX; do
+    unset_args+=(-u "${var}")
+  done
+  (
+    cd -- "${GATE_COPY}" \
+      && env "${unset_args[@]}" VIBES_GATE_CHECKOUT="${GATE_ROOT}" "$@"
+  )
+}
+
+# Makes a worktree of what's staged, on HEAD with the commit's files staged,
+# as they are in the checkout, and sets GATE_COPY to it. A first commit
+# sits on an empty commit instead.
+gate::make_copy() {
+  local tree base empty
+  tree="$(git write-tree)" || return 1
+  if ! base="$(git rev-parse --quiet --verify HEAD)"; then
+    empty="$(git hash-object -t tree /dev/null)" || return 1
+    base="$(
+      GIT_AUTHOR_NAME="vibes commit gate" GIT_COMMITTER_NAME="vibes commit gate" \
+        GIT_AUTHOR_EMAIL="gate@vibes.invalid" \
+        GIT_COMMITTER_EMAIL="gate@vibes.invalid" \
+        git commit-tree -m "No commit yet" "${empty}"
+    )" || return 1
+  fi
+  GATE_ROOT="${PWD}"
+  GATE_COPY="$(mktemp -d "${TMPDIR:-/tmp}/vibes-gate-XXXXXX")" || return 1
+  # git worktree add wants a path that isn't there yet.
+  rmdir -- "${GATE_COPY}"
+  env -u GIT_INDEX_FILE -u GIT_WORK_TREE -u GIT_PREFIX \
+    git worktree add --detach --no-checkout --quiet -- "${GATE_COPY}" \
+    "${base}" || return 1
+  gate::in_copy git read-tree --reset -u "${tree}"
+}
+
+# Runs the project's scripts/check-cleanup in the copy, when it has one.
+# Its failure is reported, but doesn't change whether the commit goes ahead.
+gate::cleanup_copy() {
+  local output
+  [[ -x "${GATE_COPY}/${GATE_CLEANUP_SCRIPT}" ]] || return 0
+  output="$(gate::in_copy "./${GATE_CLEANUP_SCRIPT}" 2>&1)" && return 0
+  gate::err "${GATE_CLEANUP_SCRIPT} failed in the gate's copy, so what it"
+  gate::err "removes may be left behind:"
+  printf '%s\n' "${output}" | tail -n "${GATE_OUTPUT_LINES}" >&2
+  return 0
+}
+
+# Removes the copy, once its cleanup has run. Safe to run more than once,
+# as by the EXIT trap after the gate removed the copy itself.
+gate::remove_copy() {
+  [[ -n "${GATE_COPY}" ]] || return 0
+  [[ ! -d "${GATE_COPY}" ]] || gate::cleanup_copy
+  env -u GIT_INDEX_FILE -u GIT_WORK_TREE -u GIT_PREFIX \
+    git -C "${GATE_ROOT}" worktree remove --force -- "${GATE_COPY}" \
+    >/dev/null 2>&1 || true
+  rm -rf -- "${GATE_COPY:?}"
+  env -u GIT_INDEX_FILE -u GIT_WORK_TREE -u GIT_PREFIX \
+    git -C "${GATE_ROOT}" worktree prune >/dev/null 2>&1 || true
+  GATE_COPY=""
+}
+
 # Keeps a run's whole output in .vibes/commit-gate/check.log, since a
 # failure early in a long run is cut from the tail the gate prints.
 gate::save_output() {
@@ -213,6 +311,31 @@ gate::check_in_checkout() {
   fi
   gate::check_breaches || return 1
   gate::check_unchanged "${before}"
+}
+
+# Runs scripts/check, with the arguments given, in a copy of what's staged,
+# then the breaches. Returns 1 when either fails or what's staged changed
+# meanwhile.
+gate::check_in_copy() {
+  local before output status=0
+  before="$(git write-tree)" || return 1
+  trap 'gate::remove_copy' EXIT
+  trap 'exit 1' HUP INT TERM
+  if ! gate::make_copy; then
+    gate::err "couldn't make a copy of what's staged to check."
+    gate::remove_copy
+    return 1
+  fi
+  output="$(gate::in_copy "./${GATE_CHECK_SCRIPT}" "$@" 2>&1)" || status=$?
+  gate::remove_copy
+  trap - EXIT HUP INT TERM
+  gate::save_output "${output}" || true
+  if ((status != 0)); then
+    gate::report_failure "${output}"
+    return 1
+  fi
+  gate::check_breaches || return 1
+  gate::check_staged_unchanged "${before}"
 }
 
 # Returns 1 when a commit changes the checks or a breach, and a boundary
@@ -329,7 +452,11 @@ gate::run() {
     return 0
   fi
   rm -f -- "${passed}"
-  gate::check_in_checkout ${mode[@]+"${mode[@]}"} || return 1
+  if gate::copy_mode; then
+    gate::check_in_copy ${mode[@]+"${mode[@]}"} || return 1
+  else
+    gate::check_in_checkout ${mode[@]+"${mode[@]}"} || return 1
+  fi
 
   [[ -z "${key}" ]] || printf '%s\n' "${key}" >"${passed}"
   return 0

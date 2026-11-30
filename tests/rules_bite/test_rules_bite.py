@@ -279,6 +279,19 @@ class GateTest(Project):
         result = self.commit("-am", "Comment the check")
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_a_copy_mode_check_runs_in_a_copy_through_git(self) -> None:
+        self.write("scripts/check", CHECK + "# Gate: copy\n", executable=True)
+        result = self.commit("-am", "Check in a copy")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.write(
+            "scripts/check",
+            CHECK.replace("src/edge", "src/edges") + "# Gate: copy\n",
+            executable=True,
+        )
+        result = self.commit("-am", "Point the check elsewhere")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("MISSED", result.stderr)
+
     def test_other_commits_dont_run_it(self) -> None:
         self.write(
             "scripts/check", CHECK.replace("src/edge", "src/edges"), executable=True

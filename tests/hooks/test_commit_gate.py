@@ -427,6 +427,146 @@ class ChangedWhileCheckingTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
 
+class CopyTest(unittest.TestCase):
+    """A scripts/check with a "# Gate: copy" line runs in a copy of what's
+    staged, so the checkout can change while it runs."""
+
+    def setUp(self) -> None:
+        self.repo = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.repo)
+        self.log = os.path.join(self.repo, ".git", "copy.log")
+        self.git("init", "-q", "-b", "main")
+        self.write("scripts/build.sh", "true\n")
+        self.write("scripts/check", "#!/bin/sh\n# Guides: languages/SH\n")
+        os.chmod(os.path.join(self.repo, "scripts", "check"), 0o755)
+        self.git("add", ".")
+        self.git(
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "commit",
+            "-q",
+            "--no-verify",
+            "-m",
+            "Add the checks",
+        )
+        self.write("scripts/build.sh", "true\ntrue\n")
+        self.git("add", "scripts/build.sh")
+
+    git = DocsOnlyTest.git
+    write = DocsOnlyTest.write
+
+    def gate(self, during: str, cleanup: str = "") -> subprocess.CompletedProcess:
+        """Runs the gate with a copy-mode scripts/check that does `during`,
+        and a scripts/check-cleanup that does `cleanup`, when given."""
+        self.write(
+            "scripts/check",
+            "#!/bin/sh\n# Guides: languages/SH\n# Gate: copy\n" + during + "\n",
+        )
+        self.git("add", "scripts/check")
+        if cleanup:
+            self.write("scripts/check-cleanup", "#!/bin/sh\n" + cleanup + "\n")
+            os.chmod(os.path.join(self.repo, "scripts", "check-cleanup"), 0o755)
+            self.git("add", "scripts/check-cleanup")
+        return subprocess.run(
+            [HOOK],
+            cwd=self.repo,
+            capture_output=True,
+            text=True,
+            check=False,
+            env={**os.environ, "COPY_LOG": self.log},
+        )
+
+    def logged(self) -> list[str]:
+        with open(self.log, encoding="utf-8") as stream:
+            return stream.read().splitlines()
+
+    def worktrees(self) -> list[str]:
+        return subprocess.run(
+            ["git", "-C", self.repo, "worktree", "list"],
+            text=True,
+            capture_output=True,
+            check=True,
+        ).stdout.splitlines()
+
+    def test_an_edit_to_the_checkout_while_checking_passes(self) -> None:
+        result = self.gate('echo more >> "${VIBES_GATE_CHECKOUT}/scripts/build.sh"')
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_a_new_file_in_the_checkout_while_checking_passes(self) -> None:
+        result = self.gate('echo x > "${VIBES_GATE_CHECKOUT}/scripts/new.sh"')
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_a_change_to_what_is_staged_is_refused(self) -> None:
+        result = self.gate(
+            'cd "${VIBES_GATE_CHECKOUT}" && echo x > scripts/other.sh'
+            " && git add scripts/other.sh"
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("what's staged changed while the gate", result.stderr)
+        self.assertIn("  scripts/other.sh", result.stderr)
+
+    def test_checks_run_in_a_copy_with_the_commit_staged(self) -> None:
+        result = self.gate(
+            'pwd >> "${COPY_LOG}"; echo "${VIBES_GATE_CHECKOUT}" >> "${COPY_LOG}"'
+            '; git diff --cached --name-only >> "${COPY_LOG}"'
+            '; cat scripts/build.sh >> "${COPY_LOG}"'
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        copy, checkout, *rest = self.logged()
+        self.assertNotEqual(os.path.realpath(copy), self.repo)
+        self.assertEqual(checkout, self.repo)
+        self.assertEqual(rest, ["scripts/build.sh", "scripts/check", "true", "true"])
+
+    def test_leaves_no_copy_behind(self) -> None:
+        for during in ('pwd >> "${COPY_LOG}"', 'pwd >> "${COPY_LOG}"; exit 1'):
+            with self.subTest(during=during):
+                self.gate(during)
+                self.assertFalse(os.path.exists(self.logged()[-1]))
+                self.assertEqual(len(self.worktrees()), 1)
+
+    def test_a_failure_in_the_copy_blocks_the_commit(self) -> None:
+        result = self.gate("echo broken; exit 1")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("broken", result.stderr)
+
+    def test_the_cleanup_runs_in_the_copy_before_it_goes(self) -> None:
+        result = self.gate(
+            'pwd >> "${COPY_LOG}"',
+            cleanup='pwd >> "${COPY_LOG}"; test -f scripts/build.sh'
+            ' && echo "${VIBES_GATE_CHECKOUT}" >> "${COPY_LOG}"',
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        checked, cleaned, checkout = self.logged()
+        self.assertEqual(cleaned, checked)
+        self.assertEqual(checkout, self.repo)
+
+    def test_a_failed_cleanup_is_reported_but_does_not_block(self) -> None:
+        result = self.gate("true", cleanup="echo stuck; exit 1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("scripts/check-cleanup failed", result.stderr)
+        self.assertIn("stuck", result.stderr)
+
+    def test_the_first_commit_runs_in_a_copy(self) -> None:
+        shutil.rmtree(os.path.join(self.repo, ".git"))
+        self.git("init", "-q", "-b", "main")
+        self.git("add", ".")
+        result = self.gate(
+            'pwd >> "${COPY_LOG}"; cat scripts/build.sh >> "${COPY_LOG}"'
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        copy, *rest = self.logged()
+        self.assertNotEqual(os.path.realpath(copy), self.repo)
+        self.assertEqual(rest, ["true", "true"])
+
+    def test_unstaged_changes_are_still_refused_at_the_start(self) -> None:
+        self.write("scripts/build.sh", "false\n")
+        result = self.gate("true")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("unstaged changes would not be checked", result.stderr)
+
+
 class FullOutputTest(unittest.TestCase):
     """A failed scripts/check shows its last lines, and keeps all of them in
     .vibes/commit-gate/check.log."""
