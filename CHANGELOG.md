@@ -8,6 +8,15 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Changed
+
+- **A builder runs the tests a commit is most likely to break before
+  committing:** those beside each changed source file, and those that hold
+  a value, name or message it changed. Solibre's builder raised a window
+  limit, ran only the scene tests, and the gate failed 30 minutes later on
+  `TestAWorkerMayHoldEightWindows`; failed gates cost 88 minutes over two
+  batches.
+
 ### Added
 
 - **The gate keeps a line for each run** in `.vibes/commit-gate/runs.log`:

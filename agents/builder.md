@@ -141,14 +141,14 @@ Build each entry in your batch, in the plan's order:
 - **Run the tests quietly,** and only the ones you're changing until you
   commit, as the test-driven development skill says: with
   `scripts/test-one <test>...` when the project has it. The gate runs the
-  fast tests on every commit, so don't run them yourself first. When the
-  project has `scripts/check` but no `scripts/test-one`, write it before
-  your first entry, as Step 4 of
+  fast tests on every commit, so don't run them all yourself first, only
+  those Every commit names. When the project has `scripts/check` but no
+  `scripts/test-one`, write it before your first entry, as Step 4 of
   `${CLAUDE_PLUGIN_ROOT}/skills/commit-gate/SKILL.md` says, try it on one
   test that passes and one you break and restore, and commit it on its
   own; report it. Once it exists, a hook refuses `scripts/check` with no
-  mode from you. Run the
-  type checks before you commit, as Every commit says.
+  mode from you. Run the type checks before you commit, as Every commit
+  says.
 
 Stop when your batch is done. Don't start entries outside it.
 
@@ -187,6 +187,15 @@ as the audit's, fix each one the same way.
   `scripts/check-file` truly has to change, change it, and say in your report
   what you changed and why. The commit gate tells you when a commit loosens the
   gate; every such change goes in your report.
+- **Before each commit, run the tests it's most likely to break,** with
+  `scripts/test-one` when the project has it, since a failed gate costs
+  its whole run, which can take half an hour:
+  - the tests beside each source file you changed, such as those in
+    `tests/display/core/` for `src/display/core/workers.cc`, wherever the
+    project keeps them;
+  - every test that holds a value, name or message you changed: search
+    the tests for the old one, such as `kMaxWindows` or
+    `"more than 8 windows"`.
 - **Write and edit files with the Write and Edit tools,** not with shell
   commands such as heredocs or `sed`, even where other instructions prefer
   the shell. A hook runs `scripts/check-file` on every file you write: it
