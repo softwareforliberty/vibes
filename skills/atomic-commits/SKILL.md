@@ -83,13 +83,15 @@ code that makes it pass, and a refactor gets its own commit.
    git stash push --keep-index --include-untracked
    ```
 
-   Skip this when there's nothing unstaged or untracked.
+   Skip this when there's nothing unstaged or untracked, or when the
+   project's gate checks a copy of what's staged: its `scripts/check` has
+   a `# Gate: copy` line.
 
 5. **Check that the staged change is green on its own.** Run the project's
    tests and linters. If the project has a commit gate (see the
    [commit gate](../commit-gate/SKILL.md) skill), it runs them for you when
    you commit, and it refuses to commit while anything is unstaged or
-   untracked.
+   untracked, unless it checks a copy.
 
 6. **Commit with a clear message** (see below), then bring the rest back:
 

@@ -129,11 +129,10 @@ that keep the reviewers read-only know them only by their agent type.
    path of `review.md`.
 8. **Offer to fix the findings.** If any reviewer requested changes, ask
    the user whether to have them fixed. If they say yes:
-   - **The working tree must be clean,** since the fixes are committed on
-     the branch through the commit gate, which refuses unstaged and
-     untracked changes, and a fix must never be mixed with the user's own
-     uncommitted work. If it isn't clean, ask the user to commit or stash
-     their changes first. Never commit, stash or discard them yourself. A
+   - **The working tree must be clean,** since the fixes are committed on the
+     branch through the commit gate, and a fix must never be mixed with the
+     user's own uncommitted work. If it isn't clean, ask the user to commit or
+     stash their changes first. Never commit, stash or discard them yourself. A
      detached HEAD can't be fixed: ask the user to switch to a branch.
    - **Spawn `vibes:builder` in `fix` mode,** keeping watch on it as the
      vibe skill's [Keep watch on a running

@@ -8,6 +8,15 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Changed
+
+- **A gate that checks a copy no longer refuses unstaged changes or
+  untracked files.** The copy holds only what's staged, so they can't
+  change what's checked, and refusing them only made agents stash and
+  unstash around every commit, as Solibre's session did after turning
+  copy mode on. The gate still refuses them when `scripts/check` itself
+  differs from what's staged, and then checks the checkout.
+
 ## [0.9.2] - 2026-11-30
 
 ### Changed

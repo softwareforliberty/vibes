@@ -208,9 +208,27 @@ gate::check_staged_unchanged() {
 }
 
 # Returns 0 when scripts/check asks, on a "# Gate: copy" line, to be run in
-# a copy of what's staged.
+# a copy of what's staged, and the copy will run that same scripts/check:
+# the one staged is the one in the checkout.
 gate::copy_mode() {
+  [[ "$(git rev-parse --quiet --verify ":${GATE_CHECK_SCRIPT}")" == "$(git hash-object -- "${GATE_CHECK_SCRIPT}")" ]] || return 1
   guides::covered copy "$(guides::declared "${GATE_CHECK_SCRIPT}" 'Gate')"
+}
+
+# Returns 1, saying how to fix it, when the checkout holds unstaged changes
+# or untracked files, which checks run in the checkout would see although
+# the commit doesn't take them.
+gate::check_clean() {
+  if ! git diff --quiet; then
+    gate::err "unstaged changes would not be checked. Stash them first:"
+    gate::err "  git stash push --keep-index --include-untracked"
+    return 1
+  fi
+  if [[ -n "$(git ls-files --others --exclude-standard)" ]]; then
+    gate::err "untracked files would not be checked. Stage or stash them:"
+    gate::err "  git stash push --keep-index --include-untracked"
+    return 1
+  fi
 }
 
 # Runs a command with commit and tag signing off for git in it, by git's
@@ -435,15 +453,12 @@ gate::run() {
     return 0
   fi
 
-  if ! git diff --quiet; then
-    gate::err "unstaged changes would not be checked. Stash them first:"
-    gate::err "  git stash push --keep-index --include-untracked"
-    return 1
-  fi
-
-  if [[ -n "$(git ls-files --others --exclude-standard)" ]]; then
-    gate::err "untracked files would not be checked. Stage or stash them:"
-    gate::err "  git stash push --keep-index --include-untracked"
+  # A copy holds only what's staged, so only checks run in the checkout
+  # need it to hold nothing else.
+  local copy=0
+  if gate::copy_mode; then
+    copy=1
+  elif ! gate::check_clean; then
     return 1
   fi
 
@@ -470,7 +485,7 @@ gate::run() {
     return 0
   fi
   rm -f -- "${passed}"
-  if gate::copy_mode; then
+  if ((copy)); then
     gate::check_in_copy ${mode[@]+"${mode[@]}"} || return 1
   else
     gate::check_in_checkout ${mode[@]+"${mode[@]}"} || return 1

@@ -908,7 +908,8 @@ Once it exists, the gate:
 - refuses to commit while there are unstaged changes or untracked files, so
   the checks test exactly what's being committed, and refuses it too when
   a file changes while the checks run, such as an edit made while a slow
-  gate carries on in the background
+  gate carries on in the background; a gate that checks a copy, below,
+  refuses neither, since the copy holds only what's staged
 - runs `scripts/check` in a throwaway copy of what's staged instead, when
   it has a `# Gate: copy` line, so an agent can go on with its next change
   while a slow gate runs; only staging something meanwhile refuses the

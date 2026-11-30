@@ -560,9 +560,25 @@ class CopyTest(unittest.TestCase):
         self.assertNotEqual(os.path.realpath(copy), self.repo)
         self.assertEqual(rest, ["true", "true"])
 
-    def test_unstaged_changes_are_still_refused_at_the_start(self) -> None:
+    def test_unstaged_and_untracked_files_stay_out_of_the_copy(self) -> None:
         self.write("scripts/build.sh", "false\n")
-        result = self.gate("true")
+        self.write("notes.txt", "not yet\n")
+        result = self.gate(
+            'cat scripts/build.sh >> "${COPY_LOG}"; '
+            'if [ -e notes.txt ]; then echo notes >> "${COPY_LOG}"; fi'
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.logged(), ["true", "true"])
+
+    def test_a_check_changed_since_staged_needs_a_clean_checkout(self) -> None:
+        self.gate("true")
+        self.write(
+            "scripts/check",
+            "#!/bin/sh\n# Guides: languages/SH\n# Gate: copy\nfalse\n",
+        )
+        result = subprocess.run(
+            [HOOK], cwd=self.repo, capture_output=True, text=True, check=False
+        )
         self.assertEqual(result.returncode, 1)
         self.assertIn("unstaged changes would not be checked", result.stderr)
 

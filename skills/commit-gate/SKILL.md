@@ -42,7 +42,8 @@ whose code is thrown away, and files git ignores.
 2. It runs no checks on `spike/*` branches, where the vibe workflow's
    throwaway spikes live, but still checks the subject's length.
 3. It blocks the commit when there are unstaged changes or untracked files,
-   because the checks would then test something other than the commit.
+   because the checks would then test something other than the commit,
+   unless it checks a copy, which holds only what's staged.
 4. It blocks the commit when a staged file needs a guide that the
    `# Guides:` line in `scripts/check` doesn't name, or when no guide
    covers a staged file and no `# No guide:` line lists it. So a project
@@ -136,7 +137,8 @@ commit's, and can't write it: git holds its lock while the hook runs. So a
 check must not pick its files from `git diff --cached` or the index: in
 such a commit it would find nothing and check nothing. List the tracked
 files and read them from disk instead, which matches the commit, since the
-gate refuses unstaged and untracked changes. Git in it signs no commit or
+gate refuses unstaged and untracked changes, or checks a copy that holds
+only what's staged. Git in it signs no commit or
 tag, through `GIT_CONFIG_COUNT` entries after any already set: with the
 user's `commit.gpgsign` on, gpg fails some of a test suite's throwaway
 commits when many sign at once. The commit being made is still signed.
@@ -467,18 +469,21 @@ first Dockerfile, the gate blocks the commit and names the guide. Then:
 
 ## Checking a copy
 
-By default the gate runs `scripts/check` in the checkout, so nothing may
-change there until the commit ends, and an agent waits out every gate. A
+By default the gate runs `scripts/check` in the checkout, so nothing may change
+there until the commit ends, and an agent waits out every gate. A
 `# Gate: copy` line in `scripts/check` has the gate run it in a throwaway
-worktree of what's staged instead: HEAD, with the commit's files staged.
-The agent can then go on with its next change while the gate runs; only
-staging something refuses the commit. Add the line when the checks need
-nothing but the tracked files and tools outside the checkout. A copy has
-none of the checkout's ignored files, such as `node_modules/`, a build
-folder or `.vibes/`, so a check that needs them would start cold or fail.
-The agent can only go on while the gate runs inside git, so install the
-git hooks, as Step 6 says: without them, Claude Code's own hook runs the
-gate before the commit starts, and the agent waits.
+worktree of what's staged instead: HEAD, with the commit's files staged. The
+agent can then go on with its next change while the gate runs; only staging
+something refuses the commit. Unstaged changes and untracked files stay in the
+checkout, out of the copy, so the gate doesn't refuse them, unless
+`scripts/check` itself differs from what's staged: the gate reads its lines in
+the checkout, so it then checks the checkout. Add the line when the checks need
+nothing but the tracked files and tools outside the checkout. A copy has none
+of the checkout's ignored files, such as `node_modules/`, a build folder or
+`.vibes/`, so a check that needs them would start cold or fail. The agent can
+only go on while the gate runs inside git, so install the git hooks, as Step 6
+says: without them, Claude Code's own hook runs the gate before the commit
+starts, and the agent waits.
 
 In a copy, `VIBES_GATE_CHECKOUT` names the checkout the copy stands for.
 A check that names what it starts after the checkout's folder, such as a
