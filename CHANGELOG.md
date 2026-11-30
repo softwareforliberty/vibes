@@ -16,6 +16,9 @@ guides behave, and says so under **Changed**.
   unstash around every commit, as Solibre's session did after turning
   copy mode on. The gate still refuses them when `scripts/check` itself
   differs from what's staged, and then checks the checkout.
+- **The spiker records each measurement as it lands,** and commits it.
+  Solibre's spike was stopped after 70 minutes of timings, and its state
+  said none had been recorded: they were only in a scratch folder.
 
 ## [0.9.2] - 2026-11-30
 

@@ -97,6 +97,10 @@ requirement is compared against:
   compare each time with what you expected. A case far slower than
   expected is a finding: look into it before you spend an hour
   repeating it.
+- **Record each number as it lands,** with how you took it, in the file
+  the design names for measurements, or `measurements.md` beside
+  `spec.md`, and commit it to the spike branch. A run that's stopped
+  keeps every number it took, and a rerun starts from them.
 
 ## Fix mode
 
