@@ -187,6 +187,12 @@ as the audit's, fix each one the same way.
   `scripts/check-file` truly has to change, change it, and say in your report
   what you changed and why. The commit gate tells you when a commit loosens the
   gate; every such change goes in your report.
+- **Commit only what you expect to pass,** since each refusal costs the
+  gate's whole run. Don't commit tests apart from the code they need, or
+  anything else you expect the gate to refuse. After a failed gate,
+  reproduce its failure with `scripts/test-one`, fix it and see that test
+  pass before you commit again; never commit the same change again to see
+  whether it passes this time.
 - **Before each commit, run the tests it's most likely to break,** with
   `scripts/test-one` when the project has it, since a failed gate costs
   its whole run, which can take half an hour:
@@ -225,11 +231,13 @@ as the audit's, fix each one the same way.
   failure in `fix` mode. Fix one the same way as
   any other: a failing test first if the cause isn't the test, then the
   fix, through the gate.
-- **Rerun a failing test on its own, by name,** such as
-  `scripts/test-one tests/x.bats::'the name'`, not its whole file or
-  suite, which can take many minutes for one slow test. When
-  `scripts/test-one` can't run a single test of that kind, run its file,
-  and report that it can't.
+- **Run single tests by name, not their whole file,** such as
+  `scripts/test-one tests/x.bats::'the name'`, both to rerun a failing
+  test and to check a change against a slow file: a whole file or suite
+  can take an hour, where one of its tests takes seconds. Run the tests
+  your change touches, by name. When `scripts/test-one` can't run a single
+  test of that kind, run its file, and report that it can't. Read each
+  run's result when it reports, before you commit.
 - **Run anything long in the shell's background mode,** such as
   `scripts/check --all` or a slow test suite, and wait for the report it
   sends when it ends, however it ends. To wait, do any other work you
@@ -246,7 +254,9 @@ as the audit's, fix each one the same way.
   what's staged. Run `git commit` in the shell's background mode and start
   your next entry while it runs: write files and run their tests, but
   stage nothing and start no other commit until it reports, since the gate
-  refuses a commit whose staged files changed. If it refuses the commit,
+  stops and refuses a commit whose staged files change. `git rm` and
+  `git mv` stage too, so delete and move files with plain `rm` and `mv`,
+  and stage them with the next commit. If it refuses the commit,
   set the new work aside with
   `git stash push --keep-index --include-untracked`, fix the refused
   commit and commit it, then run `git stash pop`, resolve any conflict

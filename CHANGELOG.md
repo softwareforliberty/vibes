@@ -15,6 +15,13 @@ guides behave, and says so under **Changed**.
   of the run. It looks every 2 seconds. A Solibre builder ran `git rm`
   while its commit was being checked, and the gate refused the commit 56
   minutes later. Its refusal now says that `git rm` and `git mv` stage.
+- **Builders spend fewer gate runs.** They commit only what they expect to
+  pass, reproduce a gate's failure with `scripts/test-one` before
+  committing again, run single tests by name rather than a slow file, and
+  delete and move files with plain `rm` and `mv` while a commit is being
+  checked. Solibre's fixers lost 22 minutes to a commit of tests without
+  their code and an unchanged retry, and ran a 221-test file whole twice,
+  for 70 and 47 minutes, where one test took under a minute.
 
 ## [0.9.4] - 2026-11-30
 
