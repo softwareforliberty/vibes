@@ -8,6 +8,17 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Removing a worktree no longer leaves its Docker volumes behind.** The
+  skills remove their worktrees, such as the audit's and the slow tests',
+  with the new `bin/remove-worktree`, which runs the project's
+  `scripts/check-cleanup` in the worktree first, as the gate and
+  rules-bite do in their copies. Solibre names each checkout's volumes
+  after it, and an earlier vibe's audit worktree left a full set of 22
+  behind, a copy of the kernel's source among them; since 0.9.4, the
+  slow tests' worktree would have too.
+
 ## [0.9.5] - 2026-12-01
 
 ### Changed

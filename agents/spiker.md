@@ -88,7 +88,9 @@ requirement is compared against:
   free for building: `git worktree add --detach <dir> <commit>`, beside
   the checkout, never inside it. Measure the base and the spike there
   the same way, with `git -C <dir> switch --detach <commit>` between
-  them, and remove it with `git worktree remove <dir>` when you're done.
+  them, and remove it when you're done with
+  `${CLAUDE_PLUGIN_ROOT}/bin/remove-worktree <dir>`, which runs the
+  project's `scripts/check-cleanup` in it first.
 - **Start the base's measurements first,** in the shell's background
   mode, then write the spike's code while they run. Hold its tests and
   builds until they end: a heavy command alongside them skews the

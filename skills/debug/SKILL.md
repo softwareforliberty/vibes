@@ -313,7 +313,7 @@ round limit is 5.
    "${CLAUDE_PLUGIN_ROOT}/bin/repro" run --tree .vibes/debug-<slug>/wt/fix \
      --out .vibes/debug-<slug>/repro/fixed -- \
      "$PWD/.vibes/debug-<slug>/repro.sh"
-   git worktree remove --force .vibes/debug-<slug>/wt/fix
+   "${CLAUDE_PLUGIN_ROOT}/bin/remove-worktree" .vibes/debug-<slug>/wt/fix
    ```
 
    It must be `GREEN`. If it isn't, give the line to a builder in `fix` mode, then review its

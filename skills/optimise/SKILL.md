@@ -99,8 +99,8 @@ this run makes is prefixed so it never meets a `/vibes:vibe` run's:
   a `spike/` branch:
 
   ```sh
-  git worktree remove --force .vibes/optimise-<slug>/wt/best
-  git worktree remove --force .vibes/optimise-<slug>/wt/candidate
+  "${CLAUDE_PLUGIN_ROOT}/bin/remove-worktree" .vibes/optimise-<slug>/wt/best
+  "${CLAUDE_PLUGIN_ROOT}/bin/remove-worktree" .vibes/optimise-<slug>/wt/candidate
   git worktree prune
   ```
 

@@ -102,7 +102,7 @@ knows it only by its agent type.
    ```
 
    Then remove the worktree with
-   `git worktree remove --force .vibes/pr-<slug>/wt`.
+   `"${CLAUDE_PLUGIN_ROOT}/bin/remove-worktree" .vibes/pr-<slug>/wt`.
 6. **Find the repository's template,** if it has one:
    `.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE.md`,
    `docs/pull_request_template.md` or `pull_request_template.md`, in any
