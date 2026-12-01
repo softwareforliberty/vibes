@@ -10,8 +10,10 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
+import time
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -19,6 +21,19 @@ HOOK = os.path.join(ROOT, "hooks", "git_pre_commit")
 # A /vibes:debug log tag, built in two parts so the gate's debug-tag
 # check doesn't refuse a commit of this file.
 DEBUG_TAG = "vibes-" + "debug-month-end"
+
+
+def stops(pid: int) -> bool:
+    """Whether the process `pid` is gone, or goes within five seconds."""
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return True
+        time.sleep(0.1)
+    return False
+
 
 # Records the arguments it's run with.
 CHECK = """#!/usr/bin/env bash
@@ -506,6 +521,46 @@ class CopyTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("what's staged changed while the gate", result.stderr)
         self.assertIn("  scripts/other.sh", result.stderr)
+
+    def test_a_change_to_what_is_staged_stops_the_check_at_once(self) -> None:
+        started = time.monotonic()
+        result = self.gate(
+            'cd "${VIBES_GATE_CHECKOUT}" && echo x > scripts/other.sh'
+            " && git add scripts/other.sh"
+            '; sleep 60 & echo $! >> "${COPY_LOG}"; wait'
+            '; echo finished >> "${COPY_LOG}"'
+        )
+        self.assertLess(time.monotonic() - started, 30)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("what's staged changed while the gate", result.stderr)
+        self.assertIn("  scripts/other.sh", result.stderr)
+        (sleeper,) = self.logged()
+        self.assertTrue(stops(int(sleeper)))
+        self.assertEqual(len(self.worktrees()), 1)
+
+    def test_a_stopped_gate_stops_its_check(self) -> None:
+        self.write(
+            "scripts/check",
+            "#!/bin/sh\n# Guides: languages/SH\n# Gate: copy\n"
+            'sleep 60 & echo $! >> "${COPY_LOG}"; wait\n',
+        )
+        self.git("add", "scripts/check")
+        with subprocess.Popen(
+            [HOOK],
+            cwd=self.repo,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            env={**os.environ, "COPY_LOG": self.log},
+        ) as hook:
+            deadline = time.monotonic() + 30
+            while not (os.path.exists(self.log) and self.logged()):
+                self.assertLess(time.monotonic(), deadline)
+                time.sleep(0.1)
+            hook.send_signal(signal.SIGTERM)
+            self.assertNotEqual(hook.wait(timeout=30), 0)
+        (sleeper,) = self.logged()
+        self.assertTrue(stops(int(sleeper)))
+        self.assertEqual(len(self.worktrees()), 1)
 
     def test_checks_run_in_a_copy_with_the_commit_staged(self) -> None:
         result = self.gate(

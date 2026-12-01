@@ -8,6 +8,14 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Changed
+
+- **A gate that checks a copy stops as soon as what's staged changes,**
+  along with everything its check started, instead of refusing at the end
+  of the run. It looks every 2 seconds. A Solibre builder ran `git rm`
+  while its commit was being checked, and the gate refused the commit 56
+  minutes later. Its refusal now says that `git rm` and `git mv` stage.
+
 ## [0.9.4] - 2026-11-30
 
 ### Changed

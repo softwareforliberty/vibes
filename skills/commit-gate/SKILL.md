@@ -484,7 +484,10 @@ there until the commit ends, and an agent waits out every gate. A
 `# Gate: copy` line in `scripts/check` has the gate run it in a throwaway
 worktree of what's staged instead: HEAD, with the commit's files staged. The
 agent can then go on with its next change while the gate runs; only staging
-something refuses the commit. Unstaged changes and untracked files stay in the
+something refuses the commit, which `git rm` and `git mv` do too. The gate
+looks at what's staged every 2 seconds and stops the check, and everything it
+started, as soon as that changes, rather than refusing at the end of a long
+run. Unstaged changes and untracked files stay in the
 checkout, out of the copy, so the gate doesn't refuse them, unless
 `scripts/check` itself differs from what's staged: the gate reads its lines in
 the checkout, so it then checks the checkout. Add the line when the checks need

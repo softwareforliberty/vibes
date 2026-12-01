@@ -47,6 +47,15 @@ readonly GATE_PASSED_FILE="vibes-gate-passed"
 # They're globals so that the EXIT trap can remove the copy.
 GATE_COPY=""
 GATE_ROOT=""
+# How often, in seconds, a check in a copy looks at what's staged, to stop
+# as soon as it changes rather than at the end of a long run.
+readonly GATE_WATCH_SECONDS=2
+# The process groups of the check running in the copy and of its watcher,
+# and the file the check's output goes to, so the EXIT trap can stop them
+# and remove it.
+GATE_CHECK_GROUP=""
+GATE_WATCH_GROUP=""
+GATE_OUTPUT_FILE=""
 
 # The variables that point git at a repository, an index or its objects.
 # scripts/check runs without them, so the git commands in a project's tests
@@ -205,9 +214,72 @@ gate::check_staged_unchanged() {
   [[ "${after}" != "${before}" ]] || return 0
   gate::err "what's staged changed while the gate was checking it, so it"
   gate::err "can't tell what it checked. Stage nothing while a commit runs,"
-  gate::err "then stage and commit again. Changed:"
+  gate::err "not even with git rm or git mv, then stage and commit again."
+  gate::err "Changed:"
   git diff --name-only "${before}" "${after}" | sed 's/^/  /' >&2
   return 1
+}
+
+# Prints a fingerprint of what's staged. Unlike git write-tree, it only
+# reads the index, so taking it while the agent works never holds the
+# index's lock.
+gate::staged() {
+  git ls-files --stage | git hash-object --stdin
+}
+
+# Stops the check in the copy, and everything it started, as soon as what's
+# staged differs from the fingerprint given. The gate then refuses the
+# commit as gate::check_staged_unchanged says, without waiting for the
+# check's end.
+# Arguments:
+#   The fingerprint from gate::staged, and the check's process group.
+gate::watch_staged() {
+  local staged="$1" group="$2"
+  while sleep "${GATE_WATCH_SECONDS}"; do
+    [[ "$(gate::staged)" == "${staged}" ]] && continue
+    kill -TERM -- "-${group}" 2>/dev/null || true
+    return 0
+  done
+}
+
+# Stops the check in the copy and its watcher, when they're still running,
+# and removes the check's output file. Safe to run more than once.
+gate::stop_check() {
+  local group
+  for group in "${GATE_WATCH_GROUP}" "${GATE_CHECK_GROUP}"; do
+    [[ -n "${group}" ]] || continue
+    kill -TERM -- "-${group}" 2>/dev/null || true
+    wait "${group}" 2>/dev/null || true
+  done
+  GATE_WATCH_GROUP=""
+  GATE_CHECK_GROUP=""
+  [[ -z "${GATE_OUTPUT_FILE}" ]] || rm -f -- "${GATE_OUTPUT_FILE}"
+  GATE_OUTPUT_FILE=""
+}
+
+# Runs scripts/check in the copy, with the arguments given, as a process
+# group of its own, with a watcher that stops it if what's staged changes,
+# and waits for it. Returns its status, with its output left in
+# GATE_OUTPUT_FILE. Job control gives each its own group, so stopping one
+# stops everything it started; the gate's EXIT trap stops both when the
+# gate is stopped. It runs in the gate's own shell, not a subshell, so the
+# trap sees both groups and a signal ends the wait at once.
+gate::check_watched() {
+  local staged status=0
+  staged="$(gate::staged)" || return 1
+  GATE_OUTPUT_FILE="$(mktemp "${TMPDIR:-/tmp}/vibes-gate-output-XXXXXX")" \
+    || return 1
+  set -m
+  gate::in_copy "./${GATE_CHECK_SCRIPT}" "$@" \
+    </dev/null >"${GATE_OUTPUT_FILE}" 2>&1 &
+  GATE_CHECK_GROUP=$!
+  gate::watch_staged "${staged}" "${GATE_CHECK_GROUP}" \
+    </dev/null >/dev/null 2>&1 &
+  GATE_WATCH_GROUP=$!
+  set +m
+  wait "${GATE_CHECK_GROUP}" || status=$?
+  GATE_CHECK_GROUP=""
+  return "${status}"
 }
 
 # Returns 0 when scripts/check asks, on a "# Gate: copy" line, to be run in
@@ -371,21 +443,24 @@ gate::check_in_checkout() {
 
 # Runs scripts/check, with the arguments given, in a copy of what's staged,
 # then the breaches. Returns 1 when either fails or what's staged changed
-# meanwhile.
+# meanwhile, stopping the check as soon as it does.
 gate::check_in_copy() {
   local before output status=0
   before="$(git write-tree)" || return 1
-  trap 'gate::remove_copy' EXIT
+  trap 'gate::stop_check; gate::remove_copy' EXIT
   trap 'exit 1' HUP INT TERM
   if ! gate::make_copy; then
     gate::err "couldn't make a copy of what's staged to check."
     gate::remove_copy
     return 1
   fi
-  output="$(gate::in_copy "./${GATE_CHECK_SCRIPT}" "$@" 2>&1)" || status=$?
+  gate::check_watched "$@" || status=$?
+  output="$(cat -- "${GATE_OUTPUT_FILE}")"
+  gate::stop_check
   gate::remove_copy
   trap - EXIT HUP INT TERM
   gate::save_output "${output}" || true
+  gate::check_staged_unchanged "${before}" || return 1
   if ((status != 0)); then
     gate::report_failure "${output}"
     return 1

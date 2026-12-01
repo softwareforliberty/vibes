@@ -917,7 +917,9 @@ Once it exists, the gate:
 - runs `scripts/check` in a throwaway copy of what's staged instead, when
   it has a `# Gate: copy` line, so an agent can go on with its next change
   while a slow gate runs; only staging something meanwhile refuses the
-  commit. `VIBES_GATE_CHECKOUT` names the checkout the copy stands for,
+  commit, which `git rm` and `git mv` do too. The gate looks at what's
+  staged every 2 seconds and stops the check as soon as it changes,
+  rather than refusing at the end of a long run. `VIBES_GATE_CHECKOUT` names the checkout the copy stands for,
   and the project's `scripts/check-cleanup`, when it has one, runs in the
   copy before it's removed, to remove what the checks started there, such
   as a container. The commit-gate skill says when a project should opt in
