@@ -43,11 +43,11 @@ import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 
+from check_cleanup import clean_up
 from unsigned_git import unsigned
 
 BREACHES = Path("scripts") / "breaches"
 CHECK = Path("scripts") / "check"
-CLEANUP = Path("scripts") / "check-cleanup"
 LOGS = Path(".vibes") / "rules-bite"
 HEADER = re.compile(r"^(Rule|Fails with):\s*(.*?)\s*$")
 TIMEOUT = 3600
@@ -123,34 +123,6 @@ def staged_commit(root: Path) -> str:
     )
     parent = ["-p", "HEAD"] if head.returncode == 0 else []
     return git("commit-tree", tree, *parent, "-m", "Staged", cwd=root)
-
-
-def clean_up(work: Path) -> None:
-    """Run the project's scripts/check-cleanup in the worktree, when it has
-    one, and report its failure.
-    """
-    script = work / CLEANUP
-    if not os.access(script, os.X_OK):
-        return
-    try:
-        run = subprocess.run(
-            [str(script)],
-            cwd=work,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=TIMEOUT,
-            env=unsigned(os.environ),
-        )
-    except (subprocess.TimeoutExpired, OSError) as error:
-        print(f"rules-bite: {CLEANUP} failed: {error}", file=sys.stderr)
-        return
-    if run.returncode != 0:
-        print(
-            f"rules-bite: {CLEANUP} failed, so what it removes may be left behind:",
-            file=sys.stderr,
-        )
-        print(run.stdout + run.stderr, file=sys.stderr, end="")
 
 
 def check(root: Path, work: Path, commit: str, patch: Path, log: Path) -> str:
@@ -248,7 +220,7 @@ def main(argv: Sequence[str]) -> int:
                 print(f"{verdict} {path}")
                 failed += verdict != "BITES"
         finally:
-            clean_up(work)
+            clean_up(work, "rules-bite")
             subprocess.run(
                 ["git", "worktree", "remove", "--force", str(work)],
                 cwd=root,
