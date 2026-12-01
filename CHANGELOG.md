@@ -8,6 +8,8 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+## [0.9.7] - 2026-12-01
+
 ### Changed
 
 - **An audit failure already on the base no longer holds up a task.**
@@ -790,7 +792,8 @@ The first versioned release.
 - **A worked example** of a large, unattended run, in
   [`docs/example/`](docs/example/README.md).
 
-[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.9.6...HEAD
+[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.9.7...HEAD
+[0.9.7]: https://github.com/softwareforliberty/vibes/compare/v0.9.6...v0.9.7
 [0.9.6]: https://github.com/softwareforliberty/vibes/compare/v0.9.5...v0.9.6
 [0.9.5]: https://github.com/softwareforliberty/vibes/compare/v0.9.4...v0.9.5
 [0.9.4]: https://github.com/softwareforliberty/vibes/compare/v0.9.3...v0.9.4
