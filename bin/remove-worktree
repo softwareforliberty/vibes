@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+#
+# Removes a linked worktree once the project's scripts/check-cleanup has run
+# in it, so what the project's checks started for it doesn't outlive it:
+#
+#   remove-worktree <dir>
+#
+# lib/remove_worktree/cli.py describes what it does. Exits 0 when the
+# worktree is gone, 1 when it couldn't be removed, and 2 on a usage error.
+# Needs Python 3.9 or later.
+
+set -euo pipefail
+
+ROOT="$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/.."
+readonly ROOT
+
+# -I ignores PYTHON* variables and the user's site directory, and -S skips
+# site, so nothing outside the plugin is imported. -I also leaves the
+# script's own directory off the path, so lib/ is added here.
+exec python3 -I -S -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); from remove_worktree.cli import main; sys.exit(main(sys.argv[1:]))' \
+  "${ROOT}/lib" "$@"

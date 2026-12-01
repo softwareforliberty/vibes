@@ -52,6 +52,10 @@ while holding it to the standards of careful, experienced developers.
   already passed, as the workflows do alongside each review round of a
   task's rebuild and at the finish. It's in `lib/check_all/`,
   and its tests in `tests/check_all/`.
+- **`bin/remove-worktree`:** removes a worktree a skill made, such as the
+  audit's, once the project's `scripts/check-cleanup` has run in it, so
+  the containers and volumes its checks started don't outlive it. It's in
+  `lib/remove_worktree/`, and its tests in `tests/remove_worktree/`.
 - **`bin/tracker`:** reaches the project's issue tracker through the
   commands it names in `.vibes-tracker`, only as you approved them, as
   [Your issue tracker](#your-issue-tracker) says. It's in `lib/tracker/`,

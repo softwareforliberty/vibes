@@ -507,9 +507,11 @@ working there, such as running `scripts/test-one` at the same time.
 When `scripts/check` starts something that outlives it, such as a
 container named after the folder it runs in, add an executable
 `scripts/check-cleanup` that removes it. The gate runs it in the copy, with
-the same `VIBES_GATE_CHECKOUT`, just before it removes the copy, and
-`bin/rules-bite` runs it in its own throwaway copy too. Its failure is
-reported, but never blocks the commit.
+the same `VIBES_GATE_CHECKOUT`, just before it removes the copy.
+`bin/rules-bite` runs it in its own throwaway copy too, and
+`bin/remove-worktree` in each worktree the skills remove, such as the
+audit's and the slow tests'. Its failure is reported, but never blocks the
+commit.
 
 ## Rules for every commit
 
