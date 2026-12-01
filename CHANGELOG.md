@@ -22,6 +22,11 @@ guides behave, and says so under **Changed**.
   checked. Solibre's fixers lost 22 minutes to a commit of tests without
   their code and an unchanged retry, and ran a 221-test file whole twice,
   for 70 and 47 minutes, where one test took under a minute.
+- **The vibe's main agent treats the audit as finished only when its
+  background task reports,** and its log ends with the `exit` line, and
+  only then removes its worktree. Solibre's main agent read
+  `SMOKE TEST FAILED` partway through the audit's log, removed its
+  worktree and container, and so lost an 86-minute audit.
 
 ## [0.9.4] - 2026-11-30
 

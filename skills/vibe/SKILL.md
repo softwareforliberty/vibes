@@ -894,8 +894,8 @@ below that mention one don't apply.
 
    It runs `scripts/check --all`, unless it already passed on the same
    files, and its log ends with `PASSED` or `FAILED`. Record the commit it
-   checks in `state.md`, and when it ends, remove the worktree with
-   `git worktree remove --force .vibes/<name>/check-all`. On `FAILED`,
+   checks in `state.md`, and when its background task reports, remove the
+   worktree with `git worktree remove --force .vibes/<name>/check-all`. On `FAILED`,
    give the log to the round's fixer with its findings. If that fixer has
    started, or the round needs none, give it to a fresh `vibes:builder` in
    `fix` mode once no other fixer is running, since two on the branch
@@ -935,10 +935,15 @@ cd .vibes/<name>/audit && scripts/audit > ../audit.log 2>&1; echo "exit $?" >> .
 ```
 
 Run the second command in the background, record the audited commit in
-`state.md`, and carry on with the review. When it finishes, give its
-failures to the next builder in `fix` mode, with the round's findings, or
-to a builder of their own if the rounds are over, and remove the worktree
-with `git worktree remove --force .vibes/<name>/audit`.
+`state.md`, and carry on with the review. It has finished only when its
+background task reports, and its log ends with the `exit` line. A failure
+earlier in the log, such as `SMOKE TEST FAILED`, comes from one of its
+steps while the rest still run, so don't remove its worktree, or a
+container or anything else it started, before then: its later steps would
+fail on what's gone. When it finishes, give its failures to the next
+builder in `fix` mode, with the round's findings, or to a builder of their
+own if the rounds are over, and remove the worktree with
+`git worktree remove --force .vibes/<name>/audit`.
 
 ## Phase 8: Finish
 
