@@ -607,9 +607,11 @@ apply to it.
    each finding to the round's `responses.md`, and replies with what it
    did and anything it left to you, such as a fix that would change what
    the user asked for. Ask the user about each of those, then give the
-   answers to a fresh fixer. For a small task's spec, which you wrote,
-   decide on and fix the findings yourself. In the rebuild phase, check
-   the fixer's commits are on the right branch and the working tree is
+   answers to a fresh fixer at once, without waiting for slow tests or an
+   audit still running: a failure of theirs goes to a later fixer. For a
+   small task's spec, which you wrote, decide on and fix the findings
+   yourself. In the rebuild phase, once the round's last fixer is done,
+   check its commits are on the right branch and the working tree is
    clean, then start the slow tests at its head, once any earlier run of
    them has ended, in a worktree of their own as Phase 6 step 5 says.
    Start the next round alongside them, without waiting, and give a

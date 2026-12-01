@@ -27,6 +27,9 @@ guides behave, and says so under **Changed**.
   only then removes its worktree. Solibre's main agent read
   `SMOKE TEST FAILED` partway through the audit's log, removed its
   worktree and container, and so lost an 86-minute audit.
+- **The fixer for the user's answers starts at once,** without waiting for
+  slow tests or an audit still running. Solibre's waited 59 minutes for
+  `check-all` after the user had answered.
 
 ## [0.9.4] - 2026-11-30
 
