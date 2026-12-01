@@ -8,6 +8,8 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+## [0.9.5] - 2026-12-01
+
 ### Changed
 
 - **A gate that checks a copy stops as soon as what's staged changes,**
@@ -763,7 +765,8 @@ The first versioned release.
 - **A worked example** of a large, unattended run, in
   [`docs/example/`](docs/example/README.md).
 
-[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.9.4...HEAD
+[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.9.5...HEAD
+[0.9.5]: https://github.com/softwareforliberty/vibes/compare/v0.9.4...v0.9.5
 [0.9.4]: https://github.com/softwareforliberty/vibes/compare/v0.9.3...v0.9.4
 [0.9.3]: https://github.com/softwareforliberty/vibes/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/softwareforliberty/vibes/compare/v0.9.1...v0.9.2
