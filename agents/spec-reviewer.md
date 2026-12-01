@@ -105,6 +105,13 @@ Also check:
   committed together with the code that implements it.
 - **Design:** the code is structured as `design.md` describes, or the design
   was updated first. The architecture reviewer judges the design itself.
+- **Failures already on the base:** an audit check recorded in
+  `.vibes/<task>/already-on-base.md` doesn't count against a requirement
+  that the audit or the checks pass, when its evidence holds: both runs
+  are of the same check, the base's is recent, and the branch has no
+  finding the base doesn't, or a result no worse than the base's. Check
+  that against the outputs it names. A failure without that evidence is
+  the branch's.
 
 ## Rounds after the first
 

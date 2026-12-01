@@ -8,6 +8,18 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Changed
+
+- **An audit failure already on the base no longer holds up a task.**
+  Before fixing a failed audit check, the builder runs it at the commit
+  the branch started from. It fixes only the findings the branch added,
+  and records the rest, with both runs' results, in
+  `.vibes/<task>/already-on-base.md`. The spec reviewer accepts that
+  record as evidence, and the finish reports each as a task of its own
+  for the base. Solibre's vibe 6 was held up by its development image's
+  vulnerability scan: the branch's 266 findings were all among master's
+  1,263, and the scan's database grows every day.
+
 ## [0.9.6] - 2026-12-01
 
 ### Fixed

@@ -951,10 +951,22 @@ own if the rounds are over, and remove the worktree with
 `"${CLAUDE_PLUGIN_ROOT}/bin/remove-worktree" .vibes/<name>/audit`, which
 cleans up after it the same way.
 
+**A failure already on the base doesn't hold up the task.** The builder
+first runs each failed check at the commit the branch started from,
+`git merge-base <base> HEAD`, as its definition says. It fixes only what
+the branch added, and records the rest in
+`.vibes/<name>/already-on-base.md`, with both runs' results as evidence.
+Those aren't the task's to fix, and the spec reviewer doesn't hold them
+against it: report each to the user at the finish, as a task of its own.
+Without this, a check that the base already fails, such as a
+vulnerability scan whose database grows every day, blocks every task
+until someone fixes the base.
+
 ## Phase 8: Finish
 
 1. **Finish the audit** from Phase 7: wait for it if it's still running,
-   and have its failures fixed if they haven't been. Run it again, the
+   and have its failures fixed if they haven't been, apart from those in
+   `already-on-base.md`. Run it again, the
    same way, only when a commit since the audited one changed the
    project's dependencies, such as a manifest or lock file. The review's
    fixes went through the gate and the reviewers.
@@ -982,6 +994,9 @@ cleans up after it the same way.
    - the guides the task added to the gate, and any files no guide covers
    - the rebuild branch and its commits (`git log --oneline <base>..HEAD`),
      and the commit the audit checked
+   - each audit failure in `already-on-base.md`: the check, how many
+     findings the base and the branch had, and that it needs a task of its
+     own on the base
    - the spec and design in the spec directory, every change made to the
      spec after it was approved, and the spec reviewer's final coverage
    - the research notes the spec and design cite, each with its answer in

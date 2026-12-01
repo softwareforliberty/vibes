@@ -178,6 +178,33 @@ number, then `fixed <commit>`, `deferred: <reason>`, `rejected: <reason>`
 or `left to the main agent: <why>`. For failures given in the brief, such
 as the audit's, fix each one the same way.
 
+**Before fixing a failed audit check, see whether the base fails it too.**
+Run that check alone at the commit the branch started from,
+`git merge-base <base> HEAD`, in a worktree of its own
+(`git worktree add --detach .vibes/<task>/base <commit>`), with the
+command the project's `scripts/audit` runs for it. Run it now, not from
+an old log: a check that reads a database the network updates, such as a
+vulnerability scan, can change from one day to the next. If the check
+can't be run alone, run the whole audit there. Remove the worktree with
+`${CLAUDE_PLUGIN_ROOT}/bin/remove-worktree` when done. Then:
+
+- **The base passes:** the failure is the branch's. Fix it.
+- **The base fails too:** compare the two runs' findings, such as the
+  vulnerabilities, functions or duplicated blocks each names. Fix the
+  findings the branch added. The rest are already on the base: don't fix
+  them, since they aren't this task's. When the findings can't be told
+  apart one by one, as with a single score, the failure counts as already
+  on the base only if the branch's result is no worse than the base's.
+- **The check can't run at the base,** such as when the base lacks
+  something it needs: the failure is the branch's.
+
+Record each check that fails on the base in
+`.vibes/<task>/already-on-base.md`: the check, the base commit and the
+branch's, each one's result (such as `266 findings in 18 packages`
+against `1,263 in 77`), where each run's output is kept, and the commits
+that fixed what the branch added. Never weaken a check, or add an
+exception to one, to make it pass on the base's findings.
+
 ## Every commit
 
 - **The gate runs on every commit.** It runs `scripts/check`, and refuses
