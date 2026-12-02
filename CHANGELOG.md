@@ -18,6 +18,12 @@ guides behave, and says so under **Changed**.
   in Solibre. The rule is in `hooks/lib/documents.sh`, and the guide map
   now knows `LICENCE*`, `CONTRIBUTORS*`, `LICENSES/*` and `*.license`.
 
+### Fixed
+
+- **Code moved into a document is no longer one.** The gate looked only
+  at a renamed file's new path, so `git mv scripts/build.sh
+  docs/build.md` ran only the static checks; it now counts both paths.
+
 ## [0.9.8] - 2026-12-02
 
 ### Changed

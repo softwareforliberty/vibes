@@ -64,7 +64,7 @@ whose code is thrown away, and files git ignores.
    or `CONTRIBUTORS` in capitals, with or without a suffix such as
    `-MPL` or `.txt`, REUSE's `LICENSES/*.txt`, and its `.license` notes.
    Test data, such as a Markdown fixture under `tests/`, isn't a
-   document. It doesn't run it again for the very commit it just
+   document, and nor is code moved or renamed into one. It doesn't run it again for the very commit it just
    passed, on the same parent, with the same staged files, in the same
    mode, as when a retry follows a refused commit message: git runs the
    gate before it reads the message.

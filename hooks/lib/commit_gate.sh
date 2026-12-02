@@ -76,9 +76,10 @@ gate::err() {
 }
 
 # Returns 0 when every staged change is to a document (hooks/lib/documents.sh),
-# so the tests needn't run.
+# so the tests needn't run. A file moved or renamed counts as both of its
+# paths, so code moved into a document isn't one.
 gate::docs_only() {
-  git diff --cached --name-only -z | documents::all >/dev/null
+  git diff --cached --name-only --no-renames -z | documents::all >/dev/null
 }
 
 # Returns 0 when scripts/check covers every guide the staged files need, as

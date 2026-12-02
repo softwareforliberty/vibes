@@ -129,6 +129,23 @@ class DocsOnlyTest(unittest.TestCase):
                 os.remove(self.log)
                 self.git("rm", "-q", "-f", path)
 
+    def test_code_moved_to_a_document_runs_everything(self) -> None:
+        self.write("scripts/build.sh", "text\n")
+        self.git("add", "scripts/build.sh")
+        self.git(
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "commit",
+            "-q",
+            "-m",
+            "Add the build",
+        )
+        os.makedirs(os.path.join(self.repo, "docs"))
+        self.git("mv", "scripts/build.sh", "docs/build.md")
+        self.assertEqual(self.gate("docs/build.md"), "<none>")
+
     def test_code_runs_everything(self) -> None:
         self.assertEqual(self.gate("scripts/build.sh"), "<none>")
 
