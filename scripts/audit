@@ -18,14 +18,24 @@ set -euo pipefail
 
 failed=()
 
-# Runs one check, printing its output only when it fails.
+# Prints the date and time, for the lines before and after each check.
+now() {
+  date '+%F %T'
+}
+
+# Runs one check, printing its output only when it fails. A line with the
+# time comes before it, and one with the time and its seconds after it,
+# whether it passes or fails, so a log shows when each ran and how long.
 check() {
-  local name="$1" output
+  local name="$1" output started="${SECONDS}" status=0
   shift
-  if output="$("$@" 2>&1)"; then
-    printf 'ok: %s\n' "${name}"
+  printf '[%s] start: %s\n' "$(now)" "${name}"
+  output="$("$@" 2>&1)" || status=$?
+  if ((status == 0)); then
+    printf '[%s] ok: %s (%d s)\n' "$(now)" "${name}" "$((SECONDS - started))"
   else
-    printf '==> %s failed:\n%s\n' "${name}" "${output}"
+    printf '[%s] ==> %s failed (%d s):\n%s\n' "$(now)" "${name}" \
+      "$((SECONDS - started))" "${output}"
     failed+=("${name}")
   fi
 }
@@ -43,7 +53,7 @@ main() {
   cd -- "$(git rev-parse --show-toplevel)"
 
   if already_passed; then
-    printf 'ok: all checks and tests (already passed on this tree)\n'
+    printf '[%s] ok: all checks and tests (already passed on this tree)\n' "$(now)"
   else
     check 'all checks and tests' scripts/check --all
   fi
