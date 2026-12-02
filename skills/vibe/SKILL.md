@@ -612,7 +612,8 @@ apply to it.
    small task's spec, which you wrote, decide on and fix the findings
    yourself. In the rebuild phase, once the round's last fixer is done,
    check its commits are on the right branch and the working tree is
-   clean, then start the slow tests at its head, once any earlier run of
+   clean, then start the slow tests at its head, unless the branch is
+   still documents only (Phase 6 step 5), once any earlier run of
    them has ended, in a worktree of their own as Phase 6 step 5 says.
    Start the next round alongside them, without waiting, and give a
    `FAILED` to that round's fixer.
@@ -912,6 +913,16 @@ below that mention one don't apply.
    before round 1 instead, and tell the user, as the commit-gate skill's
    Step 5 asks them to run in a worktree.
 
+   **A branch of documents only skips the slow tests and the audit.** When
+   `"${CLAUDE_PLUGIN_ROOT}/bin/docs-only" <base>` prints `DOCUMENTS ONLY`,
+   every file the branch changed is a document by the gate's rule, such
+   as a spec, a guide or a licence file, and the gate already ran the
+   static checks on each of its commits: no test can catch what a
+   document broke. Don't start the slow tests, here or after a review
+   round, nor the audit in Phase 7, and skip Phase 8's `check-all`. Tell
+   the user, in the progress line. Run `docs-only` again before each of
+   those: once the branch changes any other file, they run as usual.
+
 By the end of the build, every entry is ticked off, the slow tests are
 running, and the spec and design hold every change from the spike phase.
 
@@ -930,7 +941,7 @@ requirement it reports. The spec reviewer's final verdict must be
 `APPROVED`, with every requirement met and tested.
 
 **Run the audit alongside the review.** If the project has `scripts/audit`,
-start it once the slow tests from Phase 6 step 5 end, so the two heaviest
+and the branch isn't documents only (Phase 6 step 5), start it once the slow tests from Phase 6 step 5 end, so the two heaviest
 runs don't slow each other, on the rebuild branch's head then, in a
 worktree of its own so the fixers' commits don't change what it checks:
 
@@ -968,7 +979,7 @@ until someone fixes the base.
 
 ## Phase 8: Finish
 
-1. **Finish the audit** from Phase 7: wait for it if it's still running,
+1. **Finish the audit** from Phase 7, if one ran: wait for it if it's still running,
    and have its failures fixed if they haven't been, apart from those in
    `already-on-base.md`. Run it again, the
    same way, only when a commit since the audited one changed the
@@ -976,7 +987,9 @@ until someone fixes the base.
    fixes went through the gate and the reviewers.
 2. Once any run of the slow tests has ended, check `git status` is clean
    and `"${CLAUDE_PLUGIN_ROOT}/bin/check-all"` prints `PASSED` (at once,
-   when nothing changed since its last run), and that
+   when nothing changed since its last run; for a branch of documents
+   only, skip it: the gate's static checks on its last commit cover it),
+   and that
    every boundary rule still bites:
    `"${CLAUDE_PLUGIN_ROOT}/bin/rules-bite"` prints `BITES` for each
    breach, or `NO BREACHES` for a task with no design. Have anything else

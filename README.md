@@ -53,6 +53,10 @@ while holding it to the standards of careful, experienced developers.
   task's rebuild and at the finish. With `--passed`, it only says whether
   they did, so the audit can skip them. It's in `lib/check_all/`,
   and its tests in `tests/check_all/`.
+- **`bin/docs-only`:** says whether a branch changed only documents since
+  it left its base, by the gate's rule, so the vibe can skip the slow
+  tests and the audit for it. The rule is in `hooks/lib/documents.sh`,
+  and its tests in `tests/docs_only/`.
 - **`bin/remove-worktree`:** removes a worktree a skill made, such as the
   audit's, once the project's `scripts/check-cleanup` has run in it, so
   the containers and volumes its checks started don't outlive it. It's in
@@ -960,7 +964,8 @@ tests; the slow ones, such as boot or smoke tests, run with
 `scripts/check --all`, alongside each review round of a task's rebuild and
 before the task finishes. They run through vibes' `bin/check-all`,
 which remembers each set of files that passed, so a tree that already
-passed isn't run again.
+passed isn't run again. A task that changed only documents runs neither
+them nor the audit.
 
 Alongside it, `scripts/check-file` runs the per-file checks, formatting in
 rewrite mode and linting, on the files it's given. The plugin runs it on

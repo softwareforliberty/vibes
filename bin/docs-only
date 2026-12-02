@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+#
+# Says whether a branch changed only documents since it left its base:
+#
+#   docs-only <base>
+#
+# Compares HEAD with where it left <base> (git diff <base>...HEAD), by the
+# commit gate's rule for a document (hooks/lib/documents.sh). A file moved
+# or renamed counts as both of its paths, and a deleted file as its path.
+# Prints one line:
+#
+#   DOCUMENTS ONLY                every changed file is a document
+#   NOT ONLY DOCUMENTS: <path>    the first that isn't
+#   NOTHING CHANGED               the branch changed no file
+#
+# Exits 0 for DOCUMENTS ONLY, 1 otherwise, and 2 on an error, such as an
+# unknown base. The vibe workflow skips the slow tests and the audit for a
+# branch of documents only.
+
+set -euo pipefail
+
+LIB="$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/../hooks/lib"
+readonly LIB
+# shellcheck source=hooks/lib/documents.sh
+source "${LIB}/documents.sh"
+
+err() {
+  printf 'docs-only: %s\n' "$*" >&2
+}
+
+main() {
+  if (($# != 1)); then
+    printf 'usage: docs-only <base>\n' >&2
+    return 2
+  fi
+  local base="$1" root fork first
+  root="$(git rev-parse --show-toplevel)" || return 2
+  if ! fork="$(git -C "${root}" merge-base -- "${base}" HEAD 2>/dev/null)"; then
+    err "no common commit with ${base}"
+    return 2
+  fi
+  if first="$(git -C "${root}" diff --name-only --no-renames -z "${fork}" HEAD \
+    | documents::all)"; then
+    printf 'DOCUMENTS ONLY\n'
+    return 0
+  fi
+  if [[ -z "${first}" ]]; then
+    printf 'NOTHING CHANGED\n'
+  else
+    printf 'NOT ONLY DOCUMENTS: %s\n' "${first}"
+  fi
+  return 1
+}
+
+main "$@"

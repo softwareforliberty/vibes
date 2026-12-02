@@ -10,6 +10,14 @@ guides behave, and says so under **Changed**.
 
 ### Changed
 
+- **A vibe that changes only documents skips the slow tests and the
+  audit.** The new `bin/docs-only <base>` says whether every file the
+  branch changed is a document by the gate's rule, such as a spec, a guide
+  or a licence file; when it is, the vibe skill runs neither
+  `scripts/check --all` nor `scripts/audit`, and checks again before each
+  run, so a branch that gains any other file gets both as usual. A
+  documentation task in Solibre ran both, which take hours there.
+
 - **Licence files count as documents.** A commit of only `LICENSE`,
   `COPYING`, `NOTICE`, `AUTHORS` or `CONTRIBUTORS` (in capitals, with or
   without a suffix such as `-MPL` or `.txt`), REUSE's `LICENSES/*.txt`
