@@ -8,6 +8,17 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Changed
+
+- **The audit no longer runs the slow tests again on files that just
+  passed them.** The vibe hands the audit the tree `check-all` passed, in
+  `VIBES_CHECK_ALL_PASSED`, from the new `check-all --passed`, and the
+  commit-gate skill now tells a project's `scripts/audit` to skip
+  `scripts/check --all` when that's the tree it's checking. Solibre's
+  audit of `ac70a1df` ran for 6 hours 21 minutes, starting with
+  `scripts/check --all` on the commit `check-all` had just passed, which
+  had taken about an hour.
+
 ## [0.9.7] - 2026-12-01
 
 ### Changed

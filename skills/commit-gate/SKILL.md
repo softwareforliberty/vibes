@@ -408,6 +408,29 @@ tests. It follows the same rules as
 `scripts/check`. The vibe workflow runs it before finishing a task, and CI
 should run it too.
 
+**Skip the slow tests when they already passed on the same files.** The
+vibe runs `scripts/check --all` through `bin/check-all` first, and starts
+the audit only once that has ended, on the same commit. It then sets
+`VIBES_CHECK_ALL_PASSED` to the tree that passed. When that's the tree of
+`HEAD` (`git rev-parse 'HEAD^{tree}'`) and `git status --porcelain` is
+empty, the audit reports the step as passed without running it. Here
+`check` is the audit's own function that runs one step and records its
+result, as `scripts/check` has:
+
+```bash
+if [[ -n "${VIBES_CHECK_ALL_PASSED:-}" \
+  && "${VIBES_CHECK_ALL_PASSED}" == "$(git rev-parse 'HEAD^{tree}')" \
+  && -z "$(git status --porcelain)" ]]; then
+  printf 'ok: slow tests (already passed on this tree)\n'
+else
+  check 'slow tests' scripts/check --all
+fi
+```
+
+Anywhere else, such as in CI, it isn't set, and the audit runs them. A
+project whose slow tests take most of an hour runs them once a task
+instead of twice.
+
 The vibe workflow runs both `scripts/audit` and `scripts/check --all` in a
 fresh worktree of the repository, beside the checkout, so the review's
 commits don't change what they check. Both must pass there: fetch

@@ -936,8 +936,12 @@ worktree of its own so the fixers' commits don't change what it checks:
 
 ```sh
 git worktree add --detach .vibes/<name>/audit <head>
-cd .vibes/<name>/audit && scripts/audit > ../audit.log 2>&1; echo "exit $?" >> ../audit.log
+cd .vibes/<name>/audit && VIBES_CHECK_ALL_PASSED="$("${CLAUDE_PLUGIN_ROOT}/bin/check-all" --passed)" scripts/audit > ../audit.log 2>&1; echo "exit $?" >> ../audit.log
 ```
+
+`check-all --passed` prints the tree when the slow tests already passed
+on these files, so an audit that follows the commit-gate skill's Step 5
+skips running them again; otherwise it prints nothing, and they run.
 
 Run the second command in the background, record the audited commit in
 `state.md`, and carry on with the review. It has finished only when its
