@@ -21,7 +21,9 @@ for each:
     ELSEWHERE <patch>   scripts/check failed, but not saying what's expected
     STALE <patch>       the breach no longer applies to the code
 
-Each run's output is kept in .vibes/rules-bite/<patch>.log. When the
+Each breach's line comes after two with the time its run started and the
+time and seconds it ended (lib/timing). Each run's output is kept in
+.vibes/rules-bite/<patch>.log. When the
 project has an executable scripts/check-cleanup, it runs in the worktree
 just before the worktree is removed, to remove what scripts/check started
 for it, such as a container; a failure is reported but changes no verdict. Curly and
@@ -44,6 +46,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from check_cleanup import clean_up
+from timing import timed
 from unsigned_git import unsigned
 
 BREACHES = Path("scripts") / "breaches"
@@ -214,7 +217,8 @@ def main(argv: Sequence[str]) -> int:
                 )
                 patch.write_bytes(shown.stdout)
                 try:
-                    verdict = check(root, work, commit, patch, logs / f"{name}.log")
+                    with timed(path):
+                        verdict = check(root, work, commit, patch, logs / f"{name}.log")
                 finally:
                     patch.unlink()
                 print(f"{verdict} {path}")

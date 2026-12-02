@@ -13,6 +13,8 @@ import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# The date and time that lib/timing prints around a step.
+STAMP = r"\[\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\]"
 SCRIPT = os.path.join(ROOT, "bin", "rules-bite")
 
 CHECK = """#!/bin/sh
@@ -91,9 +93,17 @@ class RulesBiteTest(Project):
     def test_a_rule_that_still_bites(self) -> None:
         result = self.bite()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(
-            result.stdout, "BITES scripts/breaches/edge-entry-points.patch\n"
+        lines = result.stdout.splitlines()
+        self.assertEqual(len(lines), 3, result.stdout)
+        self.assertRegex(
+            lines[0],
+            rf"\A{STAMP} start: scripts/breaches/edge-entry-points.patch\Z",
         )
+        self.assertRegex(
+            lines[1],
+            rf"\A{STAMP} end: scripts/breaches/edge-entry-points.patch \(\d+ s\)\Z",
+        )
+        self.assertEqual(lines[2], "BITES scripts/breaches/edge-entry-points.patch")
         with open(
             os.path.join(self.repo, ".vibes", "rules-bite", "edge-entry-points.log"),
             encoding="utf-8",

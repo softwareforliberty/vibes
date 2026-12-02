@@ -12,6 +12,8 @@ import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# The date and time that lib/timing prints around a step.
+STAMP = r"\[\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\]"
 TOOL = os.path.join(ROOT, "bin", "remove-worktree")
 
 
@@ -83,6 +85,19 @@ class RemoveWorktreeTest(unittest.TestCase):
         self.assertEqual(self.cleaned(), [self.tree])
         self.assertFalse(os.path.exists(self.tree))
         self.assertFalse(self.listed())
+
+    def test_times_the_cleanup(self) -> None:
+        self.add_tree()
+        lines = self.remove(self.tree).stdout.splitlines()
+        self.assertEqual(len(lines), 2)
+        self.assertRegex(
+            lines[0],
+            rf"\A{STAMP} start: scripts/check-cleanup\Z",
+        )
+        self.assertRegex(
+            lines[1],
+            rf"\A{STAMP} end: scripts/check-cleanup \(\d+ s\)\Z",
+        )
 
     def test_removes_a_worktree_with_uncommitted_changes(self) -> None:
         self.add_tree()

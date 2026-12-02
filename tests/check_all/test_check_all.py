@@ -12,6 +12,8 @@ import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# The date and time that lib/timing prints around a step.
+STAMP = r"\[\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\]"
 TOOL = os.path.join(ROOT, "bin", "check-all")
 
 
@@ -159,6 +161,27 @@ class CheckAllTest(unittest.TestCase):
         os.remove(os.path.join(self.repo, "scripts", "check"))
         self.commit("Drop the check")
         self.assertEqual(self.run_tool().returncode, 2)
+
+    def test_times_the_run(self) -> None:
+        for then, verdict in (("true", "PASSED"), ("false", "FAILED")):
+            with self.subTest(verdict=verdict):
+                self.check(then)
+                self.commit(verdict)
+                lines = self.run_tool().stdout.splitlines()
+                self.assertRegex(
+                    lines[0],
+                    rf"\A{STAMP} start: scripts/check --all\Z",
+                )
+                self.assertRegex(
+                    lines[-2],
+                    rf"\A{STAMP} end: scripts/check --all \(\d+ s\)\Z",
+                )
+                self.assertTrue(lines[-1].startswith(verdict))
+
+    def test_a_run_skipped_prints_no_times(self) -> None:
+        self.run_tool()
+        self.assertNotIn("start:", self.run_tool().stdout)
+        self.assertNotIn("start:", self.run_tool(None, "--passed").stdout)
 
     def test_passed_prints_a_tree_that_passed_and_runs_nothing(self) -> None:
         self.run_tool()

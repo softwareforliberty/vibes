@@ -11,7 +11,9 @@ checkout after it joins. A tree that failed is run again every time.
 
 The working tree must be clean, so that the tree that's run is the one
 that's recorded; check-all refuses one with changes, staged or not, or
-with untracked files. It prints the run's output, then one line:
+with untracked files. It prints the run's output, between lines with the
+time it started and the time and seconds it ended (lib/timing), then one
+line:
 
     PASSED <tree>             it ran and passed
     PASSED <tree> (already)   it passed on this tree before, so didn't run
@@ -36,6 +38,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from timing import timed
 from unsigned_git import unsigned
 
 RECORD = "vibes-check-all-passed"
@@ -123,9 +126,10 @@ def main(argv: list[str]) -> int:
     if tree in trees:
         print(f"PASSED {tree} (already)")
         return 0
-    status_code = subprocess.run(
-        [str(check), "--all"], cwd=root, check=False, env=unsigned(os.environ)
-    ).returncode
+    with timed("scripts/check --all"):
+        status_code = subprocess.run(
+            [str(check), "--all"], cwd=root, check=False, env=unsigned(os.environ)
+        ).returncode
     if status_code != 0:
         print(f"FAILED {tree}")
         return 1

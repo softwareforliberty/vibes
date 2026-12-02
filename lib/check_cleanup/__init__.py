@@ -5,6 +5,8 @@ or volumes named after the checkout, removes them in scripts/check-cleanup.
 The tools that make a worktree of their own and remove it, such as
 rules-bite and remove-worktree, run it there first, as the commit gate
 does in its copy. Its failure is reported, and the worktree still goes.
+Its run is printed between lines with the time it started and the time
+and seconds it ended (lib/timing).
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from timing import timed
 from unsigned_git import unsigned
 
 CLEANUP = Path("scripts") / "check-cleanup"
@@ -28,15 +31,16 @@ def clean_up(work: Path, tool: str) -> None:
     if not os.access(script, os.X_OK):
         return
     try:
-        run = subprocess.run(
-            [str(script)],
-            cwd=work,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=TIMEOUT,
-            env=unsigned(os.environ),
-        )
+        with timed(str(CLEANUP)):
+            run = subprocess.run(
+                [str(script)],
+                cwd=work,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=TIMEOUT,
+                env=unsigned(os.environ),
+            )
     except (subprocess.TimeoutExpired, OSError) as error:
         print(f"{tool}: {CLEANUP} failed: {error}", file=sys.stderr)
         return
