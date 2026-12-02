@@ -98,7 +98,7 @@ knows it only by its agent type.
 
    ```sh
    git worktree add --detach .vibes/pr-<slug>/wt HEAD
-   cd .vibes/pr-<slug>/wt && scripts/check --all > ../check.txt 2>&1; echo "exit $? at $(git rev-parse --short HEAD)" >> ../check.txt
+   cd .vibes/pr-<slug>/wt && date '+start %F %T' > ../check.txt && scripts/check --all >> ../check.txt 2>&1; echo "exit $? at $(git rev-parse --short HEAD) $(date '+%F %T')" >> ../check.txt
    ```
 
    Then remove the worktree with

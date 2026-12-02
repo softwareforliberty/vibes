@@ -180,10 +180,18 @@ Rules for the script:
   one commit attempt shows every problem, but if any failed it stops
   there, without running the tests: they're the slow part, and the commit
   is blocked anyway.
-- **Each check prints one line when it passes,** and its full output only
-  when it fails. Agents read every line the gate prints, on every commit,
-  so a passing check's output is wasted. The skeleton's `check` function
-  holds each check's output back until it knows the result.
+- **Each check prints its full output only when it fails.** Agents read
+  every line the gate prints, on every commit, so a passing check's output
+  is wasted. The skeleton's `check` function holds each check's output
+  back until it knows the result.
+- **Each check is timed.** It prints a line with the date and time before
+  it starts, and one with the time and its seconds when it ends, whether
+  it passes or fails, so any log of the run shows when each step ran and
+  how long it took, and a step that hangs shows when it started. Solibre's
+  audit once ran for over six hours with no times anywhere, so nobody
+  could say which step took them. A check run in the background prints
+  its start line when it starts and its end line when it ends.
+  `scripts/audit` does the same.
 - It needs no network access, and nothing outside the project's own
   development dependencies.
 - **Name the guides it checks** on a `# Guides:` line, and the files no
@@ -215,14 +223,23 @@ set -euo pipefail
 
 failed=()
 
-# Runs one check, printing its output only when it fails.
+# Prints the date and time, for the lines before and after each check.
+now() {
+  date '+%F %T'
+}
+
+# Runs one check, printing its output only when it fails, between a line
+# with the time it started and one with the time and its seconds.
 check() {
-  local name="$1" output
+  local name="$1" output started="${SECONDS}" status=0
   shift
-  if output="$("$@" 2>&1)"; then
-    printf 'ok: %s\n' "${name}"
+  printf '[%s] start: %s\n' "$(now)" "${name}"
+  output="$("$@" 2>&1)" || status=$?
+  if ((status == 0)); then
+    printf '[%s] ok: %s (%d s)\n' "$(now)" "${name}" "$((SECONDS - started))"
   else
-    printf '==> %s failed:\n%s\n' "${name}" "${output}"
+    printf '[%s] ==> %s failed (%d s):\n%s\n' "$(now)" "${name}" \
+      "$((SECONDS - started))" "${output}"
     failed+=("${name}")
   fi
 }
@@ -421,7 +438,7 @@ result, as `scripts/check` has:
 if [[ -n "${VIBES_CHECK_ALL_PASSED:-}" \
   && "${VIBES_CHECK_ALL_PASSED}" == "$(git rev-parse 'HEAD^{tree}')" \
   && -z "$(git status --porcelain)" ]]; then
-  printf 'ok: slow tests (already passed on this tree)\n'
+  printf '[%s] ok: slow tests (already passed on this tree)\n' "$(now)"
 else
   check 'slow tests' scripts/check --all
 fi

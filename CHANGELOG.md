@@ -10,6 +10,16 @@ guides behave, and says so under **Changed**.
 
 ### Changed
 
+- **Every step is timed.** `scripts/check` and `scripts/audit` print a
+  line with the date and time before each check, and one with the time
+  and its seconds after it, whether it passes or fails; the commit-gate
+  skill's skeleton and rules now ask the same of every project's.
+  `check-all`, `rules-bite` and the project cleanup print the same lines
+  around each run, through a shared `lib/timing`, and the audit's and the
+  pr skill's logs start and end with the time. Solibre's audit of
+  `ac70a1df` ran for 6 hours 21 minutes with no times anywhere, so nobody
+  could say which steps took them.
+
 - **The audit no longer runs the slow tests again on files that just
   passed them.** The vibe hands the audit the tree `check-all` passed, in
   `VIBES_CHECK_ALL_PASSED`, from the new `check-all --passed`, and the

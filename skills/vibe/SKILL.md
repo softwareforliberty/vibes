@@ -936,7 +936,7 @@ worktree of its own so the fixers' commits don't change what it checks:
 
 ```sh
 git worktree add --detach .vibes/<name>/audit <head>
-cd .vibes/<name>/audit && VIBES_CHECK_ALL_PASSED="$("${CLAUDE_PLUGIN_ROOT}/bin/check-all" --passed)" scripts/audit > ../audit.log 2>&1; echo "exit $?" >> ../audit.log
+cd .vibes/<name>/audit && date '+start %F %T' > ../audit.log && VIBES_CHECK_ALL_PASSED="$("${CLAUDE_PLUGIN_ROOT}/bin/check-all" --passed)" scripts/audit >> ../audit.log 2>&1; echo "exit $? $(date '+%F %T')" >> ../audit.log
 ```
 
 `check-all --passed` prints the tree when the slow tests already passed
