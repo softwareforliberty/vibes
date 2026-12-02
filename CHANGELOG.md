@@ -8,6 +8,16 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Changed
+
+- **Licence files count as documents.** A commit of only `LICENSE`,
+  `COPYING`, `NOTICE`, `AUTHORS` or `CONTRIBUTORS` (in capitals, with or
+  without a suffix such as `-MPL` or `.txt`), REUSE's `LICENSES/*.txt`
+  or its `.license` notes now runs only `scripts/check --static`, as
+  Markdown already did; before, it ran the fast tests, about 16 minutes
+  in Solibre. The rule is in `hooks/lib/documents.sh`, and the guide map
+  now knows `LICENCE*`, `CONTRIBUTORS*`, `LICENSES/*` and `*.license`.
+
 ## [0.9.8] - 2026-12-02
 
 ### Changed

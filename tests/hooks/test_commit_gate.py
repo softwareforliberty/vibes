@@ -98,6 +98,37 @@ class DocsOnlyTest(unittest.TestCase):
             self.gate("docs/specs/x/spec.md", "README.md", "docs/a.rst"), "--static"
         )
 
+    def test_licence_files_are_documents(self) -> None:
+        self.assertEqual(
+            self.gate(
+                "LICENSE",
+                "LICENCE",
+                "LICENSE.txt",
+                "LICENSE-MPL",
+                "COPYING",
+                "COPYING.LESSER",
+                "NOTICE",
+                "AUTHORS",
+                "CONTRIBUTORS",
+                "LICENSES/GPL-3.0-or-later.txt",
+                "LICENSES/MPL-2.0.txt",
+                "assets/logo.png.license",
+            ),
+            "--static",
+        )
+
+    def test_code_named_like_a_licence_runs_everything(self) -> None:
+        for path in (
+            "src/license.sh",
+            "LICENSE.sh",
+            "lib/notice.sh",
+            "LICENSES/fetch.sh",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(self.gate(path), "<none>")
+                os.remove(self.log)
+                self.git("rm", "-q", "-f", path)
+
     def test_code_runs_everything(self) -> None:
         self.assertEqual(self.gate("scripts/build.sh"), "<none>")
 

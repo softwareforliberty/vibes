@@ -909,7 +909,8 @@ Once it exists, the gate:
 - runs `scripts/check` before each commit, and blocks the commit if it fails,
   showing the end of its output and keeping all of it in
   `.vibes/commit-gate/check.log`; for a commit of documents only, such as
-  a spec, it runs `scripts/check --static`, without the tests
+  a spec or a licence file, it runs `scripts/check --static`, without the
+  tests
 - adds a line for each run to `.vibes/commit-gate/runs.log`, with when it
   ended, the branch, whether it checked a copy or the checkout, full or
   static, its seconds and whether it passed, so a gate that has grown slow

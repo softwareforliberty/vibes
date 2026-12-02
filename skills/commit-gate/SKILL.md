@@ -59,8 +59,12 @@ whose code is thrown away, and files git ignores.
    unless they run in a copy, as [Checking a copy](#checking-a-copy) says.
    For a commit of documents only, such as a spec, it runs
    `scripts/check --static`, without the tests, since a document can't
-   break a test. Test data, such as a Markdown fixture under `tests/`,
-   isn't a document. It doesn't run it again for the very commit it just
+   break a test. A document is a Markdown, reStructuredText, AsciiDoc or
+   Org file, or a licence file: `LICENSE`, `COPYING`, `NOTICE`, `AUTHORS`
+   or `CONTRIBUTORS` in capitals, with or without a suffix such as
+   `-MPL` or `.txt`, REUSE's `LICENSES/*.txt`, and its `.license` notes.
+   Test data, such as a Markdown fixture under `tests/`, isn't a
+   document. It doesn't run it again for the very commit it just
    passed, on the same parent, with the same staged files, in the same
    mode, as when a retry follows a refused commit message: git runs the
    gate before it reads the message.

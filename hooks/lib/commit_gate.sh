@@ -5,12 +5,13 @@
 #
 # A project opts in by providing an executable scripts/check that lints and
 # runs the tests. Projects without one are left alone. A commit of
-# documents only runs scripts/check --static, its checks without the tests,
-# since a document can't break a test; a script that takes no arguments runs
-# everything anyway. A commit that changes scripts/check, scripts/check-file
-# or a breach in scripts/breaches/ also has bin/rules-bite apply each breach
-# that proved a boundary rule, and is blocked if the rule no longer catches
-# it. A commit is also refused when files change while the checks run.
+# documents only (hooks/lib/documents.sh) runs scripts/check --static, its
+# checks without the tests, since a document can't break a test; a script
+# that takes no arguments runs everything anyway. A commit that changes
+# scripts/check, scripts/check-file or a breach in scripts/breaches/ also
+# has bin/rules-bite apply each breach that proved a boundary rule, and is
+# blocked if the rule no longer catches it. A commit is also refused when
+# files change while the checks run.
 #
 # A scripts/check with a "# Gate: copy" line runs instead in a throwaway
 # copy of what's staged, with VIBES_GATE_CHECKOUT naming the checkout, so
@@ -21,6 +22,8 @@
 
 # shellcheck source=hooks/lib/guides.sh
 source "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/guides.sh"
+# shellcheck source=hooks/lib/documents.sh
+source "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/documents.sh"
 
 readonly GATE_CHECK_SCRIPT="scripts/check"
 readonly GATE_OUTPUT_LINES=60
@@ -72,22 +75,10 @@ gate::err() {
   printf 'vibes commit gate: %s\n' "$*" >&2
 }
 
-# Returns 0 when every staged change is to a document outside the tests, so
-# the tests needn't run. Test data, such as a fixture in Markdown, isn't a
-# document.
+# Returns 0 when every staged change is to a document (hooks/lib/documents.sh),
+# so the tests needn't run.
 gate::docs_only() {
-  local path any=""
-  while IFS= read -r -d '' path; do
-    any=1
-    case "/${path}" in
-      */test/* | */tests/* | */testdata/* | */fixtures/* | */__tests__/*)
-        return 1
-        ;;
-      *.md | *.markdown | *.mdx | *.rst | *.adoc | *.asciidoc | *.org) ;;
-      *) return 1 ;;
-    esac
-  done < <(git diff --cached --name-only -z)
-  [[ -n "${any}" ]]
+  git diff --cached --name-only -z | documents::all >/dev/null
 }
 
 # Returns 0 when scripts/check covers every guide the staged files need, as
