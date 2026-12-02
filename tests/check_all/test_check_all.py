@@ -51,10 +51,19 @@ class CheckAllTest(unittest.TestCase):
         self.git("add", "-A")
         self.git("commit", "-q", "--no-verify", "-m", message)
 
-    def run_tool(self, cwd: str | None = None) -> subprocess.CompletedProcess:
+    def run_tool(
+        self, cwd: str | None = None, *args: str
+    ) -> subprocess.CompletedProcess:
         return subprocess.run(
-            [TOOL], cwd=cwd or self.repo, check=False, capture_output=True, text=True
+            [TOOL, *args],
+            cwd=cwd or self.repo,
+            check=False,
+            capture_output=True,
+            text=True,
         )
+
+    def tree(self) -> str:
+        return self.git("rev-parse", "HEAD^{tree}").strip()
 
     def runs_of_check(self) -> list[str]:
         if not os.path.exists(self.runs):
@@ -150,6 +159,57 @@ class CheckAllTest(unittest.TestCase):
         os.remove(os.path.join(self.repo, "scripts", "check"))
         self.commit("Drop the check")
         self.assertEqual(self.run_tool().returncode, 2)
+
+    def test_passed_prints_a_tree_that_passed_and_runs_nothing(self) -> None:
+        self.run_tool()
+        result = self.run_tool(None, "--passed")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, self.tree() + "\n")
+        self.assertEqual(self.runs_of_check(), ["--all"])
+
+    def test_passed_is_quiet_for_a_tree_that_hasnt_passed(self) -> None:
+        result = self.run_tool(None, "--passed")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(self.runs_of_check(), [])
+
+    def test_passed_is_quiet_for_a_tree_that_failed(self) -> None:
+        self.check("exit 1")
+        self.commit("Fail")
+        self.run_tool()
+        result = self.run_tool(None, "--passed")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(self.runs_of_check(), ["--all"])
+
+    def test_passed_is_quiet_while_the_files_have_changes(self) -> None:
+        self.run_tool()
+        self.write("a.txt", "changed\n")
+        result = self.run_tool(None, "--passed")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+
+    def test_passed_reads_another_worktree(self) -> None:
+        self.run_tool()
+        worktree = os.path.join(self.repo, ".git", "wt")
+        self.git("worktree", "add", "-q", "--detach", worktree)
+        for args in (
+            ("--passed", "--tree", worktree),
+            ("--tree", worktree, "--passed"),
+        ):
+            with self.subTest(args=args):
+                result = self.run_tool(None, *args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, self.tree() + "\n")
+
+    def test_a_wrong_argument_is_a_usage_error(self) -> None:
+        for args in (("--tree",), ("--passed", "--passed"), ("--all",)):
+            with self.subTest(args=args):
+                result = self.run_tool(None, *args)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(
+                    "usage: check-all [--passed] [--tree <dir>]", result.stderr
+                )
 
 
 if __name__ == "__main__":

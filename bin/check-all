@@ -3,7 +3,7 @@
 # Runs the project's scripts/check --all, unless it already passed on the
 # same files:
 #
-#   check-all [--tree <dir>]
+#   check-all [--passed] [--tree <dir>]
 #
 # lib/check_all/cli.py describes what it records and prints. Exits 0 when
 # it passed, now or before, 1 when it failed, and 2 on an error. Needs

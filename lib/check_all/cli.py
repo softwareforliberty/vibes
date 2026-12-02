@@ -1,6 +1,6 @@
 """check-all's command: run the slow tests, once for each tree.
 
-    check-all [--tree <dir>]
+    check-all [--passed] [--tree <dir>]
 
 Runs the project's `scripts/check --all` in the repository holding <dir>
 (the current directory by default), unless it already passed on the same
@@ -21,6 +21,12 @@ with untracked files. It prints the run's output, then one line:
 
 Exits 0 for PASSED, 1 for FAILED or CHANGED, and 2 on an error, such as no
 repository, no executable scripts/check or a working tree with changes.
+
+With --passed it runs nothing: it prints the tree, and exits 0, when the
+working tree is clean and its tree passed before, and otherwise prints
+nothing and exits 1. A project's scripts/audit can then skip the slow
+tests that check-all already passed on the same files: the vibe workflow
+hands it the tree in VIBES_CHECK_ALL_PASSED.
 """
 
 from __future__ import annotations
@@ -64,11 +70,29 @@ def passed(record: Path) -> list[str]:
         return []
 
 
+USAGE = "usage: check-all [--passed] [--tree <dir>]"
+
+
+def parse(argv: list[str]) -> tuple[bool, Path] | None:
+    """Whether --passed was given, and the folder; None for a usage error."""
+    query, folder, rest = False, None, list(argv)
+    while rest:
+        arg = rest.pop(0)
+        if arg == "--passed" and not query:
+            query = True
+        elif arg == "--tree" and folder is None and rest:
+            folder = Path(rest.pop(0))
+        else:
+            return None
+    return query, folder or Path(os.getcwd())
+
+
 def main(argv: list[str]) -> int:
-    if argv and not (len(argv) == 2 and argv[0] == "--tree"):
-        print("usage: check-all [--tree <dir>]", file=sys.stderr)
+    parsed = parse(argv)
+    if parsed is None:
+        print(USAGE, file=sys.stderr)
         return 2
-    start = Path(argv[1] if argv else os.getcwd())
+    query, start = parsed
     try:
         root = Path(git(start, "rev-parse", "--show-toplevel"))
         tree, status = state(root)
@@ -78,6 +102,11 @@ def main(argv: list[str]) -> int:
             file=sys.stderr,
         )
         return 2
+    if query:
+        if status or tree not in passed(record_path(root)):
+            return 1
+        print(tree)
+        return 0
     check = root / "scripts" / "check"
     if not os.access(check, os.X_OK):
         print(f"check-all: {root} has no executable scripts/check", file=sys.stderr)
