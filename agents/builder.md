@@ -129,7 +129,7 @@ Build each entry in your batch, in the plan's order:
   for `bin/rules-bite` to run alone with `scripts/check --only`. When
   the line that fails doesn't name a check, add `Check: <its name>`, or,
   for a rule that is itself a test, `Test: <what scripts/test-one runs>`,
-  such as the test file. `Reads` lists, as paths from the repository
+  such as the test file or one test in it, one test a line. `Reads` lists, as paths from the repository
   root where `*` matches anything, `/` included, every other file the
   rule's check depends on: a helper script it calls, the config of the
   tool that enforces it, the file that pins that tool's version. Leave

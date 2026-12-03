@@ -71,7 +71,7 @@ fi
 # A scripts/test-one that fails the edge's test while the breach is there.
 TEST_ONE = """#!/bin/sh
 # Guides: languages/SH
-echo "test-one:$*" >> "${ARGS_LOG}"
+echo "test-one:$#:$*" >> "${ARGS_LOG}"
 if grep -rn 'core/internal' src/edge; then
   echo 'not ok 1 an edge uses only entry points'
   exit 1
@@ -389,13 +389,20 @@ class OneCheckTest(Project):
         self.breach(
             "Rule: an edge uses only the core's entry points\n"
             "Fails with: an edge uses only entry points\n"
-            "Test: tests/edge.bats\n"
+            "Test: tests/edge.bats::an edge uses only entry points\n"
+            "Test: tests/core.bats\n"
         )
         self.git("add", ".")
         self.git("commit", "-qm", "Prove it with a test")
         result = self.bite()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(self.runs(), ["test-one:tests/edge.bats"])
+        self.assertEqual(
+            self.runs(),
+            [
+                "test-one:2:tests/edge.bats::an edge uses only entry points"
+                " tests/core.bats"
+            ],
+        )
 
     def test_the_check_stands_for_the_checkout(self) -> None:
         self.write("scripts/check", CHECK_ONLY, executable=True)

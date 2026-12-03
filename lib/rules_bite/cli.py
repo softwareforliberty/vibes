@@ -20,8 +20,9 @@ repository root where * matches any characters, / included, the files
 besides scripts/check and scripts/check-file that the rule depends on,
 such as the config of the tool that enforces it. Check names the check to
 run alone with `scripts/check --only <name>`; without it, a Fails with
-line in the form "==> <name> failed" names it. Test names the tests to run
-with `scripts/test-one` instead, for a rule that is itself a test.
+line in the form "==> <name> failed" names it. Test names a test to run
+with `scripts/test-one` instead, for a rule that is itself a test, one
+test a line, as test-one takes it, spaces and all.
 
 With no option, rules-bite proves every breach again. With --staged, the
 gate's mode, it proves again only the breaches that what's staged affects,
@@ -196,7 +197,7 @@ def parse(path: str, text: bytes) -> Breach:
         fails=fails,
         reads=tuple(" ".join(fields.get("Reads", [])).split()),
         check=" ".join(fields.get("Check", [])) or (named.group(1) if named else ""),
-        test=tuple(" ".join(fields.get("Test", [])).split()),
+        test=tuple(fields.get("Test", [])),
     )
 
 
