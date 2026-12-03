@@ -45,9 +45,12 @@ while holding it to the standards of careful, experienced developers.
 - **`bin/wizard-check`:** checks a wizard parses, keeps the wizard
   library unchanged and passes ShellCheck, without running it.
 - **`bin/rules-bite`:** applies each breach that proved a boundary rule,
-  kept in `scripts/breaches/`, to a throwaway copy, and checks
-  `scripts/check` still catches it. It's in `lib/rules_bite/`, and its
-  tests in `tests/rules_bite/`.
+  kept in `scripts/breaches/`, to a throwaway copy, and checks the rule's
+  own check, through `scripts/check --only` or `scripts/test-one` where
+  it can, still catches it. With `--staged` or `--changed <base>`, it
+  proves again only the breaches a commit or a branch could have
+  affected, and checks the rest still fit the code. It's in
+  `lib/rules_bite/`, and its tests in `tests/rules_bite/`.
 - **`bin/check-all`:** runs `scripts/check --all`, unless the same files
   already passed, as the workflows do alongside each review round of a
   task's rebuild and at the finish. With `--passed`, it only says whether
@@ -936,14 +939,16 @@ Once it exists, the gate:
 - blocks a commit whose subject is longer than 50 characters
 - blocks a commit that adds a line carrying a `/vibes:debug` run's debug
   tag, such as `vibes-debug-month-end`
-- blocks a commit that changes `scripts/check`, `scripts/check-file` or a
-  breach, when a boundary rule no longer catches the breach that proved
-  it. Each rule's breach, such as a new file that imports a component's
-  internals, is kept in `scripts/breaches/<rule>.patch`, starting with the
-  rule and the text its failure prints, and `bin/rules-bite` applies each
-  to a throwaway copy and runs `scripts/check` there, then
-  `scripts/check-cleanup`, when the project has one, before it removes the
-  copy
+- blocks a commit when a boundary rule it affects no longer catches the
+  breach that proved it, or a breach no longer fits the code. Each rule's
+  breach, such as a new file that imports a component's internals, is
+  kept in `scripts/breaches/<rule>.patch`, starting with the rule, the
+  text its failure prints and the files it reads. `bin/rules-bite` proves
+  again the breaches the commit affects: all of them when it changes
+  `scripts/check` or `scripts/check-file`, and otherwise those whose
+  patch or files it changes, each in a throwaway copy, running only that
+  rule's check where it can, then `scripts/check-cleanup`, when the
+  project has one, before it removes the copy
 - runs no checks on `spike/*` branches, apart from the subject's length
 - doesn't check again the very commit it just passed, with the same parent,
   staged files and mode, as when you retry after git refused the commit's

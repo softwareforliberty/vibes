@@ -115,20 +115,32 @@ Build each entry in your batch, in the plan's order:
   names the rule, for your report. A rule that doesn't fail is broken: fix
   it before you go on, never by loosening it.
 - **Keep the breach, so the proof can be run again.** Save it as
-  `scripts/breaches/<rule>.patch`, starting with two lines before the
+  `scripts/breaches/<rule>.patch`, starting with these lines before the
   diff, then undo the breach:
 
   ```text
   Rule: the core never imports an edge
   Fails with: <the words of the line where the check failed>
+  Reads: <the files the rule depends on besides scripts/check>
   ```
 
-  Make it with `git diff`, or `git add -N` and `git diff` for a new
-  file, then remove the breach itself and never commit it. Commit the
-  patch with its rule. The gate then runs `bin/rules-bite`, which applies
-  each breach to a copy and checks the rule still catches it, on every
-  commit that changes the checks or a breach, and refuses the commit if
-  one doesn't.
+  `Fails with` is best the check's own failure line, such as
+  `==> core never imports edges failed (`, which also names the check
+  for `bin/rules-bite` to run alone with `scripts/check --only`. When
+  the line that fails doesn't name a check, add `Check: <its name>`, or,
+  for a rule that is itself a test, `Test: <what scripts/test-one runs>`,
+  such as the test file. `Reads` lists, as paths from the repository
+  root where `*` matches anything, `/` included, every other file the
+  rule's check depends on: a helper script it calls, the config of the
+  tool that enforces it, the file that pins that tool's version. Leave
+  out `scripts/check` and `scripts/check-file`, which every rule reads,
+  and the code the rule checks: a change to that is what the rule is
+  for, not a change to the rule. Make the patch with `git diff`, or
+  `git add -N` and `git diff` for a new file, then remove the breach
+  itself and never commit it. Commit the patch with its rule. The gate
+  then runs `bin/rules-bite`, which applies each breach that the commit
+  affects to a copy and checks the rule still catches it, checks every
+  breach still fits the code, and refuses the commit if one doesn't.
 - **A component the design adds after the first batch** gets its rules,
   its entry points and its layer, and their breaches, in the batch that
   creates it, before its code, the same way.

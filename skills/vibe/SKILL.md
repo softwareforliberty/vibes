@@ -989,11 +989,15 @@ until someone fixes the base.
    and `"${CLAUDE_PLUGIN_ROOT}/bin/check-all"` prints `PASSED` (at once,
    when nothing changed since its last run; for a branch of documents
    only, skip it: the gate's static checks on its last commit cover it),
-   and that
-   every boundary rule still bites:
-   `"${CLAUDE_PLUGIN_ROOT}/bin/rules-bite"` prints `BITES` for each
-   breach, or `NO BREACHES` for a task with no design. Have anything else
-   fixed through the gate.
+   and that every boundary rule the branch could have affected still
+   bites: `"${CLAUDE_PLUGIN_ROOT}/bin/rules-bite" --changed <base>`
+   prints `BITES` or `UNCHANGED` for each breach, or `NO BREACHES`. It
+   proves again only the breaches whose rules the branch's commits could
+   have changed: every one when `scripts/check` or `scripts/check-file`
+   changed, and otherwise those whose own patch, or a file their `Reads:`
+   line names, changed. It checks every breach still fits the code, which
+   takes seconds, so a branch that moved code away from a rule shows as
+   `STALE`. Have anything else fixed through the gate.
 3. **Write a wizard for what only the user can set up:** if
    `"${CLAUDE_PLUGIN_ROOT}/bin/setup-needs" <base>` lists anything, such
    as an API key the code now reads, write `.vibes/<name>/wizard.sh` as

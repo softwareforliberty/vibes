@@ -1,37 +1,67 @@
 """rules-bite's command: check each boundary rule in scripts/check still
 fails on the breach that proved it.
 
-    rules-bite [--staged]
+    rules-bite [--staged | --changed <base>]
 
 When a builder adds a rule to scripts/check, such as that only a
 component's entry points may be imported from outside it, it proves the
 rule bites by breaking it once, and keeps that breach as a patch in
 scripts/breaches/<rule>.patch, committed with the rule. Each patch starts
-with two lines, before its diff:
+with header lines, before its diff:
 
     Rule: the core never imports an edge
-    Fails with: Contract "core never imports edges" BROKEN
+    Fails with: ==> core never imports edges failed (
+    Reads: .importlinter src/core/*
+    Check: core never imports edges
+    Test: tests/test_layers.py
 
-rules-bite applies each breach to a throwaway worktree of HEAD, or with
---staged, of what's staged, runs scripts/check there, and prints one line
-for each:
+Rule and Fails with are required. Reads names, as patterns from the
+repository root where * matches any characters, / included, the files
+besides scripts/check and scripts/check-file that the rule depends on,
+such as the config of the tool that enforces it. Check names the check to
+run alone with `scripts/check --only <name>`; without it, a Fails with
+line in the form "==> <name> failed" names it. Test names the tests to run
+with `scripts/test-one` instead, for a rule that is itself a test.
 
-    BITES <patch>       scripts/check failed, saying what the patch expects
-    MISSED <patch>      scripts/check passed: the rule no longer catches it
-    ELSEWHERE <patch>   scripts/check failed, but not saying what's expected
-    STALE <patch>       the breach no longer applies to the code
+With no option, rules-bite proves every breach again. With --staged, the
+gate's mode, it proves again only the breaches that what's staged affects,
+and with --changed <base>, the vibe's, those that the branch's commits
+since it left <base> affect: all of them when scripts/check or
+scripts/check-file changed, and otherwise each breach whose own patch, or
+a file its Reads line names, changed.
 
-Each breach's line comes after two with the time its run started and the
-time and seconds it ended (lib/timing). Each run's output is kept in
-.vibes/rules-bite/<patch>.log. When the
+Every breach must also still fit the code, whether it's proved again or
+not: its patch must apply, and a folder it adds a file to must exist, if
+it existed when the breach was last changed. Otherwise the code has moved
+away from the rule, and a breach recreating the old folder would still be
+caught there while the moved code isn't. That costs a few git commands,
+not a run of the checks.
+
+A breach proved again is applied to a throwaway worktree of HEAD, or with
+--staged, of what's staged, and checked there by the narrowest command it
+can: `scripts/test-one` with its Test line, `scripts/check --only` with its
+check, and the whole `scripts/check` otherwise, or when --only exits 2,
+as a script without it does. VIBES_GATE_CHECKOUT names the checkout, as
+in the gate's copy, unless it's already set, so a project's checks can
+use what the checkout has already built. One line is printed for each
+breach:
+
+    BITES <patch>       the check failed, saying what the patch expects
+    MISSED <patch>      the check passed: the rule no longer catches it
+    ELSEWHERE <patch>   the check failed, but not saying what's expected
+    STALE <patch>       the breach no longer fits the code
+    UNCHANGED <patch>   nothing it depends on changed, and it still fits
+
+Each breach proved again has its line after two with the time its run
+started and the time and seconds it ended (lib/timing), and its output in
+.vibes/rules-bite/<patch>.log, as does a stale breach's reason. When the
 project has an executable scripts/check-cleanup, it runs in the worktree
-just before the worktree is removed, to remove what scripts/check started
-for it, such as a container; a failure is reported but changes no verdict. Curly and
-straight quotes count as the same, since a tool's quotes can depend on the
-locale. A breach that
-adds a new file, rather than changing one, stays applicable as the code
-changes. Prints NO BREACHES when there are none. Exits 0 when every breach
-bites or there are none, 1 when any doesn't, and 2 on an error.
+just before the worktree is removed, to remove what the checks started
+for it, such as a container; a failure is reported but changes no
+verdict. Curly and straight quotes count as the same, since a tool's
+quotes can depend on the locale. Prints NO BREACHES when there are none.
+Exits 0 when every breach bites or is unchanged, or there are none, 1 when
+any doesn't, and 2 on an error.
 """
 
 from __future__ import annotations
@@ -42,7 +72,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 from check_cleanup import clean_up
@@ -51,19 +83,24 @@ from unsigned_git import unsigned
 
 BREACHES = Path("scripts") / "breaches"
 CHECK = Path("scripts") / "check"
+TEST_ONE = Path("scripts") / "test-one"
+# A change to these can change any rule, so every breach is proved again.
+EVERY_RULE = frozenset({"scripts/check", "scripts/check-file"})
 LOGS = Path(".vibes") / "rules-bite"
-HEADER = re.compile(r"^(Rule|Fails with):\s*(.*?)\s*$")
+HEADER = re.compile(r"^(Rule|Fails with|Reads|Check|Test):\s*(.*?)\s*$")
+# The line the commit-gate skill's check function prints for a failed check.
+FAILED_CHECK = re.compile(r"==> (.+?) failed\b")
+# A file the patch creates: its diff --git line, then "new file mode".
+NEW_FILE = re.compile(r"^diff --git a/(\S+) b/\S+\nnew file mode ", re.MULTILINE)
+# What --only and a script without it exit with on a usage error.
+USAGE_ERROR = 2
 TIMEOUT = 3600
+USAGE = "usage: rules-bite [--staged | --changed <base>]"
 # Quotes a tool may print curly or straight, depending on the locale, as
 # gfortran does: compared as straight ones.
 QUOTES = str.maketrans(
     {"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "`": "'"}
 )
-
-
-def plain(text: str) -> str:
-    return text.translate(QUOTES)
-
 
 # What git sets for a hook, which would point the throwaway worktree's
 # commands at the real repository's index and tree.
@@ -77,40 +114,90 @@ HOOK_VARIABLES = (
 )
 
 
-def git(*args: str, cwd: Path) -> str:
+@dataclass(frozen=True)
+class Breach:
+    """A breach patch and what its header says."""
+
+    path: str
+    text: bytes
+    fails: str
+    reads: tuple[str, ...]
+    check: str
+    test: tuple[str, ...]
+
+    @property
+    def name(self) -> str:
+        return Path(self.path).stem
+
+    def commands(self) -> list[list[str]]:
+        """The commands to try in turn, narrowest first."""
+        if self.test:
+            narrow = [[str(TEST_ONE), *self.test]]
+        elif self.check:
+            narrow = [[str(CHECK), "--only", self.check]]
+        else:
+            narrow = []
+        return [*narrow, [str(CHECK)]]
+
+    def depends_on(self, changed: frozenset[str]) -> bool:
+        if changed & EVERY_RULE or self.path in changed:
+            return True
+        return any(
+            fnmatchcase(path, pattern) for path in changed for pattern in self.reads
+        )
+
+
+def plain(text: str) -> str:
+    return text.translate(QUOTES)
+
+
+def git(*args: str, cwd: Path, env: dict[str, str] | None = None) -> str:
     found = subprocess.run(
         ["git", *args],
         cwd=cwd,
         capture_output=True,
         text=True,
         check=False,
-        env=unsigned(os.environ),
+        env=env if env is not None else unsigned(os.environ),
     )
     if found.returncode != 0:
         raise RuntimeError(found.stderr.strip() or f"git {args[0]} failed")
     return found.stdout.strip()
 
 
-def check_header(name: str, text: str) -> tuple[str, str]:
-    """The patch's rule and the text scripts/check must print."""
-    rule = fails = ""
-    for line in text.splitlines():
+def succeeds(*args: str, cwd: Path) -> bool:
+    return (
+        subprocess.run(
+            ["git", *args], cwd=cwd, capture_output=True, check=False
+        ).returncode
+        == 0
+    )
+
+
+def parse(path: str, text: bytes) -> Breach:
+    """The breach's header, which must name its rule and message."""
+    fields: dict[str, list[str]] = {}
+    for line in text.decode("utf-8", "replace").splitlines():
         if line.startswith("diff --git") or line.startswith("--- "):
             break
         match = HEADER.match(line)
-        if match and match.group(1) == "Rule":
-            rule = match.group(2)
-        elif match:
-            fails = match.group(2)
+        if match:
+            fields.setdefault(match.group(1), []).append(match.group(2))
+    rule = " ".join(fields.get("Rule", []))
+    fails = " ".join(fields.get("Fails with", []))
     if not rule or not fails:
         raise ValueError(
-            f"{name}: it needs a Rule: line and a Fails with: line before its diff"
+            f"{path}: it needs a Rule: line and a Fails with: line before its diff"
         )
-    return rule, fails
-
-
-def expected(patch: Path) -> tuple[str, str]:
-    return check_header(str(patch), patch.read_text(encoding="utf-8"))
+    named = FAILED_CHECK.search(fails)
+    return Breach(
+        path=path,
+        text=text,
+        fails=fails,
+        reads=tuple(" ".join(fields.get("Reads", [])).split()),
+        check=" ".join(fields.get("Check", [])) or (named.group(1) if named else ""),
+        test=tuple(" ".join(fields.get("Test", [])).split()),
+    )
 
 
 def staged_commit(root: Path) -> str:
@@ -118,18 +205,60 @@ def staged_commit(root: Path) -> str:
     that no ref points to.
     """
     tree = git("write-tree", cwd=root)
-    head = subprocess.run(
-        ["git", "rev-parse", "--quiet", "--verify", "HEAD"],
-        cwd=root,
-        capture_output=True,
-        check=False,
+    parent = (
+        ["-p", "HEAD"] if succeeds("rev-parse", "--verify", "HEAD", cwd=root) else []
     )
-    parent = ["-p", "HEAD"] if head.returncode == 0 else []
     return git("commit-tree", tree, *parent, "-m", "Staged", cwd=root)
 
 
-def check(root: Path, work: Path, commit: str, patch: Path, log: Path) -> str:
-    git("reset", "--hard", "--quiet", commit, cwd=work)
+def changed_files(root: Path, before: str, commit: str) -> frozenset[str]:
+    """The paths that differ between the two commits, a moved file as both
+    of its paths; with no commit before, every path in the commit.
+    """
+    if before:
+        listed = git("diff", "--name-only", "--no-renames", before, commit, cwd=root)
+    else:
+        listed = git("ls-tree", "-r", "--name-only", commit, cwd=root)
+    return frozenset(listed.splitlines())
+
+
+def misfit(root: Path, commit: str, breach: Breach, patch: Path) -> str:
+    """Why the breach no longer fits the commit's code, or "" if it does."""
+    index = Path(tempfile.mkdtemp(prefix="rules-bite-index-")) / "index"
+    try:
+        env = {**unsigned(os.environ), "GIT_INDEX_FILE": str(index)}
+        git("read-tree", commit, cwd=root, env=env)
+        applied = subprocess.run(
+            ["git", "apply", "--cached", "--check", str(patch)],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+            env=env,
+        )
+    finally:
+        shutil.rmtree(index.parent, ignore_errors=True)
+    if applied.returncode != 0:
+        return f"the patch no longer applies:\n{applied.stderr}"
+    written = git("log", "-1", "--format=%H", commit, "--", breach.path, cwd=root)
+    text = breach.text.decode("utf-8", "replace")
+    for folder in sorted({str(Path(new).parent) for new in NEW_FILE.findall(text)}):
+        if folder == "." or succeeds("cat-file", "-e", f"{commit}:{folder}", cwd=root):
+            continue
+        if written and succeeds("cat-file", "-e", f"{written}:{folder}", cwd=root):
+            return (
+                f"it adds a file to {folder}/, which the code had when the "
+                "breach was written and has no longer: move the breach, and "
+                "the rule if it names the folder, to where the code went.\n"
+            )
+    return ""
+
+
+def run(work: Path, breach: Breach, patch: Path, log: Path) -> str:
+    """Apply the breach to the worktree, run its check, and return the
+    verdict.
+    """
+    git("reset", "--hard", "--quiet", "HEAD", cwd=work)
     git("clean", "-fdq", cwd=work)
     applied = subprocess.run(
         ["git", "apply", "--whitespace=nowarn", str(patch)],
@@ -141,89 +270,108 @@ def check(root: Path, work: Path, commit: str, patch: Path, log: Path) -> str:
     if applied.returncode != 0:
         log.write_text(applied.stderr, encoding="utf-8")
         return "STALE"
-    _, fails = expected(patch)
-    try:
-        run = subprocess.run(
-            [str(work / CHECK)],
-            cwd=work,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=TIMEOUT,
-            env=unsigned(os.environ),
-        )
-        output = run.stdout + run.stderr
-        status = run.returncode
-    except subprocess.TimeoutExpired:
-        output, status = f"timed out after {TIMEOUT}s\n", 1
+    output, status = "", 0
+    for command in breach.commands():
+        try:
+            ran = subprocess.run(
+                [str(work / command[0]), *command[1:]],
+                cwd=work,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=TIMEOUT,
+                env=unsigned(os.environ),
+            )
+            said, status = ran.stdout + ran.stderr, ran.returncode
+        except subprocess.TimeoutExpired:
+            said, status = f"timed out after {TIMEOUT}s\n", 1
+        output += f"$ {' '.join(command)}\n{said}"
+        if status != USAGE_ERROR:
+            break
     log.write_text(output, encoding="utf-8")
     if status == 0:
         return "MISSED"
-    return "BITES" if plain(fails) in plain(output) else "ELSEWHERE"
+    return "BITES" if plain(breach.fails) in plain(output) else "ELSEWHERE"
 
 
-def main(argv: Sequence[str]) -> int:
+def parse_args(argv: Sequence[str]) -> tuple[str, str] | None:
+    """The mode (all, staged or changed) and the base; None on misuse."""
     args = list(argv)
-    staged = args == ["--staged"]
-    if args and not staged:
-        print("usage: rules-bite [--staged]", file=sys.stderr)
-        return 2
-    try:
-        root = Path(git("rev-parse", "--show-toplevel", cwd=Path.cwd()))
-        # In a pre-commit hook, GIT_INDEX_FILE names the index being
-        # committed: read it, then let no git command below see it.
-        commit = staged_commit(root) if staged else ""
-        for name in HOOK_VARIABLES:
-            os.environ.pop(name, None)
-        if not staged:
-            commit = git("rev-parse", "HEAD", cwd=root)
-        patches = sorted(
-            path
-            for path in git(
-                "ls-tree", "-r", "--name-only", commit, "--", str(BREACHES), cwd=root
-            ).splitlines()
-            if path.endswith(".patch")
-        )
-        if not patches:
-            print("NO BREACHES")
-            return 0
-        for path in patches:
-            text = subprocess.run(
+    if not args:
+        return "all", ""
+    if args == ["--staged"]:
+        return "staged", ""
+    if len(args) == 2 and args[0] == "--changed":
+        return "changed", args[1]
+    return None
+
+
+def breaches_in(root: Path, commit: str) -> list[Breach]:
+    paths = sorted(
+        path
+        for path in git(
+            "ls-tree", "-r", "--name-only", commit, "--", str(BREACHES), cwd=root
+        ).splitlines()
+        if path.endswith(".patch")
+    )
+    return [
+        parse(
+            path,
+            subprocess.run(
                 ["git", "show", f"{commit}:{path}"],
                 cwd=root,
                 capture_output=True,
                 check=True,
-            )
-            check_header(path, text.stdout.decode("utf-8", "replace"))
-        logs = root / LOGS
-        logs.mkdir(parents=True, exist_ok=True)
-        ignore = root / ".vibes" / ".gitignore"
-        if not ignore.exists():
-            ignore.write_text("*\n", encoding="utf-8")
-        failed = 0
-        work = Path(tempfile.mkdtemp(prefix="rules-bite-"))
-        work.rmdir()
-        git("worktree", "add", "--detach", "--quiet", str(work), commit, cwd=root)
-        try:
-            for path in patches:
-                name = Path(path).stem
-                # The patch as staged, which is what's being committed.
-                patch = Path(work.parent) / f"{work.name}-{name}.patch"
-                shown = subprocess.run(
-                    ["git", "show", f"{commit}:{path}"],
-                    cwd=root,
-                    capture_output=True,
-                    check=True,
-                )
-                patch.write_bytes(shown.stdout)
-                try:
-                    with timed(path):
-                        verdict = check(root, work, commit, patch, logs / f"{name}.log")
-                finally:
-                    patch.unlink()
-                print(f"{verdict} {path}")
-                failed += verdict != "BITES"
-        finally:
+            ).stdout,
+        )
+        for path in paths
+    ]
+
+
+def judge(
+    root: Path, commit: str, breaches: Iterable[Breach], proving: frozenset[str]
+) -> int:
+    """Print a verdict for each breach, proving those named again in a
+    worktree of the commit, and return how many didn't bite or fit.
+    """
+    logs = root / LOGS
+    logs.mkdir(parents=True, exist_ok=True)
+    ignore = root / ".vibes" / ".gitignore"
+    if not ignore.exists():
+        ignore.write_text("*\n", encoding="utf-8")
+    scratch = Path(tempfile.mkdtemp(prefix="rules-bite-"))
+    work = scratch / "work"
+    made = False
+    failed = 0
+    try:
+        for breach in breaches:
+            patch = scratch / f"{breach.name}.patch"
+            patch.write_bytes(breach.text)
+            log = logs / f"{breach.name}.log"
+            reason = misfit(root, commit, breach, patch)
+            if reason:
+                log.write_text(reason, encoding="utf-8")
+                verdict = "STALE"
+            elif breach.path not in proving:
+                verdict = "UNCHANGED"
+            else:
+                if not made:
+                    git(
+                        "worktree",
+                        "add",
+                        "--detach",
+                        "--quiet",
+                        str(work),
+                        commit,
+                        cwd=root,
+                    )
+                    made = True
+                with timed(breach.path):
+                    verdict = run(work, breach, patch, log)
+            print(f"{verdict} {breach.path}", flush=True)
+            failed += verdict not in ("BITES", "UNCHANGED")
+    finally:
+        if made:
             clean_up(work, "rules-bite")
             subprocess.run(
                 ["git", "worktree", "remove", "--force", str(work)],
@@ -231,7 +379,47 @@ def main(argv: Sequence[str]) -> int:
                 capture_output=True,
                 check=False,
             )
-            shutil.rmtree(work, ignore_errors=True)
+        shutil.rmtree(scratch, ignore_errors=True)
+    return failed
+
+
+def main(argv: Sequence[str]) -> int:
+    parsed = parse_args(argv)
+    if parsed is None:
+        print(USAGE, file=sys.stderr)
+        return 2
+    mode, base = parsed
+    try:
+        root = Path(git("rev-parse", "--show-toplevel", cwd=Path.cwd()))
+        # In a pre-commit hook, GIT_INDEX_FILE names the index being
+        # committed: read it, then let no git command below see it.
+        commit = staged_commit(root) if mode == "staged" else ""
+        for name in HOOK_VARIABLES:
+            os.environ.pop(name, None)
+        # The checks and the cleanup stand for the checkout, as in the
+        # gate's copy.
+        os.environ.setdefault("VIBES_GATE_CHECKOUT", str(root))
+        if mode == "staged":
+            before = (
+                git("rev-parse", f"{commit}^", cwd=root)
+                if succeeds("rev-parse", "--verify", f"{commit}^", cwd=root)
+                else ""
+            )
+        else:
+            commit = git("rev-parse", "HEAD", cwd=root)
+            before = git("merge-base", base, commit, cwd=root) if base else ""
+        breaches = breaches_in(root, commit)
+        if not breaches:
+            print("NO BREACHES")
+            return 0
+        if mode == "all":
+            proving = frozenset(breach.path for breach in breaches)
+        else:
+            changed = changed_files(root, before, commit)
+            proving = frozenset(
+                breach.path for breach in breaches if breach.depends_on(changed)
+            )
+        failed = judge(root, commit, breaches, proving)
     except (RuntimeError, ValueError, OSError) as error:
         print(f"rules-bite: {error}", file=sys.stderr)
         return 2

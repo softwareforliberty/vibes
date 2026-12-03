@@ -162,13 +162,20 @@ own mechanism, such as a pytest marker, an ignored Rust test run with
 own. The fast tests should take a few minutes at most, since every commit
 waits for them.
 
-`scripts/check` takes one optional argument:
+`scripts/check` takes one optional mode:
 
 | Run as | Runs | Used by |
 | --- | --- | --- |
 | `scripts/check` | The static checks, then the fast tests | The gate, on every commit |
 | `scripts/check --static` | The static checks | The gate, on a commit of documents only |
 | `scripts/check --all` | The static checks, then every test | `bin/check-all`, alongside each review round of a rebuild and at the finish; `scripts/audit` |
+| `scripts/check --only <name>` | The one check named, as its `check` line names it, and only the setup that check needs | `bin/rules-bite`, to prove a boundary rule again in seconds rather than with every check |
+
+With `--only`, the script exits 2 when no check has that name, so
+rules-bite knows to run every check instead, as it does for a script
+without `--only`. Skip whatever only the other checks need, such as
+building an image or starting a container for a check that reads files on
+the host: that's most of what `--only` saves.
 
 Architecture rules and requirement markers count as static checks when
 they don't run the tests. Put an architecture rule that is itself a test
@@ -216,9 +223,10 @@ A skeleton to start from:
 #
 # Run the pre-commit checks: formatting, lint and types, then the tests.
 #
-# Usage: scripts/check [--static | --all]
-#   --static  the static checks only, for a commit of documents
-#   --all     the slow tests too
+# Usage: scripts/check [--static | --all | --only <name>]
+#   --static       the static checks only, for a commit of documents
+#   --all          the slow tests too
+#   --only <name>  the one check named; exits 2 when there's none
 #
 # Guides: languages/BASH languages/Python
 # No guide: *.ipynb
@@ -226,6 +234,9 @@ A skeleton to start from:
 set -euo pipefail
 
 failed=()
+# The one check to run, with --only, and whether it ran.
+only=''
+ran_only=0
 
 # Prints the date and time, for the lines before and after each check.
 now() {
@@ -237,6 +248,10 @@ now() {
 check() {
   local name="$1" output started="${SECONDS}" status=0
   shift
+  if [[ -n "${only}" ]]; then
+    [[ "${name}" == "${only}" ]] || return 0
+    ran_only=1
+  fi
   printf '[%s] start: %s\n' "$(now)" "${name}"
   output="$("$@" 2>&1)" || status=$?
   if ((status == 0)); then
@@ -256,8 +271,23 @@ stop_if_failed() {
   fi
 }
 
+usage() {
+  printf 'Usage: scripts/check [--static | --all | --only <name>]\n' >&2
+  exit 2
+}
+
 main() {
   local mode="${1:-}"
+  case "${mode}" in
+    '' | --static | --all) (($# <= 1)) || usage ;;
+    --only)
+      (($# == 2)) && [[ -n "$2" ]] || usage
+      # Every check can be the one named, the slow tests too.
+      only="$2"
+      mode=--all
+      ;;
+    *) usage ;;
+  esac
   cd -- "$(git rev-parse --show-toplevel)"
 
   # The static checks, one line each, using the commands from each guide's
@@ -280,6 +310,10 @@ main() {
     check 'slow tests' pytest -m slow
   fi
   stop_if_failed
+  if [[ -n "${only}" ]] && ((!ran_only)); then
+    printf 'no check named %s\n' "${only}" >&2
+    exit 2
+  fi
 }
 
 main "$@"
@@ -473,7 +507,7 @@ naming it after its own version, not the checkout's folder.
    architecture test, the layers and the entry points, as
    `scripts/breaches/<rule>.patch`, as the builder's instructions
    describe, so `bin/rules-bite` and the gate can prove it again whenever
-   the checks change.
+   the checks, or the files its header's `Reads:` line names, change.
 2. Install the git hooks:
 
    ```sh
@@ -501,12 +535,14 @@ A project whose gate has `scripts/check` but no `scripts/check-file` or no
 one commit: write whichever is missing, `scripts/check-file` as Step 3 says and
 `scripts/test-one` as Step 4 says, or make an existing `scripts/test-one` run
 its tests unsigned, as Step 4 says; make `scripts/check` fail fast, with its
-static checks before its tests; add its `--static` and `--all` modes; and move
-its slow tests under `--all`, telling the user which tests moved. Keep every
-check it already has. Then install the hooks again as Step 6 says, which turns
-links to a plugin version's folder into stubs and adds a missing `commit-msg`
-hook. A script that ignores its arguments still works with the gate meanwhile:
-it runs everything every time.
+static checks before its tests; add its `--static`, `--all` and `--only`
+modes; and move its slow tests under `--all`, telling the user which tests
+moved. Keep every check it already has. Then install the hooks again as Step
+6 says, which turns links to a plugin version's folder into stubs and adds a
+missing `commit-msg` hook. A script that ignores its arguments still works
+with the gate meanwhile: it runs everything every time. One without
+`--only` works with rules-bite too, which then runs every check for each
+breach.
 
 ## When the project needs a new guide
 
@@ -547,6 +583,13 @@ A check that names what it starts after the checkout's folder, such as a
 container or a volume, or reads state kept there, can use it. Anything it
 shares with the checkout must stay correct while the agent goes on
 working there, such as running `scripts/test-one` at the same time.
+`bin/rules-bite` sets it too, for the checks and the cleanup in its own
+throwaway copy, whatever the gate's mode, so proving a rule again can use
+what the checkout already built rather than starting cold. That copy
+holds a breach, code broken on purpose, so anything shared must keep
+nothing built from it that a later run would take for the real code:
+key what's built by its sources' content, or rebuild what a copy built
+from content that differs, as the gate's copy needs anyway.
 
 When `scripts/check` starts something that outlives it, such as a
 container named after the folder it runs in, add an executable

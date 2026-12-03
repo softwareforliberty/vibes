@@ -461,20 +461,22 @@ gate::check_in_copy() {
   gate::check_staged_unchanged "${before}"
 }
 
-# Returns 1 when a commit changes the checks or a breach, and a boundary
-# rule no longer fails on the breach that proved it.
+# Returns 1 when a boundary rule that the commit affects no longer fails on
+# the breach that proved it, or a breach no longer fits the code.
+# bin/rules-bite decides which breaches the commit affects, so it runs on
+# every commit of a project that keeps breaches; for the rest it only checks
+# each still fits, which takes a few git commands.
 gate::check_breaches() {
   local output
-  if git diff --cached --quiet -- "${GATE_CHECK_SCRIPT}" \
-    scripts/check-file scripts/breaches; then
+  if [[ -z "$(git ls-files -- scripts/breaches)" ]]; then
     return 0
   fi
   [[ -x "${GATE_RULES_BITE}" ]] || return 0
   if ! output="$("${GATE_RULES_BITE}" --staged 2>&1)"; then
     gate::err "a boundary rule no longer fails on the breach that proved it,"
-    gate::err "so the commit is blocked. Fix the rule, or the breach in"
-    gate::err "scripts/breaches/, then commit again. Each run's output is in"
-    gate::err ".vibes/rules-bite/."
+    gate::err "or the breach no longer fits the code, so the commit is"
+    gate::err "blocked. Fix the rule, or the breach in scripts/breaches/,"
+    gate::err "then commit again. Each breach's output is in .vibes/rules-bite/."
     printf '%s\n' "${output}" | tail -n "${GATE_OUTPUT_LINES}" >&2
     return 1
   fi

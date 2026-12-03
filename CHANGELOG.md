@@ -10,6 +10,35 @@ guides behave, and says so under **Changed**.
 
 ### Changed
 
+- **Proving boundary rules again costs seconds, not an hour.** In
+  Solibre, `bin/rules-bite` re-proved all 14 breaches, each by running
+  the whole `scripts/check` in a fresh copy, about an hour, at every
+  vibe's finish and in the gate on every commit that touched
+  `scripts/check`. Now:
+  - it runs only the rule's own check, with the new
+    `scripts/check --only <name>` the commit-gate skill now asks of every
+    project (named by a breach's `Check:` line, or its
+    `Fails with: ==> <name> failed` line), or `scripts/test-one` with a
+    `Test:` line; a script without `--only` gets every check, as before;
+  - it sets `VIBES_GATE_CHECKOUT` in its copy, as the gate's copy does,
+    so a project's checks can use what the checkout already built;
+  - with `--staged`, the gate's mode, and the new `--changed <base>`, the
+    vibe's, it proves again only the breaches the commit or branch could
+    have affected: every one when `scripts/check` or `scripts/check-file`
+    changed, and otherwise each whose patch, or a file its new `Reads:`
+    line names, changed. The rest print `UNCHANGED`;
+  - every breach must still fit the code, which takes a few git commands:
+    its patch must apply, and a folder it adds a file to must still exist
+    if it did when the breach was written. Before, a breach recreating a
+    folder the code had moved away from was still caught there, so the
+    rule looked fine while guarding nothing.
+
+  The gate now runs rules-bite on every commit of a project with
+  breaches, so a change to a file a rule reads, such as a helper script
+  or a tool's config, proves that rule again, and moving code away from a
+  breach is refused. The vibe's finish runs `rules-bite --changed <base>`.
+  The builder writes the new header lines.
+
 - **A vibe that changes only documents skips the slow tests and the
   audit.** The new `bin/docs-only <base>` says whether every file the
   branch changed is a document by the gate's rule, such as a spec, a guide

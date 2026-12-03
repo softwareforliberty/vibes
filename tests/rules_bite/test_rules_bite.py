@@ -38,6 +38,47 @@ new file mode 100644
 """
 
 
+# A check that runs one check alone with --only, as the commit-gate skill
+# asks, logging how it was run, and the checkout it stands for.
+CHECK_ONLY = """#!/bin/sh
+# Guides: languages/SH
+echo "args:$*" >> "${ARGS_LOG}"
+echo "checkout:${VIBES_GATE_CHECKOUT:-}" >> "${ARGS_LOG}"
+if [ "$1" = --only ] && [ "$2" != 'edge entry points' ]; then
+  echo "no check named $2" >&2
+  exit 2
+fi
+if grep -rn 'core/internal' src/edge; then
+  echo '==> edge entry points failed (0 s):'
+  exit 1
+fi
+"""
+
+# The same check, without --only: it refuses the option.
+CHECK_NO_ONLY = """#!/bin/sh
+# Guides: languages/SH
+echo "args:$*" >> "${ARGS_LOG}"
+if [ "$1" = --only ]; then
+  echo 'usage: scripts/check [--static | --all]' >&2
+  exit 2
+fi
+if grep -rn 'core/internal' src/edge; then
+  echo '==> edge entry points failed (0 s):'
+  exit 1
+fi
+"""
+
+# A scripts/test-one that fails the edge's test while the breach is there.
+TEST_ONE = """#!/bin/sh
+# Guides: languages/SH
+echo "test-one:$*" >> "${ARGS_LOG}"
+if grep -rn 'core/internal' src/edge; then
+  echo 'not ok 1 an edge uses only entry points'
+  exit 1
+fi
+"""
+
+
 class Project(unittest.TestCase):
     """A project with the rule, and the breach that proved it."""
 
@@ -85,8 +126,34 @@ class Project(unittest.TestCase):
             text=True,
             capture_output=True,
             check=False,
-            env={**os.environ, **(env or {})},
+            env={**os.environ, "ARGS_LOG": self.args_log, **(env or {})},
         )
+
+    @property
+    def args_log(self) -> str:
+        return os.path.join(self.repo, ".git", "args.log")
+
+    def runs(self) -> list[str]:
+        """The lines the checks logged, or none when nothing ran."""
+        try:
+            with open(self.args_log, encoding="utf-8") as stream:
+                return stream.read().splitlines()
+        except FileNotFoundError:
+            return []
+
+    def breach(self, header: str, path: str = "edge-entry-points") -> None:
+        """Replaces the breach's header lines with those given."""
+        self.write(
+            f"scripts/breaches/{path}.patch",
+            header + BREACH.split("\n", 2)[2],
+        )
+
+    def log(self, name: str = "edge-entry-points") -> str:
+        with open(
+            os.path.join(self.repo, ".vibes", "rules-bite", f"{name}.log"),
+            encoding="utf-8",
+        ) as stream:
+            return stream.read()
 
 
 class RulesBiteTest(Project):
@@ -259,6 +326,242 @@ class RulesBiteTest(Project):
         self.assertIn("stuck", result.stderr)
 
 
+class OneCheckTest(Project):
+    """Running only the check that catches the breach, for the checkout."""
+
+    def test_runs_only_the_check_its_message_names(self) -> None:
+        self.write("scripts/check", CHECK_ONLY, executable=True)
+        self.breach(
+            "Rule: an edge uses only the core's entry points\n"
+            "Fails with: ==> edge entry points failed (\n"
+        )
+        self.git("commit", "-qam", "Run one check")
+        result = self.bite()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("BITES", result.stdout)
+        self.assertEqual(
+            [line for line in self.runs() if line.startswith("args:")],
+            ["args:--only edge entry points"],
+        )
+
+    def test_a_check_line_names_the_check(self) -> None:
+        self.write("scripts/check", CHECK_ONLY, executable=True)
+        self.breach(
+            "Rule: an edge uses only the core's entry points\n"
+            "Fails with: core/internal\n"
+            "Check: edge entry points\n"
+        )
+        self.git("commit", "-qam", "Name the check")
+        result = self.bite()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("args:--only edge entry points", self.runs())
+
+    def test_runs_the_whole_check_when_it_cant_run_one(self) -> None:
+        self.write("scripts/check", CHECK_NO_ONLY, executable=True)
+        self.breach(
+            "Rule: an edge uses only the core's entry points\n"
+            "Fails with: ==> edge entry points failed (\n"
+        )
+        self.git("commit", "-qam", "Refuse --only")
+        result = self.bite()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.runs(), ["args:--only edge entry points", "args:"])
+        self.assertIn("usage: scripts/check", self.log())
+
+    def test_a_check_that_still_passes_alone_missed(self) -> None:
+        self.write(
+            "scripts/check",
+            CHECK_ONLY.replace("src/edge", "src/edges"),
+            executable=True,
+        )
+        self.breach(
+            "Rule: an edge uses only the core's entry points\n"
+            "Fails with: ==> edge entry points failed (\n"
+        )
+        self.git("commit", "-qam", "Point the check elsewhere")
+        result = self.bite()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("MISSED", result.stdout)
+
+    def test_a_test_line_runs_only_that_test(self) -> None:
+        self.write("scripts/check", CHECK_ONLY, executable=True)
+        self.write("scripts/test-one", TEST_ONE, executable=True)
+        self.breach(
+            "Rule: an edge uses only the core's entry points\n"
+            "Fails with: an edge uses only entry points\n"
+            "Test: tests/edge.bats\n"
+        )
+        self.git("add", ".")
+        self.git("commit", "-qm", "Prove it with a test")
+        result = self.bite()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.runs(), ["test-one:tests/edge.bats"])
+
+    def test_the_check_stands_for_the_checkout(self) -> None:
+        self.write("scripts/check", CHECK_ONLY, executable=True)
+        self.git("commit", "-qam", "Log the checkout")
+        self.bite()
+        self.assertIn(f"checkout:{self.repo}", self.runs())
+
+    def test_a_checkout_already_named_is_kept(self) -> None:
+        self.write("scripts/check", CHECK_ONLY, executable=True)
+        self.git("commit", "-qam", "Log the checkout")
+        self.bite(env={"VIBES_GATE_CHECKOUT": "/the/checkout"})
+        self.assertIn("checkout:/the/checkout", self.runs())
+
+    def test_the_cleanup_stands_for_the_checkout_too(self) -> None:
+        log = os.path.join(self.repo, ".git", "cleanup.log")
+        self.write(
+            "scripts/check-cleanup",
+            '#!/bin/sh\necho "${VIBES_GATE_CHECKOUT:-}" >> "${CLEANUP_LOG}"\n',
+            executable=True,
+        )
+        self.git("add", ".")
+        self.git("commit", "-qm", "Add the cleanup")
+        self.bite(env={"CLEANUP_LOG": log})
+        with open(log, encoding="utf-8") as stream:
+            self.assertEqual(stream.read().split(), [self.repo])
+
+
+class FitTest(Project):
+    """A breach must still fit the code it was written against."""
+
+    def test_a_folder_the_code_moved_away_from(self) -> None:
+        # The rule still names src/edge, so the breach, recreating the
+        # folder, would still be caught there, while the moved code isn't.
+        self.git("mv", "src/edge", "src/edges")
+        self.git("commit", "-qm", "Move the edge")
+        result = self.bite()
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(
+            result.stdout, "STALE scripts/breaches/edge-entry-points.patch\n"
+        )
+        self.assertIn("src/edge", self.log())
+        self.assertEqual(self.runs(), [])
+
+    def test_a_breach_may_add_a_folder_of_its_own(self) -> None:
+        self.write(
+            "scripts/breaches/edge-entry-points.patch",
+            BREACH.replace("src/edge/breach.sh", "src/edge/new/breach.sh"),
+        )
+        self.git("commit", "-qam", "Breach a new folder")
+        result = self.bite()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_a_breach_moved_with_the_code_fits(self) -> None:
+        self.git("mv", "src/edge", "src/edges")
+        self.write(
+            "scripts/check", CHECK.replace("src/edge", "src/edges"), executable=True
+        )
+        self.write(
+            "scripts/breaches/edge-entry-points.patch",
+            BREACH.replace("src/edge/", "src/edges/"),
+        )
+        self.git("commit", "-qam", "Move the edge, its rule and its breach")
+        result = self.bite()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+class ChangedTest(Project):
+    """--changed <base>: only the breaches whose inputs the branch changed
+    are proved again; every breach must still fit."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.write("scripts/check", CHECK_ONLY, executable=True)
+        self.breach(
+            "Rule: an edge uses only the core's entry points\n"
+            "Fails with: ==> edge entry points failed (\n"
+            "Reads: src/core/* tools/lint.cfg\n"
+        )
+        self.git("commit", "-qam", "Read the core")
+        self.git("switch", "-q", "-c", "task")
+
+    def change(self, path: str) -> subprocess.CompletedProcess:
+        full = os.path.join(self.repo, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "a", encoding="utf-8") as stream:
+            stream.write("# More.\n")
+        self.git("add", path)
+        self.git("commit", "-qm", f"Change {path}")
+        return self.bite("--changed", "main")
+
+    def test_nothing_it_reads_changed(self) -> None:
+        result = self.change("src/edge/main.sh")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout, "UNCHANGED scripts/breaches/edge-entry-points.patch\n"
+        )
+        self.assertEqual(self.runs(), [])
+
+    def test_the_checks_changed(self) -> None:
+        for path in ("scripts/check", "scripts/check-file"):
+            with self.subTest(path=path):
+                result = self.change(path)
+                self.assertIn("BITES", result.stdout)
+
+    def test_a_file_it_reads_changed(self) -> None:
+        for path in ("src/core/entry.sh", "src/core/deep/new.sh", "tools/lint.cfg"):
+            with self.subTest(path=path):
+                result = self.change(path)
+                self.assertIn("BITES", result.stdout)
+
+    def test_the_breach_itself_changed(self) -> None:
+        result = self.change("scripts/breaches/edge-entry-points.patch")
+        self.assertIn("BITES", result.stdout)
+
+    def test_only_the_affected_breach_runs(self) -> None:
+        self.write(
+            "scripts/breaches/other.patch",
+            "Rule: another\nFails with: ==> edge entry points failed (\n"
+            "Reads: docs/other.txt\n" + BREACH.split("\n", 2)[2],
+        )
+        self.git("add", ".")
+        self.git("commit", "-qm", "Add another")
+        self.git("branch", "-f", "main")
+        result = self.change("src/core/entry.sh")
+        self.assertEqual(
+            result.stdout.splitlines()[-2:],
+            [
+                "BITES scripts/breaches/edge-entry-points.patch",
+                "UNCHANGED scripts/breaches/other.patch",
+            ],
+        )
+
+    def test_a_breach_that_no_longer_fits_is_stale_unproved(self) -> None:
+        self.git("mv", "src/edge", "src/edges")
+        self.git("commit", "-qm", "Move the edge")
+        result = self.bite("--changed", "main")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("STALE", result.stdout)
+        self.assertEqual(self.runs(), [])
+
+    def test_changes_on_the_base_dont_count(self) -> None:
+        self.git("switch", "-q", "main")
+        self.change("src/core/entry.sh")
+        self.git("switch", "-q", "task")
+        result = self.bite("--changed", "main")
+        self.assertIn("UNCHANGED", result.stdout)
+
+    def test_an_unknown_base(self) -> None:
+        self.assertEqual(self.bite("--changed", "nowhere").returncode, 2)
+
+    def test_usage(self) -> None:
+        for args in (("--changed",), ("--staged", "main"), ("--other",)):
+            with self.subTest(args=args):
+                self.assertEqual(self.bite(*args).returncode, 2)
+
+    def test_staged_proves_only_what_the_commit_affects(self) -> None:
+        self.write("src/edge/main.sh", "true\n")
+        self.git("add", "src/edge/main.sh")
+        result = self.bite("--staged")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("UNCHANGED", result.stdout)
+        self.write("src/core/entry.sh", "false\n")
+        self.git("add", "src/core/entry.sh")
+        self.assertIn("BITES", self.bite("--staged").stdout)
+
+
 class GateTest(Project):
     """The commit gate, run by git's own pre-commit hook, which sets
     GIT_INDEX_FILE."""
@@ -328,6 +631,28 @@ class GateTest(Project):
         result = self.commit("-am", "Point the check elsewhere")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("MISSED", result.stderr)
+
+    def test_a_change_to_what_a_rule_reads_proves_it_again(self) -> None:
+        self.breach(
+            "Rule: an edge uses only the core's entry points\n"
+            "Fails with: edge reaches into core/internal\n"
+            "Reads: src/edge/*\n"
+        )
+        self.write(
+            "scripts/check", CHECK.replace("src/edge", "src/edges"), executable=True
+        )
+        self.git("commit", "-q", "--no-verify", "-am", "Loosen it unchecked")
+        self.write("src/edge/main.sh", ". ../core/entry.sh\n# More.\n")
+        result = self.commit("-am", "Change the edge")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("MISSED", result.stderr)
+
+    def test_moving_code_away_from_a_breach_is_refused(self) -> None:
+        self.git("mv", "src/edge", "src/edges")
+        result = self.commit("-m", "Move the edge")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("no longer fits the code", result.stderr)
+        self.assertIn("STALE", result.stderr)
 
     def test_other_commits_dont_run_it(self) -> None:
         self.write(
