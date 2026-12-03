@@ -126,17 +126,17 @@ Build each entry in your batch, in the plan's order:
 
   `Fails with` is best the check's own failure line, such as
   `==> core never imports edges failed (`, which also names the check
-  for `bin/rules-bite` to run alone with `scripts/check --only`. When
-  the line that fails doesn't name a check, add `Check: <its name>`, or,
-  for a rule that is itself a test, `Test: <what scripts/test-one runs>`,
-  such as the test file or one test in it, one test a line. `Reads` lists, as paths from the repository
-  root where `*` matches anything, `/` included, every other file the
-  rule's check depends on: a helper script it calls, the config of the
-  tool that enforces it, the file that pins that tool's version. Leave
-  out `scripts/check` and `scripts/check-file`, which every rule reads,
-  and the code the rule checks: a change to that is what the rule is
-  for, not a change to the rule. Make the patch with `git diff`, or
-  `git add -N` and `git diff` for a new file, then remove the breach
+  for `bin/rules-bite` to run alone with `scripts/check --only`. When the line
+  that fails doesn't name a check, add `Check: <its name>`, or, for a rule
+  that is itself a test, `Test: <what scripts/test-one runs>`, such as the
+  test file or one test in it, one test a line. `Reads` lists, as paths
+  from the repository root where `*` matches anything, `/` included, every
+  other file the rule's check depends on: a helper script it calls, the
+  config of the tool that enforces it, the file that pins that tool's
+  version. Leave out `scripts/check` and `scripts/check-file`, which every
+  rule reads, and the code the rule checks: a change to that is what the
+  rule is for, not a change to the rule. Make the patch with `git diff`,
+  or `git add -N` and `git diff` for a new file, then remove the breach
   itself and never commit it. Commit the patch with its rule. The gate
   then runs `bin/rules-bite`, which applies each breach that the commit
   affects to a copy and checks the rule still catches it, checks every
