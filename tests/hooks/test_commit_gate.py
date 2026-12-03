@@ -1248,6 +1248,30 @@ class OwnCheckTest(unittest.TestCase):
         self.assertLess(found.start(), text.index("check 'fast tests' run_tests"))
         self.assertLess(found.start(), text.index("check 'all tests' run_tests"))
 
+    def test_only_runs_the_check_named(self) -> None:
+        result = subprocess.run(
+            [os.path.join(ROOT, "scripts", "check"), "--only", "toml lint"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        started = re.findall(r"\] start: (.+)$", result.stdout, re.MULTILINE)
+        self.assertEqual(started, ["toml lint"])
+
+    def test_only_a_check_that_isnt_there(self) -> None:
+        result = subprocess.run(
+            [os.path.join(ROOT, "scripts", "check"), "--only", "no such check"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("no check named no such check", result.stderr)
+        self.assertNotIn("start:", result.stdout)
+
     def test_the_tests_commit_without_signing(self) -> None:
         """A user's commit.gpgsign would sign the tests' throwaway commits,
         and gpg fails some when many sign at once. scripts/check and

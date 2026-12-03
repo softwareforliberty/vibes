@@ -2,9 +2,11 @@
 #
 # Run the pre-commit checks: formatting, lint and types, then the tests.
 #
-# Usage: scripts/check [--static | --all]
-#   --static  the static checks only, for a commit of documents
-#   --all     the slow tests too
+# Usage: scripts/check [--static | --all | --only <name>]
+#   --static       the static checks only, for a commit of documents
+#   --all          the slow tests too
+#   --only <name>  the one check named, as rules-bite runs it; exits 2
+#                  when no check has that name
 #
 # evals/fixtures/ and evals/source/ hold deliberately broken code, and
 # guides/<category>/<name>/ hold examples for other projects, so no check
@@ -26,6 +28,9 @@ readonly EXCLUDED=(':!evals/fixtures/' ':!evals/source/' ':!guides/*/*/')
 readonly JOBS=8
 
 failed=()
+# The one check to run, with --only, and whether it ran.
+only=''
+ran_only=0
 
 # Prints the date and time, for the lines before and after each check.
 now() {
@@ -38,6 +43,10 @@ now() {
 check() {
   local name="$1" output started="${SECONDS}" status=0
   shift
+  if [[ -n "${only}" ]]; then
+    [[ "${name}" == "${only}" ]] || return 0
+    ran_only=1
+  fi
   printf '[%s] start: %s\n' "$(now)" "${name}"
   output="$("$@" 2>&1)" || status=$?
   if ((status == 0)); then
@@ -124,14 +133,23 @@ run_tests() {
   return "${status}"
 }
 
+# Says how to run the script, and exits 2.
+usage() {
+  printf 'Usage: scripts/check [--static | --all | --only <name>]\n' >&2
+  exit 2
+}
+
 main() {
   local mode="${1:-}"
   case "${mode}" in
-    '' | --static | --all) ;;
-    *)
-      printf 'Usage: scripts/check [--static | --all]\n' >&2
-      exit 2
+    '' | --static | --all) (($# <= 1)) || usage ;;
+    --only)
+      (($# == 2)) && [[ -n "$2" ]] || usage
+      # Every check can be the one named, the slow tests too.
+      only="$2"
+      mode=--all
       ;;
+    *) usage ;;
   esac
   cd -- "$(git rev-parse --show-toplevel)"
 
@@ -162,6 +180,10 @@ main() {
     check 'fast tests' run_tests
   fi
   stop_if_failed
+  if [[ -n "${only}" ]] && ((! ran_only)); then
+    printf 'no check named %s\n' "${only}" >&2
+    exit 2
+  fi
 }
 
 main "$@"
