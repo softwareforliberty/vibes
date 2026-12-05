@@ -27,6 +27,7 @@ main() {
   local path
   for path in "$@"; do
     [[ -f "${path}" ]] || continue
+    check typos --force-exclude --format brief -- "${path}"
     case "${path}" in
       # Deliberately broken code for the evals, and the guides' examples
       # for other projects, which scripts/check leaves alone too.

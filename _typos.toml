@@ -1,0 +1,50 @@
+# Spelling, checked by typos (https://github.com/crate-ci/typos) in
+# American English. A word another tool, format or API spells its own way
+# is allowed only where it appears as that name.
+
+[files]
+# Dot files such as .opengrep/ rules are ours too; .gitignore still applies.
+ignore-hidden = false
+# Past releases' notes keep the words they were written in, and the alias
+# keeps /vibes:optimise working until 0.12.
+extend-exclude = [".git/", "CHANGELOG.md", "skills/optimise/"]
+
+[default]
+locale = "en-us"
+extend-ignore-re = [
+  # A commit's short hash, such as ba9a118.
+  '\b[0-9a-f]{7,12}\b',
+  # Tool settings and APIs with British spellings.
+  'capitalisation[._]',
+  '[-@]behaviour\b',
+  '(phpstan|deptrac) analyse',
+  '[cf]prof:analyse',
+  'SPECIALISE',
+  'favour[A-Z]',
+  # License file names, which projects spell either way.
+  'LICENCE',
+  '\|licence\b',
+  # The old name of /vibes:optimize, and the run files it left.
+  'optimise(-state\.md|-<slug>|/<slug>)',
+  '`optimise`',
+  # Flags, regular expressions and test data.
+  '-Fo',
+  '-pn\b',
+  '-Iinclude',
+  '\(\?:ba\)\?sh',
+  '\(\?:ba\|',
+  'hIST',
+  'caf(é|&#|\\)',
+  'ignora \(',
+  'WFo',
+]
+
+[default.extend-words]
+# Names of formats, directives and tools.
+aranges = "aranges"
+axe = "axe"
+cpy = "cpy"
+edn = "edn"
+seh = "seh"
+struc = "struc"
+wrk = "wrk"

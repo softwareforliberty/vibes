@@ -9,8 +9,8 @@
 #                  when no check has that name
 #
 # evals/fixtures/ and evals/source/ hold deliberately broken code, and
-# guides/<category>/<name>/ hold examples for other projects, so no check
-# reads them.
+# guides/<category>/<name>/ hold examples for other projects, so only the
+# spelling check reads them: their words are vibes' own.
 #
 # Guides: languages/BASH languages/SH languages/Python data/YAML
 # Guides: data/TOML tools/Agent-instructions
@@ -97,6 +97,13 @@ toml_lint() {
   project_files | grep -z -E '\.toml$' | xargs -0 taplo lint --
 }
 
+# Checks the spelling of every file git doesn't ignore, the examples
+# included, in American English, as _typos.toml sets. typos finds the files
+# itself: given them as arguments, it takes 20 times as long.
+spelling() {
+  typos --format brief
+}
+
 # Runs one test file, writing its output to the folder given, in a file
 # named .failed when it fails.
 run_test_file() {
@@ -158,6 +165,7 @@ main() {
   check 'yaml lint' yaml_lint
   check 'toml format' toml_format
   check 'toml lint' toml_lint
+  check 'spelling' spelling
   check 'python format' ruff format --check --quiet .
   check 'python lint' ruff check --quiet .
   check 'python types' mypy
