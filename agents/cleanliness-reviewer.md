@@ -79,6 +79,10 @@ uses. For every guide the change needs, read:
   alike and will change for different reasons.
 - **Dead code:** no unused functions, variables, parameters, imports, flags
   or commented-out code.
+- **Outside specs:** code that implements an algorithm from a published
+  specification, such as a file format or a protocol, links each function
+  to its section and comments each step with its number, as the builder's
+  instructions say, so it can be checked against the spec line by line.
 - **Magic values:** literals with meaning are named constants.
 - **Comments:** they explain why, not what. Nothing a better name would make
   unnecessary, and no stale comments.

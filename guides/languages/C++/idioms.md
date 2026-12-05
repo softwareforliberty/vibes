@@ -127,6 +127,10 @@ Every example follows the style guide.
   value or a null pointer.
 - Use `std::variant` for a value that is exactly one of several types,
   instead of a union and a tag.
+- **Take an `enum class`, not a `bool`, where callers pass a constant.**
+  `Open(path, true)` doesn't say what `true` means at the call site;
+  `Open(path, Mode::kCreate)` does. A setter, whose name already says what
+  the `bool` is, can take one.
 
 ## Error handling
 
@@ -150,6 +154,63 @@ Every example follows the style guide.
 - **Never let an exception cross a C or callback boundary.** Catch it there
   and convert it into an error value.
 - Don't use exceptions for ordinary control flow.
+
+### Builds without exceptions
+
+A project built with `-fno-exceptions`, such as an operating system, a
+kernel module or firmware, can't throw, so every failure above that would
+throw is returned as a `std::expected` instead.
+
+- **A constructor that can fail becomes a factory.** Make the constructor
+  private, and let it do only what can't fail. A static `Create` does the
+  fallible work first, then constructs the object, and returns
+  `std::expected<T, E>`, or `std::expected<std::unique_ptr<T>, E>` for a
+  type that doesn't move:
+
+  ```cpp
+  class Decoder {
+   public:
+    [[nodiscard]] static std::expected<std::unique_ptr<Decoder>, Error>
+    Create(std::size_t window) {
+      if (window == 0) {
+        return std::unexpected(Error::kEmptyWindow);
+      }
+      std::vector<char> buffer(window);
+      return std::unique_ptr<Decoder>(new Decoder(std::move(buffer)));
+    }
+
+   private:
+    explicit Decoder(std::vector<char> buffer) : buffer_(std::move(buffer)) {}
+
+    std::vector<char> buffer_;
+  };
+  ```
+
+  `std::make_unique` can't reach a private constructor, so `Create` uses
+  `new` once, straight into the `std::unique_ptr`.
+- **Mark a failure that can't happen, and say why.** Where a call returns
+  an error that can't occur there, take its value with a helper that ends
+  the program, naming the caller's line, and a comment saying why it
+  can't fail. Don't call `.value()`: without exceptions it can't throw, so
+  it ends the program without saying where.
+
+  ```cpp
+  template <typename T, typename E>
+  T Must(std::expected<T, E> result,
+         std::source_location where = std::source_location::current()) {
+    if (!result) {
+      std::cerr << where.file_name() << ':' << where.line()
+                << ": can't fail here, but did\n";
+      std::abort();
+    }
+    return *std::move(result);
+  }
+  ```
+
+- **Mark an error that should be passed up but isn't yet** with a second,
+  searchable helper, such as `ShouldPropagate(result)`, which does the
+  same as `Must` today. It keeps the two cases apart: `Must` is a claim
+  about the code, and `ShouldPropagate` is work left to do.
 
 ### Errors versus bugs
 
@@ -259,9 +320,41 @@ Code must never rely on undefined behavior. The most common traps:
 - **Lock with RAII.** Use `std::scoped_lock`, never bare `lock()` and
   `unlock()` calls. Lock several mutexes with one `std::scoped_lock`, which
   avoids deadlock.
-- **Document what protects shared data.** Note the mutex that guards each
-  member beside it: `int count_;  // Guarded by mutex_.` Clang's
-  `-Wthread-safety` analysis can check these annotations.
+- **Keep shared data where only its lock can reach it.** Hold it in a
+  wrapper that owns both the data and the mutex, and gives the data only
+  to a function it calls with the lock held. Code that skips the lock
+  then doesn't compile:
+
+  ```cpp
+  template <typename T>
+  class Guarded {
+   public:
+    explicit Guarded(T value) : value_(std::move(value)) {}
+
+    // Calls fn with the value, holding the lock for exactly as long.
+    template <typename Fn>
+    decltype(auto) With(Fn &&fn) {
+      const std::scoped_lock lock(mutex_);
+      return std::forward<Fn>(fn)(value_);
+    }
+
+   private:
+    std::mutex mutex_;
+    T value_;
+  };
+
+  Guarded<std::vector<Job>> jobs_{{}};
+  jobs_.With([&](std::vector<Job> &jobs) { jobs.push_back(std::move(job)); });
+  ```
+
+  Never let a pointer or reference to the value out of `fn`.
+- **Otherwise, document what protects shared data.** Note the mutex that
+  guards each member beside it: `int count_;  // Guarded by mutex_.`
+  Clang's `-Wthread-safety` analysis can check these annotations.
+- **Take locks in one order everywhere,** and write the order beside the
+  mutexes. Never block on I/O, wait for another thread or call code you
+  don't control while holding a lock: whatever it waits on may need that
+  lock.
 - Use `std::atomic` for simple shared counters and flags. **`volatile` is not
   a synchronization tool**: it makes no promises about atomicity or ordering
   between threads.

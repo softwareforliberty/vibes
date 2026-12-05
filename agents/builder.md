@@ -95,6 +95,17 @@ Build each entry in your batch, in the plan's order:
 - **Name the requirements each test covers,** in a comment with the spec's
   directory name, such as `# Covers: order-export R1, R4`, as that skill
   says. The gate checks every id named is in the spec.
+- **Follow an outside spec step by step.** Code that implements an
+  algorithm from a specification someone else publishes, such as a file
+  format, a protocol or a language's grammar, says where each part comes
+  from, so a reviewer can check it against the spec line by line:
+  - a link to the spec's section above each function that implements one;
+  - a comment with the step's number and words before the code for each
+    step, such as `// 3. If the byte is 0x0A, end the line.`, and a TODO
+    in the language guide's form before a step not yet implemented;
+  - an `// OPTIMIZATION:` comment on a shortcut the spec doesn't take,
+    saying why it gives the same result;
+  - a comment on each deliberate departure from the spec, saying why.
 - **The spec and design are the source of truth.** For a task that had a
   spike, you may read the spike's code for reference with
   `git show <spike branch>:<path>`, but write every line fresh. Never paste

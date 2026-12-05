@@ -29,6 +29,21 @@ guides behave, and says so under **Changed**.
   word another tool spells its own way only where it's that name. The
   commit-msg hook checks each commit message with it too, once a project
   has `_typos.toml`. Vibes checks its own spelling the same way.
+- **Shared data only its lock can reach, and C++ without exceptions.**
+  The C++ guide's idioms, from SerenityOS's practice:
+  - a `Guarded<T>` wrapper that hands its data only to a function it
+    calls with the lock held, and one lock order everywhere;
+  - for a build with `-fno-exceptions`, a private constructor and a
+    static `Create` returning `std::expected`, and a `Must` helper that
+    names the caller's line, kept apart from a searchable
+    `ShouldPropagate` for errors not yet passed up;
+  - an `enum class`, not a `bool`, for a parameter callers pass as a
+    constant, as the C guide already said.
+- **Code that implements an outside spec follows it step by step.** The
+  builder links each function to the spec's section and numbers each
+  step's comment, as SerenityOS's LibWeb does, marking shortcuts with
+  `// OPTIMIZATION:` and departures with why. The cleanliness reviewer
+  checks it.
 - **Scoped cleanup in C.** The C guide's idioms say when to use
   `__attribute__((cleanup))`, the nearest C has to RAII: where every
   compiler the project supports has it, never mixed with goto cleanup in
