@@ -1,7 +1,7 @@
 ---
 # Fail on every finding, down to info and style.
 failure-threshold: style
-# Every image says what it is, where its source lives, its licence, and the
+# Every image says what it is, where its source lives, its license, and the
 # version and commit it was built from.
 label-schema:
   org.opencontainers.image.title: text

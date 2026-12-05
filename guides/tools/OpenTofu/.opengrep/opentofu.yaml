@@ -117,7 +117,7 @@ rules:
   - id: opentofu-provider-without-version
     message: >-
       Give every required provider a version constraint, so a new major
-      version can't change the code's behaviour without review.
+      version can't change the code's behavior without review.
     severity: ERROR
     languages:
       - hcl

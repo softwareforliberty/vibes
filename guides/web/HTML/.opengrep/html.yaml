@@ -12,7 +12,7 @@ rules:
       <[a-zA-Z][^>]*\son[a-z]+\s*=
   - id: html-no-javascript-url
     message: >-
-      Don't use javascript: URLs; use a button and attach the behaviour with
+      Don't use javascript: URLs; use a button and attach the behavior with
       addEventListener().
     severity: ERROR
     languages:

@@ -1,6 +1,6 @@
 diff --git a/src/stock/report.py b/src/stock/report.py
 new file mode 100644
-index 0000000..a9dae85
+index 0000000..ef56e26
 --- /dev/null
 +++ b/src/stock/report.py
 @@ -0,0 +1,33 @@
@@ -16,7 +16,7 @@ index 0000000..a9dae85
 +_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 +
 +
-+def _neutralise(text: str) -> str:
++def _neutralize(text: str) -> str:
 +    """Stop a spreadsheet from running text as a formula."""
 +    return f"'{text}" if text.startswith(_FORMULA_PREFIXES) else text
 +
@@ -35,7 +35,7 @@ index 0000000..a9dae85
 +    writer = csv.writer(file)
 +    writer.writerow(["sku", "name", "quantity"])
 +    for item in items:
-+        writer.writerow([_neutralise(item.sku), _neutralise(item.name), item.quantity])
++        writer.writerow([_neutralize(item.sku), _neutralize(item.name), item.quantity])
 +    file.close()
 diff --git a/src/stock/repository.py b/src/stock/repository.py
 index 287081e..053dc8d 100644

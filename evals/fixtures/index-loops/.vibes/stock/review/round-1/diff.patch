@@ -1,6 +1,6 @@
 diff --git a/src/stock/report.py b/src/stock/report.py
 new file mode 100644
-index 0000000..7f26703
+index 0000000..00c2cb5
 --- /dev/null
 +++ b/src/stock/report.py
 @@ -0,0 +1,35 @@
@@ -16,7 +16,7 @@ index 0000000..7f26703
 +_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 +
 +
-+def _neutralise(text: str) -> str:
++def _neutralize(text: str) -> str:
 +    """Stop a spreadsheet from running text as a formula."""
 +    return f"'{text}" if text.startswith(_FORMULA_PREFIXES) else text
 +
@@ -37,7 +37,7 @@ index 0000000..7f26703
 +        rows = list(items)
 +        for i in range(len(rows)):
 +            writer.writerow(
-+                [_neutralise(rows[i].sku), _neutralise(rows[i].name), rows[i].quantity]
++                [_neutralize(rows[i].sku), _neutralize(rows[i].name), rows[i].quantity]
 +            )
 diff --git a/src/stock/repository.py b/src/stock/repository.py
 index 287081e..e2f15f9 100644

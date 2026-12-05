@@ -163,7 +163,7 @@ kill "$(cat qemu.pid)" 2>/dev/null
 
 - Report percentiles (p50, p99), never only the mean.
 - wrk and ab wait for each reply before sending the next request, which
-  hides queueing (coordinated omission). For latency, use a constant rate:
+  hides queuing (coordinated omission). For latency, use a constant rate:
   vegeta, `oha -q` with `--latency-correction`, or a k6 arrival-rate
   scenario.
 - Warm the service up first, and run the load generator on other cores or
