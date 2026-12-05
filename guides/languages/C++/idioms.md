@@ -47,6 +47,40 @@ Every example follows the style guide.
   using UniqueFile = std::unique_ptr<std::FILE, FileCloser>;
   ```
 
+- **A handle that isn't a pointer gets a move-only class of its own.** A
+  file descriptor, socket or other `int` handle can't go in a
+  `std::unique_ptr`, and the clang-tidy checks in [tools.md](tools.md)
+  don't flag one held bare and closed by hand, even when a path misses
+  the close:
+
+  ```cpp
+  class UniqueFd {
+   public:
+    UniqueFd() = default;
+    explicit UniqueFd(int fd) : fd_(fd) {}
+    UniqueFd(UniqueFd &&other) noexcept : fd_(other.Release()) {}
+    UniqueFd &operator=(UniqueFd &&other) noexcept {
+      Reset(other.Release());
+      return *this;
+    }
+    UniqueFd(const UniqueFd &) = delete;
+    UniqueFd &operator=(const UniqueFd &) = delete;
+    ~UniqueFd() { Reset(); }
+
+    [[nodiscard]] int Get() const { return fd_; }
+    [[nodiscard]] int Release() { return std::exchange(fd_, -1); }
+    void Reset(int fd = -1) {
+      if (fd_ >= 0) {
+        ::close(fd_);
+      }
+      fd_ = fd;
+    }
+
+   private:
+    int fd_ = -1;
+  };
+  ```
+
 ### Ownership
 
 | Type | Meaning |

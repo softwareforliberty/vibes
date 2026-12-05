@@ -62,6 +62,13 @@ uses. For every guide the change needs, read:
   handles are released on every path, including errors and early returns.
   Use the language's scoped mechanism (RAII, `defer`, `with`, `using`,
   try-with-resources) where it has one.
+- **Handles outside the scoped mechanism:** the guides' linters don't
+  flag these, so this review must. In C++, a file descriptor, socket,
+  mapping or `FILE *` held bare and released by hand, with `close`,
+  `munmap` or `fclose`, is MAJOR even when every path releases it today:
+  ask for an RAII type, as the C++ guide's idioms show. In C, a function
+  that mixes goto cleanup with `__attribute__((cleanup))` is MAJOR, as
+  the C guide's idioms say.
 - **Concurrency:** no leaked threads, goroutines, tasks or timers. Everything
   started is stopped, cancelled or joined.
 - **Growth:** no unbounded caches, queues, maps or buffers that grow with

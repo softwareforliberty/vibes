@@ -16,6 +16,12 @@ guides behave, and says so under **Changed**.
   one function. GCC 13 compiles a `goto` past such a variable without a
   warning, unlike Clang, and the cleanup then runs on an uninitialised
   value.
+- **Bare handles in C++ are a leak finding.** The C++ guide's idioms show
+  a move-only `UniqueFd` for a handle that isn't a pointer, and the
+  resource-leak reviewer marks a descriptor, socket, mapping or `FILE *`
+  held bare and released by hand as MAJOR, since no linter in the guides
+  flags one. It also marks a C function that mixes goto cleanup with the
+  cleanup attribute.
 
 ## [0.9.9] - 2026-12-03
 
