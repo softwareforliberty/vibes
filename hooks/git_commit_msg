@@ -3,14 +3,48 @@
 # vibes-commit-gate
 #
 # Git commit-msg hook for the vibes commit gate: refuses a commit whose
-# subject is longer than 50 characters, in a project with the gate. Install
-# it in a project with:
+# subject is longer than 50 characters, in a project with the gate, or whose
+# message typos finds misspelled, in a project that checks its spelling
+# with _typos.toml. Install it in a project with:
 #   /path/to/vibes/bin/install-git-hooks
 
 set -euo pipefail
 
 LIB="$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/lib"
 readonly LIB
+
+# Prints the message as git will keep it: without its comment lines, and
+# without anything from the scissors line down, which holds the diff of a
+# verbose commit.
+kept_message() {
+  local message="$1" comment
+  comment="$(git config core.commentChar || true)"
+  [[ -n "${comment}" && "${comment}" != auto ]] || comment='#'
+  awk -v c="${comment}" '
+    index($0, c) == 1 && $0 ~ / -+ >8 -+$/ { exit }
+    index($0, c) != 1 { print }
+  ' "${message}"
+}
+
+# Refuses a message typos finds misspelled, with the project's _typos.toml.
+# Without typos installed, it says so and lets the commit through: the
+# message is the one thing scripts/check doesn't read.
+check_spelling() {
+  local message="$1" root="$2" findings
+  [[ -f "${root}/_typos.toml" ]] || return 0
+  if ! command -v typos >/dev/null; then
+    printf "vibes commit gate: typos isn't installed, so the message's\n" >&2
+    printf 'vibes commit gate: spelling is not checked.\n' >&2
+    return 0
+  fi
+  if ! findings="$(kept_message "${message}" \
+    | typos --config "${root}/_typos.toml" --format brief - 2>&1)"; then
+    printf 'vibes commit gate: the commit message is misspelled:\n' >&2
+    printf '%s\n' "${findings}" >&2
+    printf 'vibes commit gate: fix it, or allow a name in _typos.toml.\n' >&2
+    exit 1
+  fi
+}
 
 main() {
   local message="$1" root length subject
@@ -25,6 +59,7 @@ main() {
     printf 'vibes commit gate: in the body.\n' >&2
     exit 1
   done < <(python3 -I -S "${LIB}/commit_subject.py" --file "${message}" || true)
+  check_spelling "${message}" "${root}"
 }
 
 main "$@"

@@ -207,9 +207,10 @@ could lose your work.
    main agent only coordinates: subagents keep their own records, decide
    on and fix the findings, and reply in a line or two, so its context
    stays small however long the run.
-7. **Gate.** Every commit runs the project's linters and fast tests, and is
-   blocked if anything fails. The slow tests run once every batch is
-   built, alongside the first review round. The first batch adds the
+7. **Gate.** Every commit runs the project's linters, a spelling check in
+   American English and the fast tests, and is blocked if anything fails.
+   The slow tests run once every batch is built, alongside the first
+   review round. The first batch adds the
    design's boundary rules to the gate, the layers and each component's
    entry points, and proves each one bites by breaking it once on purpose.
 8. **Review again.** The same reviewers, plus reviewers for code
@@ -937,6 +938,8 @@ Once it exists, the gate:
   copy before it's removed, to remove what the checks started there, such
   as a container. The commit-gate skill says when a project should opt in
 - blocks a commit whose subject is longer than 50 characters
+- blocks a commit whose message typos finds misspelled, in a project with
+  a `_typos.toml`
 - blocks a commit that adds a line carrying a `/vibes:debug` run's debug
   tag, such as `vibes-debug-month-end`
 - blocks a commit when a boundary rule it affects no longer catches the

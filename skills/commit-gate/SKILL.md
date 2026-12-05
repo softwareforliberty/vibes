@@ -69,7 +69,8 @@ whose code is thrown away, and files git ignores.
    mode, as when a retry follows a refused commit message: git runs the
    gate before it reads the message.
 6. It blocks a commit whose subject is longer than 50 characters, before
-   running anything else.
+   running anything else, and, in a project that checks its spelling, one
+   whose message typos finds misspelled, as [Spelling](#spelling) says.
 7. It blocks a commit that adds a line carrying a `/vibes:debug` run's
    debug tag, such as `vibes-debug-month-end`, so no temporary debug log
    reaches a fix.
@@ -118,6 +119,7 @@ the tests:
 
 - **Formatting,** in check mode only. It never rewrites files.
 - **Linting and type checking,** with warnings treated as errors.
+- **Spelling,** with typos, as [Spelling](#spelling) says.
 - **Static security checks that run locally,** such as the guide's
   security linter and Opengrep rules from `tools.md`.
 - **Architecture tests,** from the Architecture section of `tools.md`, that
@@ -176,6 +178,52 @@ rules-bite knows to run every check instead, as it does for a script
 without `--only`. Skip whatever only the other checks need, such as
 building an image or starting a container for a check that reads files on
 the host: that's most of what `--only` saves.
+
+### Spelling
+
+[typos](https://github.com/crate-ci/typos) (MIT or Apache-2.0) checks
+the spelling of every file git doesn't ignore: code, comments, docs and
+configs. It knows common misspellings and, with a locale, the other
+Englishes' spellings, and rarely flags a correct word. Write
+`_typos.toml` at the root:
+
+```toml
+# Spelling, checked by typos in American English.
+
+[files]
+# Dot files, such as linters' configs, are the project's too.
+ignore-hidden = false
+extend-exclude = [".git/"]
+
+[default]
+locale = "en-us"
+```
+
+- **Write American English,** for the widest audience, unless the
+  project's own docs already say it writes another, such as British: then
+  set `locale` to match, `en-gb`, `en-ca` or `en-au`, and tell the user.
+- **Run it as `typos --format brief`,** with no files named. It walks the
+  tree itself, skipping what `.gitignore` names, about 20 times faster
+  than with every file given as an argument.
+- **Allow a word only where it's a name.** A tool's setting or an API
+  spelled another way, such as sqlfluff's `capitalisation.keywords`
+  rule, goes in `[default]`'s `extend-ignore-re` as a pattern of the name
+  in its context. A format's or directive's name that's also a
+  misspelling, such as `edn`, goes in `[default.extend-words]`. Never
+  allow a common word everywhere: that hides it where it's wrong.
+- **Leave out what the project doesn't write,** with `extend-exclude`:
+  vendored and generated files, past release notes, and test data
+  misspelled on purpose.
+- **Install it as the project's other tools are,** with its version
+  pinned: `brew install typos-cli`, `cargo install typos-cli`,
+  `pip install typos` or a release binary. Where the checks run in a
+  container, install it on the host too: the commit-msg hook that Step 6
+  installs checks each commit message with it, once `_typos.toml` exists.
+  Without typos there, the hook says the message went unchecked and lets
+  the commit through.
+- **On a project with existing text,** `typos -w` fixes what it finds.
+  Read its diff before committing, and put back any name it changed, such
+  as a setting, an API or a file pattern, allowing it as above.
 
 Architecture rules and requirement markers count as static checks when
 they don't run the tests. Put an architecture rule that is itself a test
@@ -331,6 +379,9 @@ runs it on each file an agent writes, so it must take a second or two:
 - **Linting** of that file, with the same config and the same
   warnings-as-errors as `scripts/check`. It reports problems and never
   rewrites the code to fix them.
+- **Spelling,** with `typos --force-exclude --format brief -- <file>`, on
+  every file, whatever its kind. `--force-exclude` applies
+  `_typos.toml`'s exclusions to a file named.
 - **Nothing that needs the whole project:** no type checker, tests,
   coverage or architecture tests. Changing one file can break another, so
   those stay with `scripts/check`, which runs them on every commit.
@@ -536,7 +587,8 @@ one commit: write whichever is missing, `scripts/check-file` as Step 3 says and
 `scripts/test-one` as Step 4 says, or make an existing `scripts/test-one` run
 its tests unsigned, as Step 4 says; make `scripts/check` fail fast, with its
 static checks before its tests; add its `--static`, `--all` and `--only`
-modes; and move its slow tests under `--all`, telling the user which tests
+modes; add the spelling check, as [Spelling](#spelling) says, to
+`scripts/check` and `scripts/check-file`; and move its slow tests under `--all`, telling the user which tests
 moved. Keep every check it already has. Then install the hooks again as Step
 6 says, which turns links to a plugin version's folder into stubs and adds a
 missing `commit-msg` hook. A script that ignores its arguments still works

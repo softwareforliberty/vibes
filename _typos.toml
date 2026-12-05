@@ -5,9 +5,15 @@
 [files]
 # Dot files such as .opengrep/ rules are ours too; .gitignore still applies.
 ignore-hidden = false
-# Past releases' notes keep the words they were written in, and the alias
-# keeps /vibes:optimise working until 0.12.
-extend-exclude = [".git/", "CHANGELOG.md", "skills/optimise/"]
+# Past releases' notes keep the words they were written in, the alias
+# keeps /vibes:optimise working until 0.12, and the spelling tests' messages
+# are misspelled on purpose.
+extend-exclude = [
+  ".git/",
+  "CHANGELOG.md",
+  "skills/optimise/",
+  "tests/hooks/test_commit_spelling.py",
+]
 
 [default]
 locale = "en-us"

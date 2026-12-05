@@ -22,6 +22,13 @@ guides behave, and says so under **Changed**.
 
 ### Added
 
+- **A spelling check in the gate.** The commit-gate skill now has every
+  project's `scripts/check` and `scripts/check-file` run
+  [typos](https://github.com/crate-ci/typos), in American English unless
+  the project already writes another, with a `_typos.toml` that allows a
+  word another tool spells its own way only where it's that name. The
+  commit-msg hook checks each commit message with it too, once a project
+  has `_typos.toml`. Vibes checks its own spelling the same way.
 - **Scoped cleanup in C.** The C guide's idioms say when to use
   `__attribute__((cleanup))`, the nearest C has to RAII: where every
   compiler the project supports has it, never mixed with goto cleanup in
