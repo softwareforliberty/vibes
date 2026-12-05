@@ -54,7 +54,70 @@ it, and the pair's names show it:
 - Release functions accept `NULL` and do nothing, just like `free()`. Cleanup
   paths can then call them without checking first.
 - Release resources in the reverse order you acquired them. Use
-  [centralised cleanup with goto](coding-style.md#centralised-cleanup-with-goto).
+  [centralised cleanup with goto](coding-style.md#centralised-cleanup-with-goto),
+  or [scoped cleanup](#scoped-cleanup) where the project allows it.
+
+### Scoped cleanup
+
+C has no destructors, but GCC and Clang can call a function when a
+variable leaves its scope: `__attribute__((cleanup(fn)))` calls `fn(&var)`
+on every way out of the block, whether a `return`, a `break` or a `goto`
+out of it. It's the nearest C has to RAII, and what the Linux kernel's
+`__free()` and `guard()`, systemd's `_cleanup_free_` and GLib's
+`g_autoptr` are built on.
+
+**Use it only where every compiler the project supports has it.** MSVC
+doesn't. A library meant to build anywhere keeps to goto. Where the
+project is built only with GCC and Clang, prefer it for a function that
+holds several resources, or one resource across many early returns:
+
+```c
+static void file_closep(FILE **file)
+{
+	if (*file)
+		fclose(*file);
+}
+
+static void buf_destroyp(struct buf **b)
+{
+	buf_destroy(*b);
+}
+
+struct buf *buf_read(const char *path)
+{
+	__attribute__((cleanup(file_closep))) FILE *file = fopen(path, "r");
+	if (!file)
+		return NULL;
+
+	__attribute__((cleanup(buf_destroyp))) struct buf *b = buf_create();
+	if (!b || buf_fill(b, file))
+		return NULL;
+
+	struct buf *ret = b;
+	b = NULL;
+	return ret;
+}
+```
+
+- **Each type gets one cleanup function,** named after its release
+  function with a `p`, taking a pointer to the variable. It does nothing
+  when the variable is `NULL`, as release functions do. `fclose(NULL)`
+  is undefined behaviour, so `file_closep` checks first.
+- **Declare each variable where it acquires its resource,** and
+  initialise it there. Cleanups run in the reverse order of the
+  declarations, so this releases in the reverse order of acquiring.
+- **Hand over ownership by setting the variable to `NULL`** once it's
+  copied out, as `buf_read` does with `b`. Its cleanup then frees nothing.
+- **Never mix it with goto cleanup in one function.** Convert all of a
+  function's resources, or none. A `goto` that jumps forward past such a
+  declaration runs the cleanup on an uninitialised value: Clang refuses
+  to compile it, but GCC 13 compiles it without a word, unless
+  `-Wjump-misses-init` or `-fanalyzer` is on.
+- **It doesn't run on `longjmp`, `exit()` or `abort()`,** which leave
+  without ending the scope.
+- Write the attribute out in full, as
+  [attributes](coding-style.md#inline-assembly-and-attributes) always
+  are.
 
 ### Transfers and borrowing
 
@@ -302,6 +365,9 @@ Code must never rely on undefined behaviour. The most common traps:
 
 - [Linux kernel coding style](https://www.kernel.org/doc/html/latest/process/coding-style.html)
   (data structures and reference counting, function return values)
+- [Linux kernel: scope-based cleanup helpers](https://docs.kernel.org/core-api/cleanup.html)
+- [GCC: common variable attributes](https://gcc.gnu.org/onlinedocs/gcc/Common-Variable-Attributes.html)
+  (`cleanup`)
 - [Git CodingGuidelines](https://github.com/git/git/blob/master/Documentation/CodingGuidelines)
 - [The use of assert() in SQLite](https://www.sqlite.org/assert.html)
 - [SEI CERT C Coding Standard](https://wiki.sei.cmu.edu/confluence/display/c)

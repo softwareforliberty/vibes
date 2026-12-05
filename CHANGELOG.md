@@ -8,6 +8,15 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Added
+
+- **Scoped cleanup in C.** The C guide's idioms say when to use
+  `__attribute__((cleanup))`, the nearest C has to RAII: where every
+  compiler the project supports has it, never mixed with goto cleanup in
+  one function. GCC 13 compiles a `goto` past such a variable without a
+  warning, unlike Clang, and the cleanup then runs on an uninitialised
+  value.
+
 ## [0.9.9] - 2026-12-03
 
 ### Changed
