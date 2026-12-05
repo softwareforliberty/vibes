@@ -4,7 +4,7 @@ description: >-
   Suggests a commit message for the staged change: an imperative subject of
   at most 50 characters, and a short body saying why when the subject can't.
   Reads the change and never commits. Used by the main agent of the vibe and
-  optimise workflows for the commits it makes itself.
+  optimize workflows for the commits it makes itself.
 tools: Read, Grep, Glob, Bash
 model: haiku
 ---
@@ -43,8 +43,8 @@ The brief from the main agent gives you:
 3. **Write the message,** as
    `${CLAUDE_PLUGIN_ROOT}/skills/atomic-commits/SKILL.md` says:
    - **The subject:** what the commit does, in the imperative mood, as if
-     finishing "This commit will…", capitalised unless the convention says
-     otherwise, with no full stop, and **50 characters at most**, the
+     finishing "This commit will…", capitalized unless the convention says
+     otherwise, with no period, and **50 characters at most**, the
      convention's prefix included. Name the thing changed, not the files.
    - **The body,** only when the subject doesn't say it all: a blank line,
      then why the change was made and what a reader wouldn't see from the

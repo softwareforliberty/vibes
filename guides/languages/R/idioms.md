@@ -140,7 +140,7 @@ guide.
 
 ## Performance
 
-- Profile before optimising, with `Rprof()` or profvis, and optimise the part
+- Profile before optimizing, with `Rprof()` or profvis, and optimize the part
   the profiler points at.
 - Vectorise first. Most slow R code is a loop that a vectorised function
   would replace.

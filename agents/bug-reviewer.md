@@ -2,7 +2,7 @@
 name: bug-reviewer
 description: >-
   Reviews a change for bugs: logic errors, missed edge cases, broken error
-  handling, races and behaviour that doesn't match the task. Used by the
+  handling, races and behavior that doesn't match the task. Used by the
   vibe workflow's review rounds.
 tools: Read, Grep, Glob, Write
 model: inherit
@@ -51,7 +51,7 @@ use any guide the brief missed as well. Where the map gives a choice, such
 as `languages/C|languages/C++` for a `.h` file, use the one the project
 uses. For every guide the change needs, read:
 
-- `idioms.md`: its sections on errors, integers, undefined behaviour and
+- `idioms.md`: its sections on errors, integers, undefined behavior and
   concurrency, where it has them.
 
 ## What to check

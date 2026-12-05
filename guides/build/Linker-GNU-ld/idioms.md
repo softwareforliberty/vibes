@@ -67,7 +67,7 @@ from RAM:
 /*
  * Linker script for the buf firmware image.
  *
- * Code and read-only data run from flash. Initialised data is stored in
+ * Code and read-only data run from flash. Initialized data is stored in
  * flash and copied to RAM by the startup code; .bss is zeroed in RAM.
  *
  *   rom  0x08000000  256K  .text, .rodata, .ARM.exidx, load image of .data
@@ -229,7 +229,7 @@ place and **run** from another:
   "variable", which reads whatever happens to be at that address.
 - **Convert to `uintptr_t` before subtracting or comparing** two linker
   symbols. In C, subtracting or comparing pointers into different objects is
-  undefined behaviour, and the compiler treats each symbol as a separate
+  undefined behavior, and the compiler treats each symbol as a separate
   object.
 - Declare every symbol the script defines in one C header, next to the code
   that uses them, with a comment pointing back to the script.

@@ -158,7 +158,7 @@ follows the style guide.
 
 ## Performance
 
-- **Measure before optimising**, with `Measure-Command`.
+- **Measure before optimizing**, with `Measure-Command`.
 - **Don't grow arrays with `+=` in a loop.** Each `+=` copies the whole
   array. Collect loop output directly (`$results = foreach (...) { ... }`)
   or use a `[System.Collections.Generic.List[object]]`.

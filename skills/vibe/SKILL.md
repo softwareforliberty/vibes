@@ -107,7 +107,7 @@ The only other wait is the timer in
 
 ## Keep watch on a running agent
 
-A builder, a spiker, the optimiser, the profiler or the diagnoser can run
+A builder, a spiker, the optimizer, the profiler or the diagnoser can run
 for an hour or more, and while it runs you hear nothing from it: only its
 report, when it finishes. One that's stuck, such as waiting on a command
 that died, would wait forever, and so would you. So keep watch on each
@@ -148,7 +148,7 @@ code.
 - **The spec is complete and approved before the design starts,** and the
   design is approved before any code is written.
 - **Every change goes into the spec first.** A review finding that changes
-  behaviour, an edge case found while building, a change the user asks for:
+  behavior, an edge case found while building, a change the user asks for:
   each is written into the spec, with a change log entry, before any code
   changes. If it changes the structure, the design is updated next, the
   same way. Only then does the code change.
@@ -163,7 +163,7 @@ code.
 - **The spec reviewer checks every spec change** in the next review round,
   along with the code.
 - **The spike's review corrects the spec and design before the rebuild.**
-  Every finding that changes behaviour or structure goes into them, and
+  Every finding that changes behavior or structure goes into them, and
   they're approved again, so the rebuild starts from a design the spike has
   tested.
 - **The rebuild is accepted only when the spec reviewer verifies it meets
@@ -173,7 +173,7 @@ code.
 
 | Size | For | Phases |
 | --- | --- | --- |
-| Small | A fix or one behaviour in existing code, with no new module, interface or dependency | Spec, build, review |
+| Small | A fix or one behavior in existing code, with no new module, interface or dependency | Spec, build, review |
 | Medium | A feature across a few modules, or a small new program such as a command-line tool, whose design is clear | Spec, design, build, review |
 | Large | A new application or subsystem with several parts, or a task whose design is uncertain | Spec, design, spike, rebuild, review |
 
@@ -602,7 +602,7 @@ apply to it.
    the rebuild phase. It decides on each finding as its definition says:
    it accepts every BLOCKER and MAJOR finding and the cheap MINOR ones, and
    rejects a wrong one with a reason. It fixes the ones it accepts, putting
-   any change in behaviour into the spec first, as
+   any change in behavior into the spec first, as
    [The spec comes first](#the-spec-comes-first) says. It writes a line for
    each finding to the round's `responses.md`, and replies with what it
    did and anything it left to you, such as a fix that would change what
@@ -916,7 +916,7 @@ below that mention one don't apply.
    **A branch of documents only skips the slow tests and the audit.** When
    `"${CLAUDE_PLUGIN_ROOT}/bin/docs-only" <base>` prints `DOCUMENTS ONLY`,
    every file the branch changed is a document by the gate's rule, such
-   as a spec, a guide or a licence file, and the gate already ran the
+   as a spec, a guide or a license file, and the gate already ran the
    static checks on each of its commits: no test can catch what a
    document broke. Don't start the slow tests, here or after a review
    round, nor the audit in Phase 7, and skip Phase 8's `check-all`. Tell
@@ -932,7 +932,7 @@ Run review rounds in the `rebuild` phase on the rebuild branch, with the
 panel from [Size the task](#size-the-task), including
 `vibes:test-reviewer`. A fresh builder in `fix` mode decides on and fixes
 the findings the same way as the build: the spec first for any change in
-behaviour, then a failing test, then the fix, committed together as atomic
+behavior, then a failing test, then the fix, committed together as atomic
 commits through the gate.
 
 Before round 1, run `scripts/check-requirements --all` with the task's spec

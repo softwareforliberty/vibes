@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check Haskell code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [GHC](https://www.haskell.org/ghc/) | BSD-3-Clause | Linting | Compiling, and linting through its warning flags |
 | [Fourmolu](https://fourmolu.github.io/) | BSD-3-Clause | Formatting | Formatting source files |
@@ -147,7 +147,7 @@ function's `within`, so every exception is visible in one file.
 
 ### Security analysis
 
-No maintained FOSS security analyser supports Haskell; Opengrep doesn't
+No maintained FOSS security analyzer supports Haskell; Opengrep doesn't
 parse it. The closest check is HLint's function bans above, which block the
 calls that bypass the type system (`unsafePerformIO`, `unsafeCoerce`).
 Review every use of `System.Process` and of raw SQL strings by hand.
@@ -240,9 +240,9 @@ with `hpc sum` first.
 
 universalmutator makes small changes to the code, such as turning `>=` into
 `>`, and runs the tests against each one. A change the tests still pass, a
-surviving mutant, is behaviour no test pins down. No Haskell-specific tool
+surviving mutant, is behavior no test pins down. No Haskell-specific tool
 qualifies: MuCheck has had no release since 2023, and sydtest's mutation
-testing isn't under an OSI-approved licence. universalmutator works on any
+testing isn't under an OSI-approved license. universalmutator works on any
 language, because it rewrites the source text with regular expressions, so it's
 only as good as its rules.
 
@@ -312,7 +312,7 @@ $ diff src/Grade.hs .mutants/src/Grade.hs/Grade.mutant.5.hs
 
 Read it as a missing test: here, no test passes exactly 50, so the boundary
 isn't pinned down. Write the test that fails on the mutant, not one that just
-runs the line. A mutant that can't change behaviour needs no test; the
+runs the line. A mutant that can't change behavior needs no test; the
 threshold allows for it.
 
 ### Testing

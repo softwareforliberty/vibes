@@ -20,7 +20,7 @@ Every example follows the style guide.
   `std::unique_ptr` instead of a commented `// caller frees`.
 - **Keep scope small.** Give variables, functions and classes the narrowest
   visibility that works.
-- **Never invoke undefined behaviour.** An optimising compiler is free to
+- **Never invoke undefined behavior.** An optimizing compiler is free to
   assume it never happens, and "it works on my compiler" isn't correctness.
 
 ## Resource management (RAII)
@@ -182,7 +182,7 @@ Every example follows the style guide.
   function is a promise you must keep.
 - **A polymorphic base class has a public virtual destructor**, or a protected
   non-virtual one. Otherwise deleting through a base pointer is undefined
-  behaviour.
+  behavior.
 - **Prevent slicing.** Delete copying in polymorphic base classes, and pass
   polymorphic objects by reference or pointer.
 - Prefer composition to inheritance. Inherit to share an interface, not to
@@ -230,17 +230,17 @@ Every example follows the style guide.
 - Take read-only string parameters as `std::string_view`, and store strings
   as `std::string`.
 
-## Integers and undefined behaviour
+## Integers and undefined behavior
 
 - **Mixing signed and unsigned integers causes silent bugs.** Compare across
   them with `std::cmp_less` and friends, and get a signed size with
   `std::ssize()`.
-- Brace initialisation rejects narrowing conversions. Where you narrow on
+- Brace initialization rejects narrowing conversions. Where you narrow on
   purpose, use `static_cast`, and check the range first if it can overflow.
 - **Check for overflow before the arithmetic, not after.** Signed overflow is
-  undefined behaviour, so a check that runs afterwards may be optimised away.
+  undefined behavior, so a check that runs afterwards may be optimized away.
 
-Code must never rely on undefined behaviour. The most common traps:
+Code must never rely on undefined behavior. The most common traps:
 
 | Trap | Instead |
 | --- | --- |
@@ -248,7 +248,7 @@ Code must never rely on undefined behaviour. The most common traps:
 | Indexing out of bounds | Check the index, or iterate with algorithms and range-for |
 | Dereferencing a null, dangling or moved-from pointer | Use references for non-null values, and smart pointers for ownership |
 | Using a view or reference after its data is gone | Keep the owner alive longer than every view |
-| Reading an uninitialised variable | Initialise every variable where it's declared |
+| Reading an uninitialised variable | Initialize every variable where it's declared |
 | Reinterpreting an object through a pointer of another type | Use `std::bit_cast` or `std::memcpy` |
 | Two threads touching the same data, at least one writing | Protect it with a mutex, or make it atomic |
 
@@ -263,7 +263,7 @@ Code must never rely on undefined behaviour. The most common traps:
   member beside it: `int count_;  // Guarded by mutex_.` Clang's
   `-Wthread-safety` analysis can check these annotations.
 - Use `std::atomic` for simple shared counters and flags. **`volatile` is not
-  a synchronisation tool**: it makes no promises about atomicity or ordering
+  a synchronization tool**: it makes no promises about atomicity or ordering
   between threads.
 - Always wait on a condition variable with a predicate, because wakeups can
   be spurious.
@@ -272,12 +272,12 @@ Code must never rely on undefined behaviour. The most common traps:
 
 ## Performance
 
-- **Measure before you optimise**, and optimise what the profiler points at.
+- **Measure before you optimize**, and optimize what the profiler points at.
 - Choose the right algorithm and data layout first.
 - Avoid accidental copies. Loop with `const auto &` over containers of large
   elements, and move values you no longer need.
 - Construct elements in place with `emplace_back` when it avoids a temporary.
-- Leave inlining and micro-optimisation to the compiler.
+- Leave inlining and micro-optimization to the compiler.
 - **Stream large input** with `std::getline` or `read` into a reused buffer,
   rather than reading the whole file into memory.
 - **Memory-map a large file that's read at random positions or many times.**

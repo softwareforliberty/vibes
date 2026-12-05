@@ -3,7 +3,7 @@ name: pickup
 description: >-
   Picks up the next issue you approved as ready for an agent in
   /vibes:triage and works on it unattended, with /vibes:vibe, /vibes:debug
-  or /vibes:optimise as its brief says, on a local branch. Takes only
+  or /vibes:optimize as its brief says, on a local branch. Takes only
   issues nobody has changed since you approved them, one per run, and
   posts, pushes and opens nothing.
 argument-hint: "[#issue]"
@@ -28,7 +28,7 @@ with the approved brief as the task. To work through several, run it
 again, or under `/loop`.
 
 **It takes only what the user approved, as they approved it.** An issue
-qualifies only while it's open, labelled `ready-for-agent`, listed in
+qualifies only while it's open, labeled `ready-for-agent`, listed in
 `.vibes/issues/approved.tsv`, and unchanged since: its title, body and
 everyone else's comments give the same digest as at approval. The run
 starts from the brief the user approved, `approved.md`, and never reads
@@ -45,7 +45,8 @@ pull request.
    says, but stop and report it, unattended, rather than ask. Get the
    user's login with `"${CLAUDE_PLUGIN_ROOT}/bin/tracker" whoami`.
 2. **Check the working tree is clean,** and that no vibes run is
-   unfinished: a `.vibes/*/state.md`, `optimise-state.md` or
+   unfinished: a `.vibes/*/state.md`, `optimize-state.md` (or the older
+   `optimise-state.md`) or
    `debug-state.md` with `status: running`. Either means work could be
    lost: stop, and report it. The current branch is the base branch.
 3. **Read `.vibes/issues/approved.tsv`:** each line is an issue's id,
@@ -62,7 +63,7 @@ pull request.
 
    The first prints `READ`, the id, `open` or `closed`, and its labels.
    Don't read `issue-now.json` itself: its digest is all you need from it.
-   - **Closed, or no longer labelled `ready-for-agent`:** set its status to
+   - **Closed, or no longer labeled `ready-for-agent`:** set its status to
      `withdrawn`, and go on to the next.
    - **A different digest:** the issue changed after approval. Set its
      status to `changed`, and go on: it needs `/vibes:triage #<id>`
@@ -70,7 +71,7 @@ pull request.
    - **Otherwise** it qualifies. Set its status to `picked <date>`.
 5. **Run its command unattended.** Read
    `${CLAUDE_PLUGIN_ROOT}/skills/<command>/SKILL.md`, for `vibe`, `debug`
-   or `optimise`, and follow it as if the user had run
+   or `optimize`, and follow it as if the user had run
    `/vibes:<command> unattended: <task>`, where the task is the Task
    section of `.vibes/issues/<id>/approved.md`, with what the reporter
    saw for a bug. Skip its

@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check MySQL code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [SQLFluff](https://sqlfluff.com/) | MIT | Formatting, Linting | Linting and auto-formatting SQL |
 | [Skeema](https://www.skeema.io/) | Apache-2.0 | Linting | Linting table definitions against a MySQL server |

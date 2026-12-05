@@ -221,7 +221,7 @@ style guide.
 
 ## Performance
 
-- **Measure before you optimise**, with the browser's performance tools or
+- **Measure before you optimize**, with the browser's performance tools or
   Node.js's profiler.
 - Batch DOM changes. Reading layout (`offsetHeight`,
   `getBoundingClientRect()`) straight after writing styles forces the browser

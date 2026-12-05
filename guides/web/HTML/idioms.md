@@ -10,12 +10,12 @@ style guide.
 - **Markup describes meaning, not appearance.** Choose each element for what
   its content *is*. The CSS decides how it looks.
 - **Use the native element first.** A real `<button>`, `<a>` or `<input>`
-  brings keyboard support, focus handling and screen-reader behaviour for
+  brings keyboard support, focus handling and screen-reader behavior for
   free. Rebuilding them from `<div>`s means rebuilding all of that by hand.
 - **Content works before enhancements.** The page's core content and links
   should work with HTML alone, with CSS and JavaScript layered on top.
-- **Keep structure, style and behaviour apart.** HTML for structure, CSS for
-  presentation, JavaScript for behaviour, each in its own files.
+- **Keep structure, style and behavior apart.** HTML for structure, CSS for
+  presentation, JavaScript for behavior, each in its own files.
 
 ## Semantic structure
 
@@ -161,7 +161,7 @@ style guide.
 - Use `<link rel="preload">` sparingly, only for resources the profiler shows
   are discovered too late.
 
-## Internationalisation
+## Internationalization
 
 - Set `lang` on `<html>`, and on any element whose text is in a different
   language.

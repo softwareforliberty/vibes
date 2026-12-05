@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check Julia code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [JuliaFormatter.jl](https://github.com/domluna/JuliaFormatter.jl) | MIT | Formatting | Formatting code to the Blue style |
 | [JET.jl](https://github.com/aviatesk/JET.jl) | MIT | Linting | Finding type errors and type instability without running the code |
@@ -75,8 +75,8 @@ end
 ### Security analysis
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh
@@ -149,7 +149,7 @@ julia -e 'using Coverage
 
 Gremlins.jl makes small changes to the code in `src/`, such as turning `>=`
 into `>`, and runs `test/runtests.jl` against each one. A change the tests
-still pass, a surviving mutant, is behaviour no test pins down. A full run
+still pass, a surviving mutant, is behavior no test pins down. A full run
 is slow, so `scripts/audit` mutates only the files changed since the base
 branch, and skips the run when there are none:
 
@@ -199,7 +199,7 @@ boundary isn't pinned down. Write the test that fails on the mutant, not
 one that just runs the line. `NoCov` in the summary counts mutants on lines
 no test runs; they don't count towards the score, so check
 [coverage](#coverage) too. Gremlins.jl has no way to skip a single mutant,
-so if one can't change behaviour, leave it to the margin under 80% rather
+so if one can't change behavior, leave it to the margin under 80% rather
 than writing a test that contorts the code.
 
 ### Testing

@@ -21,7 +21,7 @@ style guide.
 - **Clarity beats cleverness.** Prefer the version a new teammate can read,
   even when a denser one exists.
 
-## Types and modelling
+## Types and modeling
 
 - **Use `enum` for algebraic data types.** A Scala 3 enum declares a closed
   set of cases, and the compiler checks that every `match` covers them all.
@@ -34,7 +34,7 @@ style guide.
   ```
 
 - **Use `sealed trait` hierarchies** only when cases need to live in
-  separate files or carry shared behaviour that an enum can't express.
+  separate files or carry shared behavior that an enum can't express.
 - **Use `final case class` for plain data.** It gives structural equality,
   `copy` and pattern matching for free.
 - **Wrap primitive identifiers in opaque types** so an `OrderId` can't be
@@ -163,6 +163,6 @@ style guide.
 
 - [Scala 3 reference](https://docs.scala-lang.org/scala3/reference/)
 - [Scala Style Guide](https://docs.scala-lang.org/style/)
-- [Scala 3 book: domain modelling](https://docs.scala-lang.org/scala3/book/domain-modeling-intro.html)
+- [Scala 3 book: domain modeling](https://docs.scala-lang.org/scala3/book/domain-modeling-intro.html)
 - [Scala 3 reference: contextual abstractions](https://docs.scala-lang.org/scala3/reference/contextual/)
 - [Scala 3 reference: multiversal equality](https://docs.scala-lang.org/scala3/reference/contextual/multiversal-equality.html)

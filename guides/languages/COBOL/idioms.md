@@ -69,7 +69,7 @@ the style guide.
   result silently loses its sign.
 - Use `REDEFINES` sparingly, and only when the record has a field that says
   which layout applies. Reading through the wrong layout gives garbage.
-- Initialise working storage with `VALUE` clauses or `INITIALIZE`. Don't rely
+- Initialize working storage with `VALUE` clauses or `INITIALIZE`. Don't rely
   on fields being zero or spaces at startup.
 
 ## Decimal arithmetic
@@ -127,7 +127,7 @@ the style guide.
 - Use `STRING` and `UNSTRING` with `ON OVERFLOW`, so a result too long for
   its receiving field is caught instead of silently cut short.
 - Check the bounds of every reference modification (`WS-NAME(start:length)`).
-  An out-of-range reference reads or overwrites neighbouring fields.
+  An out-of-range reference reads or overwrites neighboring fields.
 
 ## Calling other programs
 
@@ -142,7 +142,7 @@ the style guide.
 ## Security
 
 - Embedded SQL must use host variables for every value, never SQL text built
-  from input. That's the only defence against SQL injection.
+  from input. That's the only defense against SQL injection.
 - Never build a command line for `CALL "SYSTEM"` from input.
 - Keep credentials out of source and copybooks. Read them from the
   environment at run time.

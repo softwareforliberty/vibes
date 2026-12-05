@@ -97,7 +97,7 @@ guide.
 ## Iterators
 
 - **Prefer iterator adaptors to index loops** when the result is clearer.
-  They can't index out of bounds, and the compiler optimises them just as
+  They can't index out of bounds, and the compiler optimizes them just as
   well:
 
   ```rust
@@ -125,7 +125,7 @@ guide.
   [Comments](coding-style.md#comments)).
 - Inside an `unsafe fn`, still wrap each unsafe operation in its own
   `unsafe` block, so each one gets its own justification.
-- **Test unsafe code under Miri**, which detects undefined behaviour the
+- **Test unsafe code under Miri**, which detects undefined behavior the
   compiler and tests can miss (see [tools](tools.md#security-analysis)).
 
 ## Concurrency
@@ -162,7 +162,7 @@ guide.
 
 ## Performance
 
-- **Measure before you optimise.** Benchmark and profile in release builds;
+- **Measure before you optimize.** Benchmark and profile in release builds;
   debug builds are much slower and mislead.
 - Avoid needless allocation in hot paths: borrow instead of cloning, reuse
   buffers, and preallocate with `with_capacity`.

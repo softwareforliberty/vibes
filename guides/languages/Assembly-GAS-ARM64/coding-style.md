@@ -172,7 +172,7 @@ FUNC_END buf_sum
   ```
 
 - Put each piece of data in the section that matches its use: constants in
-  read-only data, initialised data in `.data`, zeroed data in `.bss`.
+  read-only data, initialized data in `.data`, zeroed data in `.bss`.
 - Declare one data item per line:
 
   ```asm

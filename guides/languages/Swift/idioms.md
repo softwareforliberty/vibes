@@ -11,9 +11,9 @@ guide.
   written. A plain `if` beats a chain of operators that does the same thing.
 - **Prefer value types.** A `struct` or `enum` can't be changed behind your
   back, and can be shared freely between threads.
-- **Minimise mutability.** Prefer `let` to `var`. A value that can't change
+- **Minimize mutability.** Prefer `let` to `var`. A value that can't change
   can't be changed wrongly.
-- **Minimise visibility.** Give every declaration the narrowest access level
+- **Minimize visibility.** Give every declaration the narrowest access level
   that works. Anything `public` is a promise you have to keep.
 - **Make illegal states unrepresentable.** Model data so that invalid
   combinations can't be built, using non-optional types and enums with
@@ -223,13 +223,13 @@ all new concurrent code.
 
 ## Performance
 
-- **Measure before you optimise**, with Instruments or another profiler.
+- **Measure before you optimize**, with Instruments or another profiler.
 - Choose the right data structure first. A `Set` or `Dictionary` lookup
   beats a linear search through an array.
 - Use `lazy` sequences when you chain several transformations and only need
   part of the result.
 - Mark classes `final` and members `private` where you can. Both let the
-  compiler dispatch statically and optimise across calls.
+  compiler dispatch statically and optimize across calls.
 - **Stream large input** with `FileHandle`'s `read(upToCount:)` in a loop,
   rather than reading the whole file into memory.
 - **Memory-map a large file that's read at random positions or many times**

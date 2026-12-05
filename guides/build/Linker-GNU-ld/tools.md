@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check GNU ld Linker Script
 code, and how to run them. They enforce the rules in
 [coding-style.md](coding-style.md) and [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [GNU ld](https://sourceware.org/binutils/) (GNU Binutils) | GPLv3 | Linting, Code quality | Linking with the script, linting through its warnings, and reporting unused sections |
 | [LLD](https://lld.llvm.org/) | Apache-2.0 WITH LLVM-exception | Linting | Linking with the same script, to prove it works with both linkers |
@@ -59,7 +59,7 @@ gcc -nostdlib -T link.ld \
 
 ### Security analysis
 
-No static analyser reads linker scripts, so audit the linked image instead.
+No static analyzer reads linker scripts, so audit the linked image instead.
 A script that puts code and writable data in one segment, or that leaves the
 stack executable, removes a protection from the whole program.
 

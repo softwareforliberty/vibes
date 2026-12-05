@@ -4,11 +4,11 @@ The free/open source tools that lint, format and check COBOL code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [GnuCOBOL](https://gnucobol.sourceforge.io/) | GPL-3.0-or-later (compiler), LGPL-3.0-or-later (runtime) | Linting, Auditing, Code quality, Testing | Compiling, linting through its warnings, runtime checks and coverage; building the test programs |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Auditing | Finding secrets committed to the repository |
-| [gcovr](https://gcovr.com/) | BSD-3-Clause | Code quality | Summarising gcov test coverage |
+| [gcovr](https://gcovr.com/) | BSD-3-Clause | Code quality | Summarizing gcov test coverage |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
 | [universalmutator](https://github.com/agroce/universalmutator) | Apache-2.0 | Code quality | Mutation testing |
 
@@ -136,7 +136,7 @@ fail-under-line = 80
 
 universalmutator makes small changes to the code, such as turning `>=` into
 `>`, and runs the tests against each one. A change the tests still pass, a
-surviving mutant, is behaviour no test pins down. No maintained mutation
+surviving mutant, is behavior no test pins down. No maintained mutation
 testing tool is written for GnuCOBOL. universalmutator works on any language,
 because it rewrites the source text with regular expressions, so it's only as
 good as its rules.
@@ -209,7 +209,7 @@ $ diff src/GRADE.cob .mutants/src/GRADE.cob/GRADE.mutant.5.cob
 
 Read it as a missing test: here, no test passes exactly 50, so the boundary
 isn't pinned down. Write the test that fails on the mutant, not one that just
-runs the line. A mutant that can't change behaviour needs no test; the
+runs the line. A mutant that can't change behavior needs no test; the
 threshold allows for it.
 
 ### Testing

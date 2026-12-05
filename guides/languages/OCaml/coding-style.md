@@ -62,7 +62,7 @@ commit what it produces.
 - Modules and constructors start with a capital, then use `snake_case`:
   `Http_client`, `Invalid_port`. This matches the standard library
   (`Not_found`, `Out_channel`).
-- Module types are capitalised too; a functor's argument signature is
+- Module types are capitalized too; a functor's argument signature is
   usually `S`.
 - **The main type of a module is called `t`**: `User.t`, `Queue.t`. Callers
   read the module name as part of the type.
@@ -117,7 +117,7 @@ commit what it produces.
 
 ### Functions
 
-- Use **labelled arguments** (`~len`, `~timeout`) when a function takes two
+- Use **labeled arguments** (`~len`, `~timeout`) when a function takes two
   or more arguments of the same type, so callers can't swap them.
 - Put optional arguments (`?timeout`) before positional ones, and follow them
   with at least one positional argument, so the function can be applied

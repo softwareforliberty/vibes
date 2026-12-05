@@ -4,7 +4,7 @@
 
 Writes a self-contained page holding the report. In a browser it renders
 the Markdown, and each `mermaid` code block as a diagram, with pinned
-libraries checked against their hashes, and sanitises the result, since a
+libraries checked against their hashes, and sanitizes the result, since a
 report can quote untrusted code. Without the network it shows the
 Markdown as plain text. The title is the report's first heading. Exits 0
 when it worked and 2 on an error.

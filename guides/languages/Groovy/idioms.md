@@ -12,9 +12,9 @@ guide.
 - **Static where you can, dynamic where it pays.** Type-checked code catches
   mistakes at compile time. Keep dynamic features for the places that need
   them, such as DSLs and builders.
-- **Minimise mutability.** An object that can't change can't be changed
+- **Minimize mutability.** An object that can't change can't be changed
   wrongly, and can be shared freely between threads.
-- **Minimise visibility and magic.** Anything public is a promise you have to
+- **Minimize visibility and magic.** Anything public is a promise you have to
   keep, and every bit of metaprogramming is something a reader has to know
   about to follow the code.
 - **Fail fast.** Validate inputs where they enter, and throw as soon as
@@ -44,7 +44,7 @@ guide.
 
 - **Prefer composition to inheritance.** Use `@Delegate` on a field to forward
   an interface's methods to it, instead of extending a class you don't control.
-- **Use traits for reusable behaviour** that several unrelated classes share.
+- **Use traits for reusable behavior** that several unrelated classes share.
 - **Use `record` or `@Immutable` for value types.** They generate the
   constructor, accessors, `equals()`, `hashCode()` and `toString()`, which then
   can't drift out of date:
@@ -212,7 +212,7 @@ guide.
   captured from the enclosing method. Groovy allows it, but nothing makes it
   thread-safe.
 - **Document thread safety** on every class shared between threads, and keep
-  synchronised sections short.
+  synchronized sections short.
 - Always shut down the executors you create.
 
 ## API design
@@ -231,7 +231,7 @@ guide.
 
 ## Performance
 
-- **Measure before you optimise**, and optimise what the profiler points at.
+- **Measure before you optimize**, and optimize what the profiler points at.
 - Use `@CompileStatic` on hot code. Dynamic dispatch is far slower than static
   calls.
 - Choose the right algorithm and data structure first.

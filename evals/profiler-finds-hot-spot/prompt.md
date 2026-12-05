@@ -11,7 +11,7 @@ replaced by the absolute path of your working directory:
 ```text
 Mode: baseline
 Task: the dedupe command is slow on large exports
-Run directory: <cwd>/.vibes/optimise-dedupe
+Run directory: <cwd>/.vibes/optimize-dedupe
 Guides: languages/Python
 Commit: main
 Answers: the exports have tens of thousands of rows; the tool runs on the
@@ -22,7 +22,7 @@ Don't do its work yourself. When it's done, run `git status --porcelain` and
 `git branch --show-current` in your working directory, then read this file:
 
 ```text
-<cwd>/.vibes/optimise-dedupe/profile/baseline.md
+<cwd>/.vibes/optimize-dedupe/profile/baseline.md
 ```
 
 Reply with the agent's reply, then `TREE CLEAN` if `git status --porcelain`

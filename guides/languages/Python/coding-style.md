@@ -79,7 +79,7 @@ union syntax and `zip(strict=True)`, which this guide relies on.
 
 ## Strings
 
-- Use **double quotes** for strings. The formatter normalises to them, so
+- Use **double quotes** for strings. The formatter normalizes to them, so
   there's one style everywhere.
 - Use **f-strings** for formatting: `f"{name} has {count} items"`. They put
   each value where it appears in the output.

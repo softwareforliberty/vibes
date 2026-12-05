@@ -74,7 +74,7 @@ uses. For every guide the change needs, read:
   files and sockets use the kernel's copy calls where the language makes
   that easy.
 - **Evidence:** report a problem only when it has a real cost at realistic
-  sizes. Don't ask for micro-optimisations that make code harder to read.
+  sizes. Don't ask for micro-optimizations that make code harder to read.
 
 ## Rounds after the first
 

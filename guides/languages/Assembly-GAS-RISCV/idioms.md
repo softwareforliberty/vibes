@@ -19,7 +19,7 @@ style guide.
   [Comments](coding-style.md#comments)).
 - **One routine, one job.** Small routines with one entry point and a clear
   exit are far easier to verify than long fall-through code.
-- **Measure before you optimise.** Hand-written assembly is only faster if a
+- **Measure before you optimize.** Hand-written assembly is only faster if a
   profiler says so, on the cores you ship to.
 
 ## When to write assembly
@@ -27,7 +27,7 @@ style guide.
 Write assembly only for work C can't express:
 
 - Boot code, privilege-mode changes, and anything that runs before a C
-  environment exists (no stack, no `gp`, no initialised data).
+  environment exists (no stack, no `gp`, no initialized data).
 - Trap entry, system call entry and context switching, where the exact
   register and stack state matters.
 - Instructions the compiler has no way to emit, such as CSR accesses and
@@ -218,7 +218,7 @@ instruction sizes aren't final until link time.
 
 - **Never compute distances between labels yourself**, or assume a sequence
   has a fixed length. Let the assembler and linker resolve every offset.
-- **Initialise `gp` once, in the startup code, with relaxation turned off.**
+- **Initialize `gp` once, in the startup code, with relaxation turned off.**
   Otherwise the linker could relax the instruction that sets `gp` into one
   that uses it:
 
@@ -305,7 +305,7 @@ Don't write it:
 Where code generation is the point (a JIT compiler), keep it in its own
 module. Write the code into a fresh buffer, make the buffer executable and not
 writable, then flush the instruction cache with `__builtin___clear_cache()`
-from C, which asks the operating system to synchronise every hart.
+from C, which asks the operating system to synchronize every hart.
 
 ## Testing
 

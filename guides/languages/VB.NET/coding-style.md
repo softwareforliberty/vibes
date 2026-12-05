@@ -141,7 +141,7 @@ apart from the properties and parameters they back.
 
 - **Always write the access modifier**, even when it's the default. Put it
   first: `Public Shared`, not `Shared Public`.
-- Declare local variables **where they're first needed**, and initialise them
+- Declare local variables **where they're first needed**, and initialize them
   in the declaration.
 - Let `Option Infer` choose the type only when it's obvious from the
   right-hand side (`Dim orders = New List(Of Order)()`). Write `As Type`

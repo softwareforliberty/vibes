@@ -215,8 +215,8 @@ if (!data) {
 ### Declarations
 
 - Declare each variable **where it's first needed**, in the narrowest scope
-  that works, and initialise it in the declaration. Small scopes and
-  initialised variables prevent uninitialised-variable bugs.
+  that works, and initialize it in the declaration. Small scopes and
+  initialized variables prevent uninitialised-variable bugs.
 - One declaration per line.
 - Declare constants as typed `static const` (or `extern const`) variables,
   not `#define`s. Typed constants are checked by the compiler and visible in

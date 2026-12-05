@@ -82,7 +82,7 @@ also keeps the block, neither is ever freed.
   `CFBridgingRetain()` takes one out of ARC. `(__bridge T)` converts without
   any change in ownership.
 
-## Initialisation and teardown
+## Initialization and teardown
 
 - **Every class has one designated initialiser**, marked
   `NS_DESIGNATED_INITIALIZER`. Every other initialiser calls it, and it calls
@@ -191,7 +191,7 @@ also keeps the block, neither is ever freed.
 - Update UI only on the main thread.
 - Create singletons with `dispatch_once`, which is thread-safe and runs the
   setup exactly once.
-- **`volatile` is not a synchronisation tool.** It makes no promises about
+- **`volatile` is not a synchronization tool.** It makes no promises about
   atomicity or ordering between threads.
 - Prefer passing immutable data between threads to sharing mutable objects.
 
@@ -205,7 +205,7 @@ also keeps the block, neither is ever freed.
 
 ## Performance
 
-- **Measure before you optimise**, and optimise what the profiler points at.
+- **Measure before you optimize**, and optimize what the profiler points at.
 - Choose the right algorithm and collection first.
 - Don't bypass ARC or message sending for speed unless a profile shows it
   matters.

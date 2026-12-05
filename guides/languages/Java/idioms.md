@@ -9,9 +9,9 @@ guide.
 
 - **Clarity beats cleverness.** Code is read far more often than it's
   written. Prefer the obvious version unless profiling proves it too slow.
-- **Minimise mutability.** An object that can't change can't be changed
+- **Minimize mutability.** An object that can't change can't be changed
   wrongly, and can be shared freely between threads.
-- **Minimise accessibility.** Give every class, member and variable the
+- **Minimize accessibility.** Give every class, member and variable the
   narrowest visibility that works. Anything public is a promise you have to
   keep.
 - **Fail fast.** Validate inputs where they enter, and throw as soon as
@@ -22,7 +22,7 @@ guide.
 
 ## Classes and encapsulation
 
-- **Make fields `private`.** Expose behaviour through methods, not state
+- **Make fields `private`.** Expose behavior through methods, not state
   through fields.
 - **Make classes `final` unless they're designed for inheritance.**
   Inheritance couples a subclass to its parent's internals. If a class is
@@ -195,7 +195,7 @@ guide.
   instead of sizing a thread pool for it.
 - **Document thread safety** on every class shared between threads: say
   whether it's immutable, thread-safe, or must be confined to one thread.
-- **Keep synchronised sections short.** Never call unknown code (callbacks,
+- **Keep synchronized sections short.** Never call unknown code (callbacks,
   overridable methods) while holding a lock. It may block, or take another
   lock and deadlock.
 - Always take multiple locks in the same order.
@@ -231,8 +231,8 @@ guide.
 
 ## Performance
 
-- **Measure before you optimise**, with a profiler or a benchmark harness
-  such as JMH, and optimise what the measurement points at.
+- **Measure before you optimize**, with a profiler or a benchmark harness
+  such as JMH, and optimize what the measurement points at.
 - Choose the right algorithm and data structure first.
 - Avoid unnecessary boxing in hot code: prefer `int` to `Integer`, and
   `IntStream` to `Stream<Integer>`.

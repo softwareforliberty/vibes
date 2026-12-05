@@ -59,8 +59,9 @@ knows it only by its agent type.
    uncommitted changes, tell the user they won't be in the pull request,
    and carry on.
 2. **Find the run,** if a vibes run built the branch: `vibe/<name>` is
-   `.vibes/<name>/` with `state.md`, `optimise/<slug>` is
-   `.vibes/optimise-<slug>/` with `optimise-state.md`, and `debug/<slug>`
+   `.vibes/<name>/` with `state.md`, `optimize/<slug>` is
+   `.vibes/optimize-<slug>/` with `optimize-state.md` (`optimise` in
+   both, for a run started before vibes 0.10), and `debug/<slug>`
    is `.vibes/debug-<slug>/` with `debug-state.md`. Any other branch, or a
    run directory that's gone, has no run. A run whose state isn't
    `status: done` hasn't finished: tell the user, and ask whether to write

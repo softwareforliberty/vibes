@@ -75,8 +75,8 @@ A step that only calls another file inline doesn't hide anything.
 
 ## Say what to do
 
-Name the behaviour you want: "Write one-line comments." A ban names the
-behaviour you don't want, and naming it makes it more likely, not less.
+Name the behavior you want: "Write one-line comments." A ban names the
+behavior you don't want, and naming it makes it more likely, not less.
 Keep a ban for a hard limit you can't state any other way, such as "never
 push", and pair it with what to do instead: "never push; give the user the
 command."
@@ -86,7 +86,7 @@ command."
 - **Use one term for each idea, everywhere:** in the instructions, the
   docs and the code. Two words for one thing read as two things.
 - **Reach for a word the model already knows** that names a whole
-  behaviour, such as _spike_, _red_ or _gate_. A test loop that "fails
+  behavior, such as _spike_, _red_ or _gate_. A test loop that "fails
   on the bug, reliably" is a loop that goes _red_. Define it once, then
   use the word, never the sentence.
 - **A made-up word recruits nothing,** so it costs a definition every
@@ -110,7 +110,7 @@ command."
   the file with and without the line, and compare.
 - **A weak word is a no-op too.** "Be thorough", to an agent that already
   is, changes nothing. Name the bar instead: "read every caller".
-- **Prune as you change behaviour.** Edit the one place a rule lives, and
+- **Prune as you change behavior.** Edit the one place a rule lives, and
   remove the lines that no longer bear on the task. Text that only grows
   becomes layers of stale rules the agent must dig through.
 

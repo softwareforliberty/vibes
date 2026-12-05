@@ -45,7 +45,7 @@ system calls ─▶ interface layer ─▶ subsystem ─▶ ops table ─▶ dri
 | Subsystem | One area's generic logic, such as block storage, networking, input or a file system | Core services, its ops tables | Particular drivers or hardware |
 | Driver | One device family's side of a subsystem | Its subsystem, the bus layer | Other drivers |
 | Bus and hardware abstraction | Finding devices, registers, interrupts and DMA | The architecture layer | Subsystems |
-| Core services | Memory, scheduling, timers and synchronisation | The architecture layer | Subsystems, drivers |
+| Core services | Memory, scheduling, timers and synchronization | The architecture layer | Subsystems, drivers |
 | Architecture | One CPU family: boot, traps, the MMU and context switches | The hardware | Anything above it |
 
 ### Subsystems and drivers

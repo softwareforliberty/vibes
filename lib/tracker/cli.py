@@ -556,7 +556,7 @@ def check_value(
             raise Refusal(f"{value!r} isn't a label vibes uses")
     elif name == "color":
         if not re.fullmatch(r"[0-9A-Fa-f]{6}", value):
-            raise Refusal(f"{value!r} isn't a colour such as 0E8A16")
+            raise Refusal(f"{value!r} isn't a color such as 0E8A16")
     elif name in ("title", "description"):
         if (
             not value

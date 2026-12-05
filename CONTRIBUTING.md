@@ -6,8 +6,8 @@ how to install it.
 
 ## Ground rules
 
-- **Licence.** vibes is [0BSD](LICENSE). By sending a change, you agree to
-  release it under the same licence. There's no contributor licence
+- **License.** vibes is [0BSD](LICENSE). By sending a change, you agree to
+  release it under the same license. There's no contributor license
   agreement and no sign-off to add.
 - **Security problems go to [SECURITY.md](SECURITY.md),** never to a
   public issue.
@@ -71,7 +71,7 @@ claude --plugin-dir /path/to/vibes
   eval. Edit the generators and run `python3 evals/generate.py`; never edit
   a generated fixture or case by hand. [evals/README.md](evals/README.md)
   says how.
-- **Write plainly:** short sentences, plain words and British spelling, as
+- **Write plainly:** short sentences, plain words and American spelling, as
   the rest of the repository does. Update the README when something a user
   sees changes.
 - **Add a changelog entry** under `[Unreleased]` in
@@ -116,7 +116,7 @@ usage. Run the cases your change affects with `evals/run`, as
 - **Keep each commit small and whole.** It does one thing, and the tests
   pass after it.
 - **Write the subject in the imperative,** such as "Add a guide for Zig",
-  in 50 characters or fewer, with no full stop. When the subject can't say
+  in 50 characters or fewer, with no period. When the subject can't say
   why, a body after a blank line does, wrapped at 72 characters.
 
 ## Pull requests

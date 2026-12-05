@@ -51,7 +51,7 @@ the cause and the fix, and why no other agent may stand in for one.
 
 ## Set up
 
-1. **Pick the shape.** A question about behaviour, rules, states or the
+1. **Pick the shape.** A question about behavior, rules, states or the
    shape of data is **logic**. A question about how a screen looks is
    **UI**, and needs a project whose UI runs locally. If it's unclear,
    ask the user, recommending one. Pick a short slug, such as
@@ -107,7 +107,7 @@ committed nothing; if it didn't, stop and tell the user.
    - **A, everything at once:** the densest view, with all the data and
      actions visible together;
    - **B, one main action:** the thing most visits come to do, front and
-     centre, and the rest out of the way;
+     center, and the rest out of the way;
    - **C, in steps:** the screen split into sections or steps the user
      moves through.
 

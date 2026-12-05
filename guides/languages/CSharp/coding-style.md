@@ -148,7 +148,7 @@ base class library it calls.
 
 - **Always write the access modifier**, even when it's the default
   (`private`). Put it first: `public static`, not `static public`.
-- Declare local variables **where they're first needed**, and initialise them
+- Declare local variables **where they're first needed**, and initialize them
   in the declaration.
 - Use **`var`** only when the type is obvious from the right-hand side
   (`var orders = new List<Order>();`, a cast, or an `as`). Write the type out

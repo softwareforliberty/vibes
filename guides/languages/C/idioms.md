@@ -17,8 +17,8 @@ code correct, safe and maintainable. Every example follows the style guide.
   reviewer can spot.
 - **Keep scope small.** Give variables, functions and state the narrowest
   visibility that works.
-- **Never invoke undefined behaviour.** "It works on my compiler" isn't
-  correctness. An optimising compiler is free to assume undefined behaviour
+- **Never invoke undefined behavior.** "It works on my compiler" isn't
+  correctness. An optimizing compiler is free to assume undefined behavior
   never happens.
 
 ## Modules and encapsulation
@@ -54,7 +54,7 @@ it, and the pair's names show it:
 - Release functions accept `NULL` and do nothing, just like `free()`. Cleanup
   paths can then call them without checking first.
 - Release resources in the reverse order you acquired them. Use
-  [centralised cleanup with goto](coding-style.md#centralised-cleanup-with-goto),
+  [centralized cleanup with goto](coding-style.md#centralized-cleanup-with-goto),
   or [scoped cleanup](#scoped-cleanup) where the project allows it.
 
 ### Scoped cleanup
@@ -102,9 +102,9 @@ struct buf *buf_read(const char *path)
 - **Each type gets one cleanup function,** named after its release
   function with a `p`, taking a pointer to the variable. It does nothing
   when the variable is `NULL`, as release functions do. `fclose(NULL)`
-  is undefined behaviour, so `file_closep` checks first.
+  is undefined behavior, so `file_closep` checks first.
 - **Declare each variable where it acquires its resource,** and
-  initialise it there. Cleanups run in the reverse order of the
+  initialize it there. Cleanups run in the reverse order of the
   declarations, so this releases in the reverse order of acquiring.
 - **Hand over ownership by setting the variable to `NULL`** once it's
   copied out, as `buf_read` does with `b`. Its cleanup then frees nothing.
@@ -205,7 +205,7 @@ clearly outlives the others:
   	v->cap = new_cap;
   ```
 
-- **Zero-initialise structs** with `= { 0 }` or a designated initialiser, so
+- **Zero-initialize structs** with `= { 0 }` or a designated initialiser, so
   no field starts out holding garbage.
 - Prefer fixed-size, statically sized storage when the limit is known and
   small. It can't fail at run time and can't leak.
@@ -240,14 +240,14 @@ clearly outlives the others:
   signed varies between platforms.
 - Pass a value through `(unsigned char)` before handing it to the `<ctype.h>`
   functions (`isalpha()`, `toupper()`, …). A negative `char` is undefined
-  behaviour there.
+  behavior there.
 
 ## Integers
 
 - Use `size_t` for sizes, counts and indexes into memory. Mixing it with a
   signed `int` invites sign-conversion bugs, which `-Wextra` warns about.
 - **Check for overflow before the arithmetic, not after.** Signed overflow is
-  undefined behaviour, so a check that runs afterwards may be optimised away:
+  undefined behavior, so a check that runs afterwards may be optimized away:
 
   ```c
   	if (b > 0 && a > INT_MAX - b)
@@ -262,16 +262,16 @@ clearly outlives the others:
 - Don't assume the size of `int` or `long`. When the size matters, use a
   `<stdint.h>` type.
 
-## Undefined behaviour
+## Undefined behavior
 
-Code must never rely on undefined behaviour. The most common traps:
+Code must never rely on undefined behavior. The most common traps:
 
 | Trap | Instead |
 | --- | --- |
 | Signed integer overflow | Check the bounds first, or use unsigned arithmetic |
 | Reading an array out of bounds, including one past the end | Check the index against the length |
 | Dereferencing `NULL` or a freed pointer | Check pointers, and set dangling pointers to `NULL` |
-| Reading an uninitialised variable | Initialise every variable where it's declared |
+| Reading an uninitialised variable | Initialize every variable where it's declared |
 | Modifying a variable twice without a sequence point (`i = i++`) | One side effect per expression |
 | Reading an object through a pointer of a different type (type punning) | Copy the bytes with `memcpy()` |
 | Accessing misaligned data through a cast pointer | Copy the bytes with `memcpy()` |
@@ -327,7 +327,7 @@ Code must never rely on undefined behaviour. The most common traps:
   one lock is involved.
 - **Keep critical sections short.** Never block (I/O, sleeping, waiting on
   another lock) while holding a lock, unless the design requires it.
-- **`volatile` is not a synchronisation tool.** It makes no promises about
+- **`volatile` is not a synchronization tool.** It makes no promises about
   atomicity or ordering between threads. Use locks or atomic operations.
 - Prefer handing data between threads over sharing it. An object owned by one
   thread at a time needs no locking.
@@ -337,17 +337,17 @@ Code must never rely on undefined behaviour. The most common traps:
 - Convert byte order at the boundary: the moment data is read from, or
   written to, a file or the network. Inside the program, use native order.
 - **Don't write structs directly to files or sockets.** Padding, alignment and
-  byte order differ between platforms. Serialise each field explicitly.
+  byte order differ between platforms. Serialize each field explicitly.
 - Write to the C standard, and keep platform-specific code in its own module
   behind a common interface.
 
 ## Performance
 
-- **Measure before you optimise**, and optimise the part the profiler points
+- **Measure before you optimize**, and optimize the part the profiler points
   at.
 - Choose the right algorithm and data layout first. Contiguous arrays usually
   beat linked structures, because they keep the cache warm.
-- Leave inlining and micro-optimisation to the compiler (see
+- Leave inlining and micro-optimization to the compiler (see
   [inline functions](coding-style.md#inline-functions)).
 - **Stream large input** through a fixed buffer with `fread` or `getline`,
   rather than reading the whole file into memory. Input that can grow without

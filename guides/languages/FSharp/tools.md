@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check F# code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [.NET SDK](https://github.com/dotnet/sdk) (F# compiler) | MIT | Linting, Code quality | Compiling, and linting through its warnings |
 | [Fantomas](https://fsprojects.github.io/fantomas/) | Apache-2.0 | Formatting | Formatting: applies the whole [Layout](coding-style.md#layout) section automatically |
@@ -293,7 +293,7 @@ support in 2024, and 5.0.0 stops with `Language not supported: Fsharp` on
 an F# project.
 
 Rely on the [test reviewer](../../../agents/test-reviewer.md) instead,
-which checks that each test pins down the behaviour it covers, not just
+which checks that each test pins down the behavior it covers, not just
 runs it, and on the coverage minimum in [Coverage](#coverage). When you
 write a test, ask what change to the code would still pass it, such as
 `>=` turned into `>`, and add the case that catches it.
@@ -408,7 +408,7 @@ let ``namespaces have no cycles`` () =
   directly under `Example`. The second test fails if any slices depend on
   each other in a loop, directly or through others.
 - Run the tests in the Debug configuration, `dotnet test`'s default. A
-  Release build can optimise away some dependencies, so the tests would miss
+  Release build can optimize away some dependencies, so the tests would miss
   them.
 - `dotnet test` here uses the VSTest runner, as the coverage run does. With
   xUnit v3 4.x, reference `xunit.v3.mtp-off` instead of `xunit.v3`, or the

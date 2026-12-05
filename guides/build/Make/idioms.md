@@ -48,7 +48,7 @@ SHELL := /bin/sh
 ## Variables and flags
 
 - **Keep the flags the build needs separate from the user's flags.** Users
-  expect to set `CFLAGS` freely, for example to change optimisation, without
+  expect to set `CFLAGS` freely, for example to change optimization, without
   breaking the build. Put the flags that must always be there in internal
   variables, and append the user's flags after them:
 

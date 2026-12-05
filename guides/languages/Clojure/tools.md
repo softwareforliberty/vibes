@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check Clojure code, and how
 to run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [cljfmt](https://github.com/weavejester/cljfmt) | EPL-1.0 | Formatting | Formatting: applies [Layout](coding-style.md#layout) automatically |
 | [clj-kondo](https://github.com/clj-kondo/clj-kondo) | EPL-1.0 | Linting, Code quality | Static analysis, including unused code and missing docstrings |
@@ -100,8 +100,8 @@ line limit:
 ### Security analysis
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh
@@ -197,12 +197,12 @@ on it.
 
 No maintained FOSS mutation testing tool works for Clojure. mutant, the
 best known, last released in 2017 and is archived. Heretic is unreleased
-and says it isn't ready for use. clj-mutate has no licence. apophis has
+and says it isn't ready for use. clj-mutate has no license. apophis has
 one 0.1 release and no runner or minimum score, and it makes few mutants:
 for a function with `>=` and `-`, only `if` turned into `if-not`.
 
 Rely on the [test reviewer](../../../agents/test-reviewer.md) instead,
-which checks that each test pins down the behaviour it covers, not just
+which checks that each test pins down the behavior it covers, not just
 runs it, and on the coverage minimum in [Coverage](#coverage). When you
 write a test, ask what change to the code would still pass it, such as
 `>=` turned into `>`, and add the case that catches it.

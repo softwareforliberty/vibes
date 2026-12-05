@@ -22,7 +22,7 @@ compiler.
 
 - Write free-form source with a `.f90` extension, whatever standard the code
   uses. `.f90` means "free form", not "Fortran 90", and every compiler
-  recognises it.
+  recognizes it.
 - Put one module in each file, and name the file after the module:
   `linalg.f90` holds `module linalg`.
 - Use lowercase `snake_case` file names, UTF-8 and LF line endings, and end

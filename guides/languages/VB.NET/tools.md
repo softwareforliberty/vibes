@@ -8,7 +8,7 @@ Visual Basic has fewer dedicated FOSS tools than C#. The .NET SDK's compiler
 and analyzers do most of the work, and several general-purpose tools don't
 support it at all; each section below says where that leaves a gap.
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [.NET SDK](https://github.com/dotnet/sdk) (Visual Basic compiler and .NET code analyzers) | MIT | Linting, Auditing, Code quality | Compiling with `Option Strict`, and code-style, quality and security analysis |
 | [dotnet format](https://github.com/dotnet/format) (in the .NET SDK) | MIT | Formatting | Applying the `.editorconfig` formatting and code-style fixes |
@@ -326,7 +326,7 @@ Stryker.NET, the .NET mutation tester, mutates only C#: on a Visual Basic
 test project, 5.0.0 stops with `No .csproj or .fsproj file found`.
 
 Rely on the [test reviewer](../../../agents/test-reviewer.md) instead,
-which checks that each test pins down the behaviour it covers, not just
+which checks that each test pins down the behavior it covers, not just
 runs it, and on the coverage minimum in [Coverage](#coverage). When you
 write a test, ask what change to the code would still pass it, such as
 `>=` turned into `>`, and add the case that catches it.
@@ -448,7 +448,7 @@ End Class
   directly under `Example`. The second test fails if any slices depend on
   each other in a loop, directly or through others.
 - Run the tests in the Debug configuration, `dotnet test`'s default. A
-  Release build can optimise away some dependencies, such as `GetType()`
+  Release build can optimize away some dependencies, such as `GetType()`
   uses, so the tests would miss them.
 - `dotnet test` here uses the VSTest runner, as the coverage run does. With
   xUnit v3 4.x, reference `xunit.v3.mtp-off` instead of `xunit.v3`, or the

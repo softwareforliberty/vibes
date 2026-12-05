@@ -12,13 +12,13 @@ example follows the style guide.
   layers decide which wins, and nobody needs `!important`.
 - **Components are independent.** A component's styles live in its own
   block, and look the same wherever it's placed.
-- **Respect the user's settings**: font size, reduced motion, colour scheme
+- **Respect the user's settings**: font size, reduced motion, color scheme
   and contrast. They exist for accessibility.
 - **Let the browser do the work.** Flexbox, grid, intrinsic sizing and
   `clamp()` adapt to content and screens, so fixed sizes and magic numbers
   become rare.
 - **Style, don't script.** Use CSS for presentation and state styling, and
-  leave behaviour to JavaScript.
+  leave behavior to JavaScript.
 
 ## The cascade
 
@@ -37,7 +37,7 @@ example follows the style guide.
   ```
 
 - Use the layers for what their names say:
-  - `reset` normalises browser defaults.
+  - `reset` normalizes browser defaults.
   - `base` styles bare elements (`body`, `a`, `h1`).
   - `components` holds the BEM blocks.
   - `utilities` holds single-purpose helpers such as `.visually-hidden`, which
@@ -64,7 +64,7 @@ example follows the style guide.
 
 ## Custom properties
 
-- **Keep design tokens in custom properties on `:root`**: colours, spacing,
+- **Keep design tokens in custom properties on `:root`**: colors, spacing,
   font sizes and radii. Changing a token then updates everything that uses
   it:
 
@@ -174,8 +174,8 @@ example follows the style guide.
 
 - **Meet WCAG AA contrast**: at least 4.5:1 for normal text, and 3:1 for
   large text and for the edges of controls.
-- **Never use colour alone to carry meaning.** Pair it with text, an icon or
-  a pattern, so colour-blind users get the message too.
+- **Never use color alone to carry meaning.** Pair it with text, an icon or
+  a pattern, so color-blind users get the message too.
 - **Hide text visually but keep it for screen readers** with a
   `.visually-hidden` utility:
 

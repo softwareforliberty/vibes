@@ -10,10 +10,10 @@ guide.
 - **Clarity beats cleverness.** Code is read far more often than it's
   written. A plain `if` beats a chain of scope functions that does the same
   thing.
-- **Minimise mutability.** Prefer `val` to `var`, and read-only types to
+- **Minimize mutability.** Prefer `val` to `var`, and read-only types to
   mutable ones. A value that can't change can't be changed wrongly, and can be
   shared freely between threads and coroutines.
-- **Minimise visibility.** Give every declaration the narrowest visibility
+- **Minimize visibility.** Give every declaration the narrowest visibility
   that works. Anything public is a promise you have to keep.
 - **Make illegal states unrepresentable.** Model data so that invalid
   combinations can't be built, using non-null types, sealed hierarchies and
@@ -89,7 +89,7 @@ guide.
   or `String?` where it enters your code.
 - Use `lateinit` only for properties a framework sets after construction
   (dependency injection, test setup). Never use it to dodge thinking about
-  initialisation order.
+  initialization order.
 
 ## Errors and exceptions
 
@@ -220,8 +220,8 @@ guide.
 
 ## Performance
 
-- **Measure before you optimise**, with a profiler or a benchmark harness such
-  as kotlinx-benchmark, and optimise what the measurement points at.
+- **Measure before you optimize**, with a profiler or a benchmark harness such
+  as kotlinx-benchmark, and optimize what the measurement points at.
 - Choose the right algorithm and data structure first.
 - In hot code, avoid needless boxing (`IntArray` over `Array<Int>`) and needless
   intermediate collections (use a `Sequence`).

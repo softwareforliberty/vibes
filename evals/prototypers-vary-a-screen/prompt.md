@@ -24,7 +24,7 @@ Constraint: <constraint>
 - **A,** everything at once: the densest view, with all the data and
   actions visible together.
 - **B,** one main action: the thing most visits come to do, front and
-  centre, and the rest out of the way.
+  center, and the rest out of the way.
 - **C,** in steps: the screen split into sections or steps the user moves
   through.
 

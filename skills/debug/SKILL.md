@@ -74,7 +74,7 @@ the gate. Every subject is 50 characters at most.
 
 Pick a short kebab-case slug for the bug, such as `month-end-due-date`.
 Everything this run makes is prefixed so it never meets a vibe or
-optimise run's:
+optimize run's:
 
 - **Run directory:** `.vibes/debug-<slug>/`, which git ignores, so its
   files survive switching branches. Its state file is `debug-state.md`.
@@ -90,8 +90,8 @@ optimise run's:
 
 ## Rules
 
-- **Hypothesise only from a red reproduction.** The diagnoser's
-  `hypothesise` mode runs only once `bin/repro` says `RED` for both
+- **Hypothesize only from a red reproduction.** The diagnoser's
+  `hypothesize` mode runs only once `bin/repro` says `RED` for both
   `repro.sh` and `minimal.sh`.
 - **You judge with `bin/repro`,** never the diagnoser's word, running each
   command on its own so a permission rule for it matches:
@@ -153,7 +153,7 @@ every step.
 Before Phase 0, look for `.vibes/debug-*/debug-state.md` with
 `status: running`. If there's one for this symptom, or the symptom is
 empty, resume it; for another, ask the user whether to finish it first.
-If a vibe or optimise run's state file says `status: running`, tell the
+If a vibe or optimize run's state file says `status: running`, tell the
 user, since both would use the working tree.
 
 To resume, read the state file, check the branches and commits agree with
@@ -168,7 +168,7 @@ that didn't reply runs again in the same mode, told what already exists.
    brief's task as the symptom. If it's unclear what's wrong, or how to see
    it, ask the user (unattended: take the narrowest reading, and record
    it). If it's only that something is slow, tell the user that
-   `/vibes:optimise` is for that, and stop. Pick the slug.
+   `/vibes:optimize` is for that, and stop. Pick the slug.
 2. **Check the working tree is clean.** If it isn't, ask the user what to
    do. The current branch is the base branch, and its commit the base
    commit.
@@ -205,22 +205,22 @@ that didn't reply runs again in the same mode, told what already exists.
    log or request, or leave to add logging. Give the answers to a fresh
    diagnoser in `reproduce` mode. On `NEEDS:`, ask whether to install the
    tool, and tell the next diagnoser. On `PERFORMANCE:`, tell the user
-   `/vibes:optimise` is for that, and stop.
+   `/vibes:optimize` is for that, and stop.
 3. **On `RED`,** check the branches, then run `bin/repro` on `repro.sh`
    and on `minimal.sh` yourself, into `repro/phase-1` and
    `repro/phase-1-minimal`. Both must be `RED` and not `SLOW`. If not,
    give the lines to a fresh diagnoser in `reproduce` mode to tighten.
    Record both lines in the state file.
 
-## Phase 2: Hypothesise
+## Phase 2: Hypothesize
 
-1. **Spawn the diagnoser in `hypothesise` mode,** with the same brief and
+1. **Spawn the diagnoser in `hypothesize` mode,** with the same brief and
    the template `${CLAUDE_PLUGIN_ROOT}/skills/debug/templates/hypotheses.md`.
 2. **Show the user the hypotheses,** a line each, from `hypotheses.md`:
    the claim and the prediction, in rank order. Ask, as one question,
    whether they'd re-rank them or rule any out: they often know what
    changed recently, or what they've already checked. If they do, have the
-   diagnoser revise `hypotheses.md` in `hypothesise` mode with their
+   diagnoser revise `hypotheses.md` in `hypothesize` mode with their
    answer. Unattended, keep the ranking.
 
 ## Phase 3: Probe and prove
@@ -247,7 +247,7 @@ that didn't reply runs again in the same mode, told what already exists.
 3. **Write the bug spec** yourself, in the spec directory, from
    `${CLAUDE_PLUGIN_ROOT}/skills/vibe/templates/spec.md`, as the vibe skill
    writes a small task's. Its summary gives the symptom and the confirmed
-   cause. Its requirements say what the correct behaviour is, for the
+   cause. Its requirements say what the correct behavior is, for the
    minimal scenario and for every case the cause also reaches, never how
    the fix works. Its constraints name the code the fix touches. Use the
    glossary's terms, if the project has one. Resolve its open questions

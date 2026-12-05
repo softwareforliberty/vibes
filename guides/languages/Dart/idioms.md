@@ -66,7 +66,7 @@ style guide.
   one-off class or a list:
 
   ```dart
-  (int count, int total) summarise(List<LineItem> items) {
+  (int count, int total) summarize(List<LineItem> items) {
     var total = 0;
     for (final item in items) {
       total += item.priceCents * item.quantity;
@@ -179,7 +179,7 @@ style guide.
 - Pass dependencies in through constructors (a clock, an HTTP client, a
   repository), so tests can supply fakes.
 - Use extension methods to add small helpers to types you don't own, not to
-  hide complex behaviour.
+  hide complex behavior.
 - Don't use `dart:mirrors`. It's unavailable on most platforms and defeats
   tree shaking.
 

@@ -4,14 +4,14 @@ The free/open source tools that lint, format and check Objective-C++ code, and
 how to run them. They enforce the rules in [coding-style.md](coding-style.md)
 and [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [clang-format](https://clang.llvm.org/docs/ClangFormat.html) | Apache-2.0 with LLVM exception | Formatting | Formatting, applied automatically |
-| [clang-tidy](https://clang.llvm.org/extra/clang-tidy/) | Apache-2.0 with LLVM exception | Linting | Linting modernisation and bug-prone patterns |
+| [clang-tidy](https://clang.llvm.org/extra/clang-tidy/) | Apache-2.0 with LLVM exception | Linting | Linting modernization and bug-prone patterns |
 | [Bear](https://github.com/rizsotto/Bear) | GPL-3.0-or-later | Linting | Recording a Make build's compile commands for clang-tidy |
 | [Clang Static Analyzer](https://clang-analyzer.llvm.org/) | Apache-2.0 with LLVM exception | Linting, Auditing, Code quality | Finding leaks, nil misuse and API misuse along every code path |
 | [Clang](https://clang.llvm.org/) | Apache-2.0 with LLVM exception | Linting, Auditing, Code quality, Testing | Compiling, and linting through its warning flags; sanitizers, and coverage with llvm-cov; building the test programs |
-| [Cppcheck](https://cppcheck.sourceforge.io/) | GPL-3.0-or-later | Auditing, Code quality | Finding undefined behaviour, leaks and unused functions in pure C++ files |
+| [Cppcheck](https://cppcheck.sourceforge.io/) | GPL-3.0-or-later | Auditing, Code quality | Finding undefined behavior, leaks and unused functions in pure C++ files |
 | [Flawfinder](https://dwheeler.com/flawfinder/) | GPL-2.0-or-later | Auditing | Flagging calls to risky C library functions in pure C++ files |
 | [Infer](https://fbinfer.com/) | MIT | Auditing | Inter-procedural analysis for null dereferences, leaks and retain cycles |
 | [Opengrep](https://github.com/opengrep/opengrep) | LGPL-2.1 | Auditing | Security analysis with pattern and taint rules, in pure C++ files |
@@ -195,8 +195,8 @@ flawfinder --minlevel=3 --error-level=3 src/cpp
 ```
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh
@@ -205,7 +205,7 @@ opengrep scan --config .opengrep/ --error
 
 Run the test suite under AddressSanitizer and UndefinedBehaviorSanitizer, and
 the concurrent tests under ThreadSanitizer in a separate build. They catch
-out-of-bounds access, use after free, undefined behaviour and data races at
+out-of-bounds access, use after free, undefined behavior and data races at
 the moment they happen, on paths static analysis can miss.
 
 ```sh
@@ -307,7 +307,7 @@ llvm-cov report ./tests -instr-profile=tests.profdata
 
 Mull makes small changes to the code, such as turning `>` into `>=`, and
 runs the tests against each one. A change the tests still pass, a
-surviving mutant, is behaviour no test pins down. Mull mutates the C++
+surviving mutant, is behavior no test pins down. Mull mutates the C++
 functions in `.mm` files, but not Objective-C methods: checked with Mull
 0.37.0, a method in the change gets no mutants. For the methods, rely on
 the test reviewer and on [coverage](#coverage).
@@ -365,7 +365,7 @@ src/pricing.mm:15:16: warning: Survived: Replaced > with >= [cxx_gt_to_ge]
 
 Read it as a missing test: here, no test passes a weight of exactly 5, so
 the boundary isn't pinned down. Write the test that fails on the mutant,
-not one that just runs the line. If a mutant can't change behaviour, put
+not one that just runs the line. If a mutant can't change behavior, put
 `// mull-ignore-next: cxx_gt_to_ge` above the line, with the reason,
 rather than writing a test that contorts the code.
 

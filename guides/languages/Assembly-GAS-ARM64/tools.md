@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check ARM64 Assembly (GNU as)
 code, and how to run them. They enforce the rules in
 [coding-style.md](coding-style.md) and [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [GNU as](https://sourceware.org/binutils/) (GNU Binutils), driven by [GCC](https://gcc.gnu.org/) | GPL-3.0-or-later | Linting, Testing | Preprocessing and assembling `.S` files on Linux and BSD; building the C test programs |
 | [LLVM](https://llvm.org/): Clang's integrated assembler and `llvm-mc` | Apache-2.0 WITH LLVM-exception | Linting | Assembling on Apple platforms and with Clang, and inspecting encodings |
@@ -59,7 +59,7 @@ clang -c -g -arch arm64 -Wa,--fatal-warnings -o buf.o buf.S
 
 ### Security analysis
 
-No maintained FOSS static analyser reads assembly source, so audit the linked
+No maintained FOSS static analyzer reads assembly source, so audit the linked
 program instead. One assembly object can turn off a protection for the whole
 program it's linked into.
 
@@ -164,7 +164,7 @@ which builds the same source.
 
 universalmutator makes small changes to the code, such as turning `b.ge` into
 `b.gt`, and runs the tests against each one. A change the tests still pass, a
-surviving mutant, is behaviour no test pins down. No maintained mutation
+surviving mutant, is behavior no test pins down. No maintained mutation
 testing tool is written for ARM64 assembly. universalmutator works on any
 language, because it rewrites the source text with regular expressions, so it's
 only as good as its rules.
@@ -238,7 +238,7 @@ $ diff src/grade.S .mutants/src/grade.S/grade.mutant.11.S
 Read it as a missing test: here, the branch to the pass grade follows
 `cmp w0, #50`, and no test passes exactly 50, so the boundary isn't pinned
 down. Write the test that fails on the mutant, not one that just runs the line.
-A mutant that can't change behaviour needs no test; the threshold allows for
+A mutant that can't change behavior needs no test; the threshold allows for
 it.
 
 ### Testing

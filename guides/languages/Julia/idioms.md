@@ -62,7 +62,7 @@ style guide.
   iteration, indexing), so they work for every type that implements them.
 - **Never commit type piracy.** Don't add methods to a function you don't own
   for types you don't own, such as `Base.:+(::Vector, ::String)`. It changes
-  the behaviour of unrelated code that loads your package.
+  the behavior of unrelated code that loads your package.
 - Avoid method ambiguities: two methods where neither is more specific than
   the other. Aqua.jl's tests report them.
 
@@ -78,7 +78,7 @@ style guide.
 - A function that changes one of its arguments ends in `!`, and the mutated
   argument comes first: `sort!(scores)`.
 - Provide the non-mutating version alongside it where it's useful. It copies
-  the argument and calls the mutating one: `normalise(v) = normalise!(copy(v))`.
+  the argument and calls the mutating one: `normalize(v) = normalize!(copy(v))`.
 - Make structs immutable by default. Use `mutable struct` only when instances
   must change after construction, because immutable values are easier to
   reason about and often faster.
@@ -99,7 +99,7 @@ style guide.
 - Catch only the exceptions you can handle, and rethrow the rest. A
   `catch` block that handles everything hides bugs.
 - Use `@assert` for internal invariants only, never to validate input. The
-  manual warns that assertions may be disabled at some optimisation levels.
+  manual warns that assertions may be disabled at some optimization levels.
 
 ## Resources
 
@@ -155,7 +155,7 @@ style guide.
 
 ## Performance
 
-- Measure before optimising, with BenchmarkTools.jl's `@btime`, which
+- Measure before optimizing, with BenchmarkTools.jl's `@btime`, which
   repeats the call and excludes compilation.
 - Pre-allocate outputs, and use mutating functions in hot loops.
 - Use broadcasting (`y .= a .* x .+ b`) to fuse operations into one loop with

@@ -36,7 +36,7 @@ project(buf VERSION 1.2.0 LANGUAGES C)
 
 - The first number is the oldest CMake the project supports. The second is
   the newest version you've tested, which tells newer CMake releases to use
-  their modern behaviour (policies) up to that version.
+  their modern behavior (policies) up to that version.
 - List only the languages the project uses in `LANGUAGES`. CMake checks a
   compiler for each one, so an unused language slows down configuring and can
   fail on machines without that compiler.

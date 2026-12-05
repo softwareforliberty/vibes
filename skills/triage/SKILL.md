@@ -29,7 +29,7 @@ reply to its reporter:
 | Label | Means |
 | --- | --- |
 | `ready-for-agent` | Clear, with what would close it, and safe for a vibes run to take |
-| `ready-for-human` | Needs a judgement, access or a change no run should make alone |
+| `ready-for-human` | Needs a judgment, access or a change no run should make alone |
 | `needs-info` | Can't be acted on until the reporter says more |
 | `wontfix` | A decision record rules it out, or the project deliberately doesn't do it |
 
@@ -127,7 +127,7 @@ With the user's yes, for the issues they approved:
    comment	id=12	body-file=.vibes/issues/12/reply.md
    ```
 
-   The colours: `ready-for-agent` 0E8A16, `ready-for-human` 1D76DB,
+   The colors: `ready-for-agent` 0E8A16, `ready-for-human` 1D76DB,
    `needs-info` FBCA04, `wontfix` CCCCCC.
 3. **Post it** with `"${CLAUDE_PLUGIN_ROOT}/bin/tracker" post <batch>`.
    The user confirms it before it runs. If a `create-label` line fails
@@ -157,7 +157,7 @@ With the user's yes, for the issues they approved:
 
 ## Report
 
-Say what was posted, labelled and closed, and which issues `/vibes:pickup`
+Say what was posted, labeled and closed, and which issues `/vibes:pickup`
 can now take. List each `spike/debug-issue-<id>` branch the
 reproductions left, and ask whether to delete them. Approvals are kept on
 this machine only, in `.vibes/issues/`, and an issue anyone edits or

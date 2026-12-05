@@ -77,9 +77,9 @@ h2 {
 
 - Write `0` without a unit: `margin: 0`, not `margin: 0px`.
 - Write a leading zero on decimals: `0.5rem`, not `.5rem`.
-- Write hex colours in lowercase, in the short form where one exists:
+- Write hex colors in lowercase, in the short form where one exists:
   `#fff`, `#2e7d32`.
-- Write colours with transparency in the modern space-separated notation:
+- Write colors with transparency in the modern space-separated notation:
   `rgb(0 0 0 / 50%)`.
 - Quote strings and URLs with single quotes: `url('/img/logo.svg')`,
   `content: ''`.

@@ -83,7 +83,7 @@ pass data in memory. It never prints, prompts or exits.
 ### Output
 
 The output layer turns results into text. It decides, once at startup,
-whether the stream is a terminal, whether to use colour and which format to
+whether the stream is a terminal, whether to use color and which format to
 write. Each format has its own formatter, built from the same result values,
 so formats can't drift apart.
 
@@ -168,7 +168,7 @@ The exit status is part of the interface: scripts branch on it.
   prompts off, so the tool works in scripts and CI. When input isn't a
   terminal and a needed value is missing, fail with a message naming the
   flag.
-- **Use colour only when it helps:** when the stream is a terminal, `TERM`
+- **Use color only when it helps:** when the stream is a terminal, `TERM`
   isn't `dumb`, and the [`NO_COLOR`](https://no-color.org/) variable isn't
   set to a non-empty value. A flag such as `--color=auto|always|never`
   overrides the detection.
@@ -213,7 +213,7 @@ environment variables and a temporary directory, and check standard output,
 standard error and the exit status separately. They cover:
 
 - each exit status, including usage errors;
-- output when the streams aren't terminals, with no colour, prompts or
+- output when the streams aren't terminals, with no color, prompts or
   progress;
 - `--json` output against its schema;
 - configuration precedence, with the same setting in more than one source;

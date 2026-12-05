@@ -62,7 +62,7 @@ uses. For every guide the change needs, read:
 - **The language baseline:** no features newer than the baseline, and the
   baseline's modern forms used where the guide asks for them.
 - **What tools miss:** concentrate on rules the formatter and linters can't
-  check, such as naming, comment content, file organisation and API docs.
+  check, such as naming, comment content, file organization and API docs.
 - **Formatter output:** if code looks unformatted, report one MINOR finding
   saying to run the formatter, not one finding per line.
 - **Consistency:** the change matches the conventions already used in the

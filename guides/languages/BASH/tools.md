@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check Bash code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [ShellCheck](https://www.shellcheck.net/) | GPLv3 | Linting, Auditing | Linting: quoting bugs, unsafe constructs and portability problems |
 | [shfmt](https://github.com/mvdan/sh) | BSD-3-Clause | Formatting | Formatting |
@@ -91,8 +91,8 @@ Opengrep adds checks ShellCheck doesn't have, such as rules for your own
 project's dangerous commands.
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh
@@ -160,7 +160,7 @@ its own, so review the report for untested branches.
 
 universalmutator makes small changes to the code, such as turning `-ge` into
 `-gt`, and runs the tests against each one. A change the tests still pass, a
-surviving mutant, is behaviour no test pins down. No maintained mutation
+surviving mutant, is behavior no test pins down. No maintained mutation
 testing tool is written for Bash. universalmutator works on any language,
 because it rewrites the source text with regular expressions, so it's only as
 good as its rules.
@@ -237,7 +237,7 @@ $ diff bin/grade .mutants/bin/grade/script.mutant.5.sh
 
 Read it as a missing test: here, no test passes exactly 50, so the boundary
 isn't pinned down. Write the test that fails on the mutant, not one that just
-runs the line. A mutant that can't change behaviour needs no test; the
+runs the line. A mutant that can't change behavior needs no test; the
 threshold allows for it.
 
 ### Testing

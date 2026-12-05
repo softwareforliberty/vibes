@@ -10,7 +10,7 @@ and it extends the [JavaScript coding style](../JavaScript/coding-style.md)
 TypeScript is JavaScript with types, so every rule in the JavaScript coding
 style applies to TypeScript code too: layout, semicolons, braces, imports,
 strings, naming, declarations, functions, classes and expressions. This guide
-adds the rules for types. For how to design and structure code (modelling
+adds the rules for types. For how to design and structure code (modeling
 data with types, handling outside data and errors), see
 [idioms.md](idioms.md).
 
@@ -21,7 +21,7 @@ The tools that check TypeScript code are listed in [tools.md](tools.md).
 The baseline is **TypeScript 5.8** with the `strict` compiler options shown in
 [tools.md](tools.md#configuration), compiling to **ES2022**. TypeScript 5.8
 adds `erasableSyntaxOnly`, which limits code to syntax that can be removed
-without changing behaviour. Node.js 22.18 and later can then run `.ts` files
+without changing behavior. Node.js 22.18 and later can then run `.ts` files
 directly by stripping the types, with no build step.
 
 ## Files

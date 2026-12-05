@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check Dart code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [Dart SDK](https://dart.dev/tools) (`dart format`, `dart analyze`, `dart pub`) | BSD-3-Clause | Formatting, Linting, Auditing | Formatting, static analysis, and dependency advisories |
 | [lints](https://pub.dev/packages/lints) | BSD-3-Clause | Linting | The Dart team's recommended lint rule set |
@@ -97,8 +97,8 @@ Opengrep's Dart support is experimental, so treat its findings as a review
 list and check the results by hand when you upgrade it.
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh
@@ -189,7 +189,7 @@ dart run coverage:test_with_coverage --branch-coverage --fail-under=80
 
 mutation_test makes small changes to the code, such as turning `>=` into
 `>`, and runs `dart test` against each one. A change the tests still pass,
-a surviving mutant, is behaviour no test pins down. Each mutant runs the
+a surviving mutant, is behavior no test pins down. Each mutant runs the
 whole suite, so `scripts/audit` mutates only the files under `lib` changed
 since the base branch, and skips the run when there are none:
 

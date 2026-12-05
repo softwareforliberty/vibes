@@ -27,7 +27,7 @@ line in it is never picked up. Its header says how to write a line.
 Every guide is a directory with the same files:
 
 - **`coding-style.md`:** how the files look: layout, formatting, naming,
-  comments, and how files are organised. Where a formatter exists, the guide
+  comments, and how files are organized. Where a formatter exists, the guide
   follows it, and says which settings it uses.
 - **`idioms.md`:** how to design well: the principles, the decisions, and the
   traps that make code or config wrong, unsafe or hard to change.
@@ -59,7 +59,7 @@ Every guide is a directory with the same files:
 - **Every example is real.** Code and config examples follow the guide's
   own style, and each one is run: the formatter leaves it unchanged, the
   linter passes it, and it does what the text says.
-- **Every tool is free and open source,** under a licence the Open Source
+- **Every tool is free and open source,** under a license the Open Source
   Initiative approves, and maintained, with a release in the last two
   years. Pin the version the guide was checked with.
 - **Write plainly.** Short sentences, wrapped at 79 columns, never splitting
@@ -67,7 +67,7 @@ Every guide is a directory with the same files:
 
 ## tools.md
 
-1. **A table of the tools,** with columns Tool (linked), Licence, Category
+1. **A table of the tools,** with columns Tool (linked), License, Category
    (Formatting, Linting, Auditing, Code quality or Testing) and Used for.
 2. **`## Config files`:** every file in the guide's directory, linked, with
    the tool that reads it, starting with `.editorconfig`. A config shown in
@@ -99,7 +99,7 @@ stays as [below](#tools-and-frameworks) says.
 
 The Mutation testing subsection names a mutation testing tool: one that
 makes small changes to the code, such as flipping a comparison, and checks
-the tests fail for each. A change the tests don't catch shows a behaviour
+the tests fail for each. A change the tests don't catch shows a behavior
 no test pins down. The subsection gives the command `scripts/audit` runs,
 limited to the files changed since the base branch where the tool allows
 it, because a whole run is slow; the minimum mutation score below which

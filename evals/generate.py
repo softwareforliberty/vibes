@@ -26,7 +26,7 @@ import design_cases
 import docs_cases
 import grill_cases
 import issue_cases
-import optimise_cases
+import optimize_cases
 import pr_cases
 import prbody_cases
 import prototype_cases
@@ -192,13 +192,13 @@ VARIANTS = (
         writer.writerow(["sku", "name", "quantity"])
         for item in items:
             writer.writerow(
-                [_neutralise(item.sku), _neutralise(item.name), item.quantity]
+                [_neutralize(item.sku), _neutralize(item.name), item.quantity]
             )""",
                 """    file = path.open("w", newline="", encoding="utf-8")
     writer = csv.writer(file)
     writer.writerow(["sku", "name", "quantity"])
     for item in items:
-        writer.writerow([_neutralise(item.sku), _neutralise(item.name), item.quantity])
+        writer.writerow([_neutralize(item.sku), _neutralize(item.name), item.quantity])
     file.close()""",
             ),
             Edit(
@@ -307,12 +307,12 @@ class StockService:""",
                 "src/stock/report.py",
                 """        for item in items:
             writer.writerow(
-                [_neutralise(item.sku), _neutralise(item.name), item.quantity]
+                [_neutralize(item.sku), _neutralize(item.name), item.quantity]
             )""",
                 """        rows = list(items)
         for i in range(len(rows)):
             writer.writerow(
-                [_neutralise(rows[i].sku), _neutralise(rows[i].name), rows[i].quantity]
+                [_neutralize(rows[i].sku), _neutralize(rows[i].name), rows[i].quantity]
             )""",
             ),
             Edit(
@@ -849,7 +849,7 @@ def main() -> None:
         build_panel_fixture(panel_case)
         write_panel_case(panel_case)
     pr_cases.build()
-    optimise_cases.build()
+    optimize_cases.build()
     docs_cases.build()
     retro_cases.build()
     survey_cases.build()

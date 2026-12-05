@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check Ruby code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [RuboCop](https://rubocop.org/) | MIT | Formatting, Linting, Code quality | Linting, formatting and complexity limits |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Auditing | Finding secrets committed to the repository |
@@ -38,7 +38,7 @@ settings on this page.
 
 ## Configuration
 
-Code must pass RuboCop with **no offences**:
+Code must pass RuboCop with **no offenses**:
 
 ```sh
 rubocop        # check
@@ -73,15 +73,15 @@ Style/AndOr:
 ### Security analysis
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh
 opengrep scan --config .opengrep/ --error
 ```
 
-Brakeman isn't listed: its licence restricts commercial use, so it isn't
+Brakeman isn't listed: its license restricts commercial use, so it isn't
 free/open source.
 
 ### Dependency vulnerabilities
@@ -219,7 +219,7 @@ end
 
 Evilution makes small changes to the code, such as turning `>=` into `>`,
 and runs the tests against each one. A change the tests still pass, a
-surviving mutant, is behaviour no test pins down. A full run is slow, so
+surviving mutant, is behavior no test pins down. A full run is slow, so
 `scripts/audit` mutates only the files under `lib/` changed since the base
 branch, and skips the run when there are none:
 
@@ -242,7 +242,7 @@ files=$(git diff --name-only --diff-filter=d origin/main... -- 'lib/*.rb')
   newer Ruby than the 3.2 baseline.
 
 Use Evilution rather than mutant: mutant is better known, but it's under a
-proprietary licence, not a free/open source one.
+proprietary license, not a free/open source one.
 
 The report groups survivors by line, with a diff:
 
@@ -259,7 +259,7 @@ Survived mutations (1 coverage gap):
 Read it as a missing test: here the tests pass 100 and 99, but no total
 above 100, so `==` passes as well as `>=`. Write the test that fails on the
 mutant, not one that just runs the line. A timeout counts as a survivor.
-If a mutant can't change behaviour, end the line with
+If a mutant can't change behavior, end the line with
 `# evilution:disable` and give the reason in a comment above it, rather
 than writing a test that contorts the code. The marker must end the line:
 any text after it turns it off.

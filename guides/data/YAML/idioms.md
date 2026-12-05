@@ -137,7 +137,7 @@ breaks. The indicator after the key decides what happens to the line breaks:
 - **Don't template YAML with text substitution.** String templating can't
   see YAML's structure, so a substituted value with a colon, quote or
   newline silently changes the document. Build the data in code, then
-  serialise it with a YAML library.
+  serialize it with a YAML library.
 - Keep long scripts and queries out of YAML. Put them in their own files, so
   they get their own syntax highlighting, linting and tests, and reference
   them by path.

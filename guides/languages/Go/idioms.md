@@ -6,7 +6,7 @@ code correct, safe and maintainable. Every example follows the style guide.
 
 ## Principles
 
-- **Clear is better than clever.** Go favours plain code that any reader can
+- **Clear is better than clever.** Go favors plain code that any reader can
   follow. Write the obvious version unless profiling proves it too slow.
 - **Errors are values.** Return them, check them where they happen, and add
   context as they travel up.
@@ -19,7 +19,7 @@ code correct, safe and maintainable. Every example follows the style guide.
 
 ## Packages
 
-- A package does one job, named by its package name. Organise by what the
+- A package does one job, named by its package name. Organize by what the
   code does (`order`, `invoice`), not by what kind of code it is (`models`,
   `handlers`).
 - Put code that other modules must not import under `internal/`. The Go
@@ -36,7 +36,7 @@ code correct, safe and maintainable. Every example follows the style guide.
 - Pass a struct when a function needs more than about four parameters, or
   several of the same type. Named fields can't be passed in the wrong
   order.
-- **Don't take a `bool` parameter that changes behaviour.** `Load(path,
+- **Don't take a `bool` parameter that changes behavior.** `Load(path,
   true)` doesn't say what `true` means. Use two functions or an options
   struct.
 - Return early on errors. Don't return a value and an error that both
@@ -160,7 +160,7 @@ code correct, safe and maintainable. Every example follows the style guide.
   to code that may change it.
 - Preallocate when you know the size: `make([]T, 0, n)`.
 - **Maps aren't safe for concurrent use.** Guard a shared map with a mutex.
-- Don't rely on map iteration order. It's deliberately randomised.
+- Don't rely on map iteration order. It's deliberately randomized.
 
 ## Modules and dependencies
 
@@ -226,7 +226,7 @@ code correct, safe and maintainable. Every example follows the style guide.
 
 ## Performance
 
-- **Measure before you optimise.** Write a benchmark, and profile with
+- **Measure before you optimize.** Write a benchmark, and profile with
   `pprof` to find where the time actually goes.
 - Reduce allocations in hot paths: reuse buffers, preallocate slices, and
   avoid converting between `string` and `[]byte` in loops.

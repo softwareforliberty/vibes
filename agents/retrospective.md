@@ -84,7 +84,7 @@ Look in these categories:
   Decide first whether it's **mechanical**, a fixed pattern, a banned API,
   an import shape or a file location: that gets a check in
   `scripts/check` or `scripts/check-file`, never a written rule. Only a
-  judgement call, such as matching the style around it, goes in
+  judgment call, such as matching the style around it, goes in
   `CODING_STANDARDS.md`, which the reviewers read.
 - **Navigation:** the agent took long to find a file or a fact. Suggest a
   short pointer in `CLAUDE.md` or the docs, which every agent reads, so
@@ -105,7 +105,7 @@ Word every suggested change to a steering file, a rule, a skill or a
 subagent as `${CLAUDE_PLUGIN_ROOT}/guides/tools/Agent-instructions/idioms.md`
 says: read it before you write the first. Most of all, a navigation
 pointer leads with the word the agent will match on and says when to read
-its target, and a new instruction names the behaviour wanted rather than
+its target, and a new instruction names the behavior wanted rather than
 banning the one seen.
 
 ### What counts as loosening

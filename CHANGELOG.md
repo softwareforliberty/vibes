@@ -8,13 +8,25 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Changed
+
+- **Vibes is written in American English,** for the wider audience: its
+  skills, agents, guides and docs, such as behavior, license and
+  optimize. `/vibes:optimise` is now `/vibes:optimize`, and the
+  `optimiser` agent the `optimizer`. The old command still works until
+  0.12, and says it's been renamed. A run it started keeps going: on
+  resuming, it's moved to the new names, `.vibes/optimize-<slug>/`,
+  `optimize-state.md` and `optimize/<slug>`. Tool settings and APIs keep
+  their own spellings, such as sqlfluff's `capitalisation` rules and
+  Erlang's `-behaviour`.
+
 ### Added
 
 - **Scoped cleanup in C.** The C guide's idioms say when to use
   `__attribute__((cleanup))`, the nearest C has to RAII: where every
   compiler the project supports has it, never mixed with goto cleanup in
   one function. GCC 13 compiles a `goto` past such a variable without a
-  warning, unlike Clang, and the cleanup then runs on an uninitialised
+  warning, unlike Clang, and the cleanup then runs on an uninitialized
   value.
 - **Bare handles in C++ are a leak finding.** The C++ guide's idioms show
   a move-only `UniqueFd` for a handle that isn't a pointer, and the

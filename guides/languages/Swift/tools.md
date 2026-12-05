@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check Swift code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [swiftc](https://www.swift.org/) (Swift compiler) | Apache-2.0 with Runtime Library Exception | Linting, Auditing, Code quality | Compiling, and linting through its warnings and concurrency checks; sanitizers and coverage through `swift test` |
 | [swift-format](https://github.com/swiftlang/swift-format) | Apache-2.0 with Runtime Library Exception | Formatting | Formatting: owns all of [Layout](coding-style.md#layout), [Braces](coding-style.md#braces) and [Spacing](coding-style.md#spacing) |
@@ -112,8 +112,8 @@ excluded:
 ### Security analysis
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh
@@ -219,7 +219,7 @@ The second command prints the path of the JSON coverage report.
 
 swift-mutation-testing makes small changes to the code, such as negating
 an `if` condition, and runs the tests against each one. A change the tests
-still pass, a surviving mutant, is behaviour no test pins down. Muter, the
+still pass, a surviving mutant, is behavior no test pins down. Muter, the
 older tool, has had no release since 2023, so it doesn't qualify.
 
 It runs only on macOS 15 or later: it doesn't build on Linux. This guide
@@ -250,7 +250,7 @@ as `NegateConditional`. Read it as a missing test: the code ran, but no
 test checked the result of that condition. Write the test that fails on
 the mutant, not one that just runs the line;
 `swift-mutation-testing reproduce` with the mutant's id reruns it and
-shows the mutated line. If a mutant can't change behaviour, put
+shows the mutated line. If a mutant can't change behavior, put
 `// swift-mutation-testing:disable-next-line` above the line, with the
 reason, rather than writing a test that contorts the code.
 

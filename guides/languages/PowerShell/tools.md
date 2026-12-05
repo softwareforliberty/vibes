@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check PowerShell code, and
 how to run them. They enforce the rules in [coding-style.md](coding-style.md)
 and [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [PSScriptAnalyzer](https://github.com/PowerShell/PSScriptAnalyzer) | MIT | Formatting, Linting, Auditing | Formatting (`Invoke-Formatter`), linting and security rules |
 | [Pester](https://github.com/pester/Pester) | Apache-2.0 | Code quality, Testing | Running tests, or only the ones named, and measuring coverage |
@@ -115,7 +115,7 @@ without a `Justification` that explains why.
 
 ### Security analysis
 
-No Opengrep or other FOSS taint analyser supports PowerShell.
+No Opengrep or other FOSS taint analyzer supports PowerShell.
 PSScriptAnalyzer's default rules are the closest check, and the
 [linting](#linting) gate already runs the ones that catch the unsafe
 patterns in [idioms.md](idioms.md#security):
@@ -214,7 +214,7 @@ if ($result.CodeCoverage.CoveragePercent -lt 80) {
 
 PSMutant makes small changes to the code, such as turning `-ge` into `-gt`, and
 runs the Pester tests against each one. A change the tests still pass, a
-surviving mutant, is behaviour no test pins down. It reads the code with
+surviving mutant, is behavior no test pins down. It reads the code with
 PowerShell's own parser, and runs each mutant in a copy of `src` and `tests`,
 so the source files are never changed.
 
@@ -266,7 +266,7 @@ The settings are in [`psmutant.config.json`](psmutant.config.json):
   off-by-one cases tests miss most often, and forcing a condition finds an `if`
   with no comparison in it that no test checks.
 - `break` fails the run when the score is under 80%. The `high` and `low` bands
-  only colour the score.
+  only color the score.
 - Add `reports/` to `.gitignore`.
 
 80% is the same bar as coverage. Some mutants can't change what the code does,
@@ -286,7 +286,7 @@ The summary lists each survivor with its line and the change:
 
 Read it as a missing test: here, no test passes exactly 90 or 50, so neither
 boundary is pinned down. Write the test that fails on the mutant, not one that
-just runs the line. If a mutant can't change behaviour, declare it in
+just runs the line. If a mutant can't change behavior, declare it in
 `equivalents` with the reason, rather than writing a test that contorts the
 code; the run fails when a declaration goes stale.
 

@@ -18,9 +18,9 @@ from support import measurement
 from bench import samples, stats, verdict
 
 
-def noisy(centre: float, spread: float, count: int, seed: int):
+def noisy(center: float, spread: float, count: int, seed: int):
     generator = random.Random(seed)
-    return [centre * (1 + generator.uniform(-spread, spread)) for _ in range(count)]
+    return [center * (1 + generator.uniform(-spread, spread)) for _ in range(count)]
 
 
 class StatsTest(unittest.TestCase):

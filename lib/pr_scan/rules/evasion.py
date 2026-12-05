@@ -76,14 +76,14 @@ def check(ctx: Context) -> Iterator:
         TIME_BOMB,
         HIGH,
         "evasion-time",
-        "behaviour that depends on the date, as a time bomb's does",
+        "behavior that depends on the date, as a time bomb's does",
     )
     yield from matching(
         code,
         ENVIRONMENT,
         REVIEW,
         "evasion-environment",
-        "behaviour that depends on where it runs",
+        "behavior that depends on where it runs",
     )
     yield from matching(
         code,

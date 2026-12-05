@@ -45,7 +45,7 @@ its own line. When they still don't fit, it puts each argument on its own
 line:
 
 ```julia
-by_region = summarise_responses(
+by_region = summarize_responses(
     survey_responses;
     group=:region,
     weights=:response_weight,
@@ -70,22 +70,22 @@ by_region = summarise_responses(
 - Put a space after every comma, and none just inside parentheses or
   brackets.
 - Separate keyword arguments from positional ones with `;` in signatures:
-  `function summarise_responses(responses; group=:region)`.
+  `function summarize_responses(responses; group=:region)`.
 
 ## Naming
 
 | Kind | Convention | Example |
 | --- | --- | --- |
 | Modules and types | `UpperCamelCase` | `Surveys`, `ResponseTable` |
-| Functions and variables | `snake_case` | `summarise_responses`, `n_rows` |
+| Functions and variables | `snake_case` | `summarize_responses`, `n_rows` |
 | Constants | `UPPER_SNAKE_CASE` | `DEFAULT_WEIGHT` |
-| Mutating functions | Name ends in `!` | `normalise!`, `push_row!` |
+| Mutating functions | Name ends in `!` | `normalize!`, `push_row!` |
 
 - When you add a method to a Base function, keep Base's name exactly
   (`isempty`, `haskey`). The point of the method is that callers already know
   the name.
 - Use ASCII for names in a public API. Unicode symbols are fine inside a
-  function's maths, but callers shouldn't need a special input method to call
+  function's math, but callers shouldn't need a special input method to call
   your code.
 
 ## Functions
@@ -123,11 +123,11 @@ concatenation: `"read $(n_rows) rows"`.
 
   ```julia
   """
-      summarise_responses(responses; group=:region)
+      summarize_responses(responses; group=:region)
 
-  Summarise survey responses, with one row per value of `group`.
+  Summarize survey responses, with one row per value of `group`.
   """
-  function summarise_responses(responses; group=:region)
+  function summarize_responses(responses; group=:region)
       ...
   end
   ```

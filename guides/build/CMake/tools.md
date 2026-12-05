@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check CMake code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [CMake](https://cmake.org/) 3.24 or later | BSD-3-Clause | Linting, Code quality | Configuring and building, linting through its own warnings, and tracing configure runs |
 | [gersemi](https://github.com/BlankSpruce/gersemi) | MPL-2.0 | Formatting | Formatting `CMakeLists.txt` and `.cmake` files |
@@ -80,7 +80,7 @@ disagree on layout, gersemi wins, so reviews never argue about whitespace.
 
 ### Security analysis
 
-No maintained FOSS static analyser understands CMake. Configure and build
+No maintained FOSS static analyzer understands CMake. Configure and build
 steps can run commands and download code, so review every `execute_process`,
 `file(DOWNLOAD)`, `ExternalProject_Add` and `FetchContent_Declare` call when
 it's added or changed. Give every downloaded archive a `URL_HASH`, so CMake

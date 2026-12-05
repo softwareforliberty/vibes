@@ -4,7 +4,7 @@ The free/open source tools that format, lint, audit and test Nix files,
 and how to run them. They enforce the rules in
 [coding-style.md](coding-style.md) and [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [Nix](https://github.com/NixOS/nix) 2.34 or later | LGPL-2.1 | Linting, Testing | Pure evaluation, `nix flake check`, and `nix build --rebuild` |
 | [nixfmt](https://github.com/NixOS/nixfmt) | MPL-2.0 | Formatting | Formatting Nix files in the RFC 166 style |
@@ -210,7 +210,7 @@ fi
 - The third fails on a [placeholder hash](idioms.md#stale-and-fake-hashes).
 
 flake-checker checks what changes with time: that the `nixpkgs` input is
-from the NixOS organisation, on a branch that's still supported, and
+from the NixOS organization, on a branch that's still supported, and
 less than 30 days old. It belongs in `scripts/audit`:
 
 ```sh

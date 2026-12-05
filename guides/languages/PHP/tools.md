@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check PHP code, and how to run
 them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [PHP-CS-Fixer](https://cs.symfony.com/) | MIT | Formatting | Formatting and style fixes |
 | [PHPStan](https://phpstan.org/) | MIT | Linting | Static analysis and type checking |
@@ -89,8 +89,8 @@ parameters:
 ### Security analysis
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh
@@ -241,7 +241,7 @@ if ($percent < (float) $minimum) {
 
 Infection makes small changes to the code, such as turning `>=` into `>`,
 and runs the tests against each one. A change the tests still pass, an
-escaped mutant, is behaviour no test pins down. A full run is slow, so
+escaped mutant, is behavior no test pins down. A full run is slow, so
 `scripts/audit` mutates only the lines added or changed since the base
 branch:
 
@@ -302,7 +302,7 @@ diff:
 
 Read it as a missing test: here, no test passes exactly 100, so the
 boundary isn't pinned down. Write the test that fails on the mutant, not
-one that just runs the line. If a mutant can't change behaviour, ignore
+one that just runs the line. If a mutant can't change behavior, ignore
 that mutator for the method in `infection.json5`, with the reason in a
 comment, rather than writing a test that contorts the code.
 

@@ -4,17 +4,17 @@ The free/open source tools that lint, format and check C code, and how to run
 them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [GCC](https://gcc.gnu.org/) | GPLv3 | Linting, Auditing, Code quality, Testing | Compiling C, and linting through its warning flags; static analysis with `-fanalyzer`, sanitizers, and coverage with gcov; building the test programs |
-| [Cppcheck](https://cppcheck.sourceforge.io/) | GPL-3.0-or-later | Auditing, Code quality | Finding undefined behaviour, leaks and unused functions |
+| [Cppcheck](https://cppcheck.sourceforge.io/) | GPL-3.0-or-later | Auditing, Code quality | Finding undefined behavior, leaks and unused functions |
 | [Flawfinder](https://dwheeler.com/flawfinder/) | GPL-2.0-or-later | Auditing | Flagging calls to risky C library functions |
 | [Opengrep](https://github.com/opengrep/opengrep) | LGPL-2.1 | Auditing | Security analysis with pattern and taint rules |
 | [OSV-Scanner](https://github.com/google/osv-scanner) | Apache-2.0 | Auditing | Checking dependencies against known vulnerabilities |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Auditing | Finding secrets committed to the repository |
 | [lizard](https://github.com/terryyin/lizard) | MIT | Code quality | Measuring function complexity and length |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
-| [gcovr](https://gcovr.com/) | BSD-3-Clause | Code quality | Summarising gcov coverage |
+| [gcovr](https://gcovr.com/) | BSD-3-Clause | Code quality | Summarizing gcov coverage |
 | [Mull](https://mull-project.com/) | Apache-2.0 | Code quality | Mutation testing |
 
 ## Config files
@@ -56,7 +56,7 @@ every local compile.
 gcc -std=c99 -Wall -Wextra -Wvla -fanalyzer -c file.c
 ```
 
-Run Cppcheck over the whole source tree. It finds undefined behaviour,
+Run Cppcheck over the whole source tree. It finds undefined behavior,
 out-of-bounds access and leaks that the compiler doesn't warn about.
 
 ```sh
@@ -74,8 +74,8 @@ flawfinder --minlevel=3 --error-level=3 src
 ```
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh
@@ -84,7 +84,7 @@ opengrep scan --config .opengrep/ --error
 
 Run the test suite under AddressSanitizer and UndefinedBehaviorSanitizer. They
 catch out-of-bounds access, use after free and
-[undefined behaviour](idioms.md#undefined-behaviour) at the moment it happens,
+[undefined behavior](idioms.md#undefined-behavior) at the moment it happens,
 on paths static analysis can miss.
 
 ```sh
@@ -156,7 +156,7 @@ cppcheck --std=c99 --enable=unusedFunction --error-exitcode=1 -I include src
 
 ### Coverage
 
-Build the tests with `--coverage`, run them, then summarise the result with
+Build the tests with `--coverage`, run them, then summarize the result with
 gcovr. Coverage shows which lines the tests never run. Use it to find
 untested error paths, and question any change that lowers it. Run gcovr from
 the repository root, where it reads [gcovr.cfg](gcovr.cfg).
@@ -171,7 +171,7 @@ gcovr
 
 Mull makes small changes to the code, such as turning `>` into `>=`, and
 runs the tests against each one. A change the tests still pass, a
-surviving mutant, is behaviour no test pins down. A full run is slow, so
+surviving mutant, is behavior no test pins down. A full run is slow, so
 [mull.yml](mull.yml) limits it to the lines changed since the base branch.
 Set `gitDiffRef` there to the project's base branch. Mull runs
 `git diff origin/main` as it compiles, which also counts changes made on
@@ -222,7 +222,7 @@ src/price.c:13:16: warning: Survived: Replaced > with >= [cxx_gt_to_ge]
 
 Read it as a missing test: here, no test passes a weight of exactly 5, so
 the boundary isn't pinned down. Write the test that fails on the mutant,
-not one that just runs the line. If a mutant can't change behaviour, put
+not one that just runs the line. If a mutant can't change behavior, put
 `// mull-ignore-next: cxx_gt_to_ge` above the line, with the reason,
 rather than writing a test that contorts the code.
 

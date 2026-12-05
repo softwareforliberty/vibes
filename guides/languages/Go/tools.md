@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check Go code, and how to run
 them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [gofmt](https://pkg.go.dev/cmd/gofmt) | BSD-3-Clause | Formatting | Formatting, as part of the Go distribution |
 | [goimports](https://pkg.go.dev/golang.org/x/tools/cmd/goimports) | BSD-3-Clause | Formatting | Formatting plus maintaining the import block |
@@ -102,8 +102,8 @@ unsafe calls such as SQL built with string formatting, shell commands with
 user input, weak cryptography and files created with loose permissions.
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh
@@ -192,7 +192,7 @@ the second line fails the build when the total is under 80%.
 
 Gremlins makes small changes to the code, such as turning `>` into `>=`,
 and runs the tests against each one. A change the tests still pass, a
-`LIVED` mutant, is behaviour no test pins down. A full run is slow, so
+`LIVED` mutant, is behavior no test pins down. A full run is slow, so
 `scripts/audit` tests only the mutants in lines changed since the base
 branch:
 
@@ -245,7 +245,7 @@ Read a `LIVED` mutant as a missing test: here, `>` became `>=` and the
 tests still passed, because no test passes a weight of exactly 5. Write the
 test that fails on the mutant, not one that just runs the line.
 `NOT COVERED` means no test reaches the line at all. Gremlins 0.6.0 has
-no way to mark a mutant that can't change behaviour; leave it, and let
+no way to mark a mutant that can't change behavior; leave it, and let
 the 80% absorb it.
 
 ### Testing

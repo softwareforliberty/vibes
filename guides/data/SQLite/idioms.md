@@ -47,7 +47,7 @@ PRAGMA trusted_schema = OFF;
 
 ## Schema design
 
-- **Normalise to third normal form by default.** Each table describes one kind
+- **Normalize to third normal form by default.** Each table describes one kind
   of thing, and every column depends on that table's key. Denormalise only
   when measurement shows you need to.
 - **Keep columns atomic.** One value per column: no comma-separated lists, no
@@ -82,7 +82,7 @@ PRAGMA trusted_schema = OFF;
 - Declare a **`FOREIGN KEY`** for every reference to another table, so orphan
   rows can't exist. SQLite enforces them only on connections that
   [turn them on](#connection-settings).
-- Choose each foreign key's `ON DELETE` behaviour deliberately: `RESTRICT`
+- Choose each foreign key's `ON DELETE` behavior deliberately: `RESTRICT`
   (the default to reach for), `CASCADE` (for rows that can't exist without
   their parent), or `SET NULL` (for optional links).
 - Add **`CHECK` constraints** for rules about a single row: ranges, allowed
@@ -216,7 +216,7 @@ PRAGMA trusted_schema = OFF;
   the write lock at the start. A plain `BEGIN` waits until the first write, and
   if another connection has written in the meantime, the transaction fails
   with `SQLITE_BUSY` and has to start again.
-- **Retry on serialisation failures and deadlocks.** They're a normal outcome
+- **Retry on serialization failures and deadlocks.** They're a normal outcome
   under concurrency, not a bug. Retry the whole transaction, not just the
   failed statement. In SQLite, they're `SQLITE_BUSY` errors.
 - **Access tables and rows in the same order** in every transaction, which

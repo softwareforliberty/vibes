@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check Perl code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [perltidy](https://metacpan.org/pod/Perl::Tidy) | GPL-2.0-or-later | Formatting | Formatting |
 | [Perl::Critic](https://metacpan.org/pod/Perl::Critic) | Artistic-1.0-Perl OR GPL-1.0-or-later | Linting, Auditing, Code quality | Linting, security policies, complexity limits and unused code |
@@ -95,7 +95,7 @@ report every file.
 
 ### Security analysis
 
-No Opengrep or other FOSS taint analyser supports Perl. Perl::Critic's
+No Opengrep or other FOSS taint analyzer supports Perl. Perl::Critic's
 policies are the closest check, and severity 3 in the
 [linting](#linting) config includes the ones that catch the unsafe patterns
 in [idioms.md](idioms.md#security):
@@ -179,7 +179,7 @@ summary in CI, and fail the build when it's under 80%.
 `test-generator-mutate`, from App::Test::Generator, makes small changes to
 the modules, such as turning `>=` into `>`, and runs the tests against each
 one with `prove`. A change the tests still pass, a surviving mutant, is
-behaviour no test pins down. A full run is slow, so `scripts/audit`
+behavior no test pins down. A full run is slow, so `scripts/audit`
 mutates only the modules changed since the base branch, and skips the run
 when the branch has no commits of its own:
 
@@ -225,7 +225,7 @@ that's missing.
 
 The tool has no time limit per mutant, so a mutant that removes a loop's
 exit or a recursion's base case hangs the run. Wrap such lines, and lines
-whose mutants can't change behaviour, in `## MUTANT_SKIP_BEGIN` and
+whose mutants can't change behavior, in `## MUTANT_SKIP_BEGIN` and
 `## MUTANT_SKIP_END` comments, rather than writing a test that contorts
 the code.
 

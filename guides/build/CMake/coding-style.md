@@ -123,7 +123,7 @@ CMake 3.24 added `CMAKE_COMPILE_WARNING_AS_ERROR` and FetchContent's
   macro expands into the caller's scope and can silently overwrite its
   variables.
 - Parse keyword arguments with `cmake_parse_arguments()`, using `arg` as the
-  prefix, and reject anything it doesn't recognise:
+  prefix, and reject anything it doesn't recognize:
 
   ```cmake
   function(buf_add_test name)

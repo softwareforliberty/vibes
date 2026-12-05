@@ -12,10 +12,10 @@ the style guide.
 - **Let the compiler check types.** `Option Strict On` everywhere means no
   late binding and no silent narrowing conversions, so type errors fail the
   build instead of the program.
-- **Minimise mutability.** Prefer `ReadOnly` fields and properties. A value
+- **Minimize mutability.** Prefer `ReadOnly` fields and properties. A value
   that can't change can't be changed wrongly, and can be shared between
   threads.
-- **Minimise visibility.** Give every type and member the narrowest access
+- **Minimize visibility.** Give every type and member the narrowest access
   that works. Anything `Public` is a promise you have to keep.
 - **Fail fast.** Validate inputs where they enter, and fail close to the
   cause.
@@ -173,8 +173,8 @@ the .NET equivalents, which behave the same in every .NET language:
 
 ## Performance
 
-- **Measure before you optimise**, with a profiler or BenchmarkDotNet, and
-  optimise what the measurement points at.
+- **Measure before you optimize**, with a profiler or BenchmarkDotNet, and
+  optimize what the measurement points at.
 - Choose the right algorithm and data structure first.
 - In hot code, avoid boxing value types into `Object`, and build strings with
   `StringBuilder` in loops.

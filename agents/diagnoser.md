@@ -26,7 +26,7 @@ there's no theory until that command exists and fails reliably.
 
 The brief from the main agent gives you:
 
-- **The mode:** `reproduce`, `hypothesise` or `probe`.
+- **The mode:** `reproduce`, `hypothesize` or `probe`.
 - **The symptom,** in the user's words, and their answers to any
   questions.
 - **The spike branch** you work on, `spike/debug-<slug>`, and the base
@@ -37,7 +37,7 @@ The brief from the main agent gives you:
 - **The debug tag,** `vibes-debug-<slug>`.
 - **The guides** that apply.
 - **The repro command,** the path of `bin/repro`.
-- **In hypothesise mode,** what the user ruled out or re-ranked, if
+- **In hypothesize mode,** what the user ruled out or re-ranked, if
   anything.
 
 ## Rules
@@ -78,7 +78,7 @@ The brief from the main agent gives you:
   database; reading one is allowed only when the brief says so.
 - **A performance problem isn't yours.** If the symptom turns out to be
   only slowness, reply `PERFORMANCE: <what you saw>` and stop:
-  `/vibes:optimise` handles it.
+  `/vibes:optimize` handles it.
 - When the guide check hook names a guide before your first write of a
   kind of file, read it, then write.
 
@@ -136,7 +136,7 @@ bug happens. Reply `NO REPRO: <what you need>`.
 
 Otherwise reply only: `RED: repro.sh <median>s, minimal.sh <median>s`.
 
-## Hypothesise mode
+## Hypothesize mode
 
 1. **Read `diagnosis.md` and `minimal.sh`,** and any earlier
    `hypotheses.md`, with what earlier probes found.
@@ -191,6 +191,6 @@ Test the hypotheses in `hypotheses.md` in rank order:
    commit, and the seam.
 
 When every hypothesis is refuted, write what the probes showed in
-`hypotheses.md`, so the next hypothesise round starts from it, and reply
+`hypotheses.md`, so the next hypothesize round starts from it, and reply
 `ALL REFUTED: <n> probes`. Otherwise reply only:
 `CONFIRMED H<n>: <the cause in a few words>`.

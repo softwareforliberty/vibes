@@ -19,7 +19,7 @@ guide.
   [Comments](coding-style.md#comments)).
 - **One routine, one job.** Small routines with one entry point and a clear
   exit are far easier to verify than long fall-through code.
-- **Measure before you optimise.** Hand-written assembly is only faster if a
+- **Measure before you optimize.** Hand-written assembly is only faster if a
   profiler says so, on the CPUs you ship to.
 
 ## When to write assembly
@@ -27,7 +27,7 @@ guide.
 Write assembly only for work C can't express:
 
 - Boot code, mode switches, and anything that runs before a C environment
-  exists (no stack, no initialised data).
+  exists (no stack, no initialized data).
 - Interrupt and exception entry points, system call entry and context
   switching, where the exact register and stack state matters.
 - Instructions the compiler has no way to emit, and no intrinsic for.
@@ -206,7 +206,7 @@ add3:
 
 - **Align data to its natural size**, or more where the instructions using it
   require it. SSE aligned loads need 16 bytes, and AVX aligned loads need 32.
-  Use `align` in initialised sections and `alignb` in `.bss`:
+  Use `align` in initialized sections and `alignb` in `.bss`:
 
   ```nasm
   section .bss
@@ -243,7 +243,7 @@ add3:
 ## Instruction idioms
 
 - Zero a register with `xor eax, eax`. It's shorter than `mov`, and CPUs
-  recognise it as having no dependency on the old value.
+  recognize it as having no dependency on the old value.
 - Writing a 32-bit register zeroes the upper half of its 64-bit register, so
   `mov eax, 1` sets all of `rax` with a shorter encoding than `mov rax, 1`.
   Writing an 8-bit or 16-bit register leaves the rest unchanged.
@@ -265,7 +265,7 @@ Don't write it:
 - Modern systems map code read-only and data non-executable, so the code
   can't write to itself without weakening that protection.
 - Changing code that the CPU may already have fetched forces pipeline flushes
-  and requires careful serialisation.
+  and requires careful serialization.
 - Code that changes at run time can't be reviewed, disassembled or debugged
   from its source.
 

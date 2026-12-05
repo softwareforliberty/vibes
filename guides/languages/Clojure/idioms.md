@@ -21,7 +21,7 @@ style guide.
 - **Simple over easy.** Choose the design with the fewest interleaved
   concerns, even if another is quicker to type.
 
-## Data modelling
+## Data modeling
 
 - Use **maps with namespace-qualified keywords** for entities:
   `{:order/id 42 :order/lines [...]}`. Qualified keys stay unambiguous when
@@ -53,7 +53,7 @@ style guide.
 - **Never let laziness escape a side effect.** A lazy `map` over an effectful
   function may never run, or run outside a `with-open` or binding. Use
   `run!` or `doseq` for side effects, and `doall` when a lazy result must be
-  realised now.
+  realized now.
 - Use transducers (`transduce`, `into` with an xform) for long pipelines over
   large data, so no intermediate sequences are built.
 - Use sets as predicates and keywords as functions: `(filter #{:paid}

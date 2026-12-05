@@ -178,11 +178,11 @@ versions. Design for work that runs late, is cut short, or doesn't run.
 - **Keep the main thread free,** as the
   [desktop guide](desktop-applications.md#threads) describes.
 
-## Accessibility and localisation
+## Accessibility and localization
 
 - **Every control has an accessible label** and works with VoiceOver and
   TalkBack, and text scales with the user's font size.
-- **Every user-facing string comes from the platform's localisation
+- **Every user-facing string comes from the platform's localization
   system,** such as string catalogs on iOS or string resources on Android.
   View models expose values or string keys, and the view turns them into
   text.

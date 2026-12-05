@@ -107,7 +107,7 @@ The rule is decided by what a name refers to:
 - Prefer decl literals and result-location syntax to repeating the type:
   `const config: Config = .{ .port = 8080 };`.
 - Use `undefined` only for memory you'll fully write before reading. Reading
-  `undefined` is illegal behaviour.
+  `undefined` is illegal behavior.
 
 ## Control flow
 
@@ -116,17 +116,17 @@ The rule is decided by what a name refers to:
 - **Switch on your own enums and tagged unions without an `else` prong.** The
   compiler then reports every switch that needs updating when a value is
   added.
-- Use labelled blocks (`blk: { ... break :blk value; }`) to compute a value
+- Use labeled blocks (`blk: { ... break :blk value; }`) to compute a value
   with several steps, instead of a mutable variable assigned in branches.
 
 ## Comments
 
 - Every public declaration has a `///` **doc comment**. Every file that's
   part of an API starts with a `//!` comment describing what it's for.
-- Leave out what the name already says. Document behaviour, ownership of
+- Leave out what the name already says. Document behavior, ownership of
   returned memory, and the errors a function can return.
 - Use the word **assert** for an invariant whose violation is caught as
-  safety-checked illegal behaviour, and **assume** for one that isn't
+  safety-checked illegal behavior, and **assume** for one that isn't
   checked. Readers then know which mistakes the safe build modes will
   catch.
 
@@ -142,7 +142,7 @@ The rule is decided by what a name refers to:
 
 ## Tests
 
-- Name each test with a sentence describing the behaviour:
+- Name each test with a sentence describing the behavior:
   `test "parseSize rejects an unknown suffix" { ... }`.
 - Test a module through its root file's `pub` declarations, from a
   separate test module, as the Architecture section of

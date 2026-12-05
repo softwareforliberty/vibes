@@ -78,7 +78,7 @@ while holding it to the standards of careful, experienced developers.
 - **`bin/session-digest`:** prints a compact digest of a Claude Code
   session's transcript, for a retrospective. It's in
   `lib/session_digest/`, and its tests in `tests/session_digest/`.
-- **`skills/`:** agent skills for the workflow, optimising performance,
+- **`skills/`:** agent skills for the workflow, optimizing performance,
   debugging, surveying the architecture, reviewing your own branch or an
   outside pull request, writing a pull request, triaging issues and
   picking up approved ones, setting up the issue tracker, asking someone
@@ -99,9 +99,9 @@ while holding it to the standards of careful, experienced developers.
   reviewer.
 - **`performance/`:** how to measure and profile a program, and the
   profilers and benchmark tools for each guide, for the profiler and the
-  optimiser.
+  optimizer.
 - **`agents/`:** the designer, the spike agent, the builder, twelve
-  reviewer agents, the profiler and optimiser, the diagnoser, the
+  reviewer agents, the profiler and optimizer, the diagnoser, the
   researcher, the surveyor
   and interface designer, the commit message suggester, the
   retrospective, the pull request writer, the issue reader, the
@@ -123,7 +123,7 @@ while holding it to the standards of careful, experienced developers.
 - **`evals/`:** evals that check each reviewer agent finds the defects in
   its area and approves clean code, that the workflow picks the right
   reviewers for a change, that a pull request review catches malicious
-  changes, that the profiler and optimiser find and measure the hot spot,
+  changes, that the profiler and optimizer find and measure the hot spot,
   that the project docs reviewer finds a contradiction and skips documents
   that don't apply, that suggested commit subjects fit in 50 characters,
   that a retrospective suggests a check without loosening one, and that
@@ -195,7 +195,7 @@ could lose your work.
    Style, idioms and cleanliness wait for the rebuild, since the spike's
    code is thrown away.
 5. **Correct.** The spike's code isn't fixed. Each finding that changes
-   behaviour goes into the spec, and each that changes the structure into
+   behavior goes into the spec, and each that changes the structure into
    the design, and the spec and architecture reviewers approve them again
    before anything is rebuilt. A design change the spike can't vouch for is
    tried out in the spike once more. Every other finding becomes a lesson
@@ -222,23 +222,23 @@ Nothing is pushed or merged unless you ask.
 To see what a run looks like, from the spec to the first rebuild batches,
 read the [worked example](docs/example/README.md).
 
-## Optimise performance
+## Optimize performance
 
-`/vibes:optimise [area or problem]` makes a program faster where a profile
-shows the time goes, such as `/vibes:optimise the CSV import is slow`.
-Without an area, it optimises the program's usual workload. It's separate
+`/vibes:optimize [area or problem]` makes a program faster where a profile
+shows the time goes, such as `/vibes:optimize the CSV import is slow`.
+Without an area, it optimizes the program's usual workload. It's separate
 from `/vibes:vibe`, which never uses it.
 
 1. **Baseline.** The profiler agrees a workload with you, at two sizes and
    with a holdout input, and builds a harness for it outside the code. It
    profiles with real tools, such as `perf`, samply, `sample`, cProfile or
    pprof, and measures how noisy this machine is with an A/A run.
-2. **Plan and spec.** The optimiser ranks ideas by the share of time each
-   can save. It writes the optimisation's own spec, with targets relative
+2. **Plan and spec.** The optimizer ranks ideas by the share of time each
+   can save. It writes the optimization's own spec, with targets relative
    to the baseline and guard rails such as peak memory, which the spec
    reviewer approves.
 3. **The spike loop.** Each idea is built, spec first, on its own
-   `spike/optimise-<slug>-<i>` branch from the best version so far. The
+   `spike/optimize-<slug>-<i>` branch from the best version so far. The
    profiler runs the tests, then measures it against the best version in
    interleaved pairs, and `bin/bench verdict` decides: `IMPROVED`,
    `NO CHANGE`, `REGRESSED`, `INCONCLUSIVE` or `BROKEN`. An improvement
@@ -249,12 +249,12 @@ from `/vibes:vibe`, which never uses it.
    architecture and every standard, knowing what each change measured.
    The spec and design are corrected, and their findings about the code
    become lessons for the rebuild.
-5. **Rebuild test-first** on `optimise/<slug>`, as the vibe workflow does,
+5. **Rebuild test-first** on `optimize/<slug>`, as the vibe workflow does,
    with a benchmark committed in the language's own benchmark tool.
 6. **Verify.** The rebuild is measured against the baseline and the spike,
    must meet the spec's targets, and is reviewed in rounds.
 
-`/vibes:optimise unattended: <area>` runs without stopping to ask: it
+`/vibes:optimize unattended: <area>` runs without stopping to ask: it
 takes the profiler's workload, installs nothing, and rejects any trade-off
 outside the spec. Otherwise it asks before installing a profiler. Measure
 on mains power with nothing else running: `bench` warns when the machine is
@@ -306,7 +306,7 @@ GitLab deletes a merge request's ref 14 days after it's closed or merged.
    hide, encoded payloads, hidden Unicode, build-time code, code that runs
    before `main`, weakened checks, pins and keys, dependencies, CI, agent
    config, git tricks, privilege and kernel settings, network use,
-   behaviour that depends on where it runs, text aimed at AI reviewers, and
+   behavior that depends on where it runs, text aimed at AI reviewers, and
    who the commits come from. It writes the pull request's files under
    hashed names with hidden characters shown, so no `CLAUDE.md` or
    `.claude/settings.json` in it is ever loaded, and describes binaries
@@ -386,7 +386,7 @@ can't weaken it, and a pull request that changes it is HIGH.
 `/vibes:debug <symptom>` finds and fixes a bug whose cause isn't known,
 such as `/vibes:debug invoices issued on the 31st show as overdue a day
 early`. It's separate from `/vibes:vibe`, which builds what's already
-understood, and `/vibes:optimise`, which takes a symptom that's only
+understood, and `/vibes:optimize`, which takes a symptom that's only
 slowness.
 
 1. **Reproduce.** The diagnoser builds `repro.sh`, one command that fails
@@ -400,7 +400,7 @@ slowness.
    branch, tagging every debug log `vibes-debug-<slug>`, until one holds
    and a quick change makes both commands pass.
 3. **Fix.** A short bug spec, the symptom, the cause and the correct
-   behaviour, is reviewed and committed on `debug/<slug>`. A builder then
+   behavior, is reviewed and committed on `debug/<slug>`. A builder then
    rebuilds the fix test-first, starting from a regression test that fails
    on the bug, and the fix commit says what the cause was. The reviewers
    check it, and the original `repro.sh` must pass on the fix.
@@ -416,7 +416,7 @@ stops and reports when it needs something only you can give.
 `/vibes:survey` looks across the existing codebase, not one change, for
 shallow modules worth deepening: places where an interface is nearly as
 complex as the code behind it, so callers repeat work, call things in the
-right order, or can't test the real behaviour. Name a focus, such as
+right order, or can't test the real behavior. Name a focus, such as
 `/vibes:survey the order pipeline`, or let the history decide:
 `bin/hotspots` ranks the files recent commits changed most, since a better
 structure pays off where change keeps landing. It judges by
@@ -486,7 +486,7 @@ vibes run never opens or writes a pull request by itself.
   as a short diagram, a file tree or a few lines of pseudocode.
 - **The evidence** is before and after, quoted from the records: a
   reproduction that went from `RED` to `GREEN`, measurements from an
-  optimise run, the line each new test failed on before its code existed,
+  optimize run, the line each new test failed on before its code existed,
   each requirement with the test that covers it, and the reviewers'
   verdicts. Without a vibes run, it uses the branch's commits and diff,
   and runs `scripts/check --all` at the branch's head.
@@ -513,7 +513,7 @@ to direct an agent, such as a hidden request to run a script or reveal a
 token. Runs start from the brief, never the issue.
 
 - **Start a run from an issue:** `/vibes:vibe #123`, `/vibes:debug #45` or
-  `/vibes:optimise #67`. You confirm the brief before the run starts, even
+  `/vibes:optimize #67`. You confirm the brief before the run starts, even
   an unattended one, and `/vibes:pr` links the pull request with the
   tracker's closing line, such as `Closes #123`.
 - **Triage:** `/vibes:triage` takes the open issues without a triage
@@ -767,18 +767,18 @@ If you run sessions in git worktrees, install it at user scope, the
 default for `claude plugin install vibes@vibes` in a shell, or enable it in
 each worktree. A plugin enabled only for the main checkout can load its
 skills in a worktree session but not its agents. `/vibes:vibe`,
-`/vibes:optimise`, `/vibes:debug`, `/vibes:survey`, `/vibes:review`,
+`/vibes:optimize`, `/vibes:debug`, `/vibes:survey`, `/vibes:review`,
 `/vibes:review-pr` and `/vibes:retro` then stop and say so, rather than run
 without them.
 
 The plugin provides:
 
-- **Skills:** `/vibes:vibe`, `/vibes:optimise`, `/vibes:debug`,
+- **Skills:** `/vibes:vibe`, `/vibes:optimize`, `/vibes:debug`,
   `/vibes:survey`, `/vibes:review`, `/vibes:review-pr` and `/vibes:retro`,
   plus `vibes:test-driven-development`, `vibes:atomic-commits` and
   `vibes:commit-gate`, which agents use on their own when they apply.
 - **Agents:** `vibes:designer`, `vibes:spiker`, `vibes:builder`,
-  `vibes:profiler`, `vibes:optimiser`, `vibes:diagnoser`, `vibes:researcher`,
+  `vibes:profiler`, `vibes:optimizer`, `vibes:diagnoser`, `vibes:researcher`,
   `vibes:surveyor`,
   `vibes:interface-designer`, `vibes:commit-message-suggester`,
   `vibes:retrospective` and the reviewers, such as `vibes:security-reviewer` and
@@ -834,7 +834,7 @@ copilot plugin marketplace add softwareforliberty/vibes
 copilot plugin install vibes@vibes
 ```
 
-Its commands have no prefix: `/vibe`, `/optimise`, `/debug`.
+Its commands have no prefix: `/vibe`, `/optimize`, `/debug`.
 
 ### Codex
 
@@ -861,7 +861,7 @@ bin/host-files gemini ~/.vibes-gemini
 gemini extensions link ~/.vibes-gemini
 ```
 
-The commands are as in Claude Code: `/vibes:vibe`, `/vibes:optimise`. The
+The commands are as in Claude Code: `/vibes:vibe`, `/vibes:optimize`. The
 extension uses the checkout for everything else, so keep it where it is,
 and run `host-files` again after updating it.
 
@@ -916,7 +916,7 @@ Once it exists, the gate:
 - runs `scripts/check` before each commit, and blocks the commit if it fails,
   showing the end of its output and keeping all of it in
   `.vibes/commit-gate/check.log`; for a commit of documents only, such as
-  a spec or a licence file, it runs `scripts/check --static`, without the
+  a spec or a license file, it runs `scripts/check --static`, without the
   tests
 - adds a line for each run to `.vibes/commit-gate/runs.log`, with when it
   ended, the branch, whether it checked a copy or the checkout, full or
@@ -984,7 +984,7 @@ file or a single test function, built and run as the gate runs them. The
 builder runs each red and green step with it, so test-first work takes
 seconds a step, not a full test run; the gate still runs every fast test
 before each commit. A builder that finds a gated project without one
-writes it first, in a commit of its own, and the vibe, debug and optimise
+writes it first, in a commit of its own, and the vibe, debug and optimize
 workflows set it up with the rest of the gate. While it exists, a hook stops
 the builder running `scripts/check` with no mode to see its tests.
 Each language guide's `tools.md` says how its runner runs only named tests,
@@ -1011,7 +1011,7 @@ It writes a small stub for each hook, not a link: the stub runs the hook
 from the newest vibes installed, so updates apply and removing an old
 version breaks nothing, and refuses the commit if vibes is gone. It leaves
 a hook that isn't vibes' alone unless you add `--replace`. `/vibes:vibe`
-and `/vibes:optimise` run it at the start of each run, which also mends
+and `/vibes:optimize` run it at the start of each run, which also mends
 hooks installed as links by earlier versions. In a project with
 `scripts/check` but no `scripts/check-file` or `scripts/test-one`, it
 names the missing ones, so the run brings the gate up to date.

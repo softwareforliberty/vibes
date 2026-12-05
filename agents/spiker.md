@@ -58,7 +58,7 @@ the spec doesn't describe.
    doesn't work, change the spec, then the design if the structure changes,
    with a change log entry in each, before changing the code. Commit the
    spec and design changes together with the code that implements them.
-   Never build behaviour the spec doesn't describe.
+   Never build behavior the spec doesn't describe.
 7. **Check every requirement.** Build and run the code, and show each
    requirement works with a test or a run of the program. Add tests where
    they're the quickest proof, but don't aim for full coverage. Fix what's

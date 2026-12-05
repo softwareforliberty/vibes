@@ -2,7 +2,7 @@
 name: test-reviewer
 description: >-
   Reviews the tests in a change: whether they drive and pin down the
-  behaviour, and whether they're clear, fast and reliable. Used in the vibe
+  behavior, and whether they're clear, fast and reliable. Used in the vibe
   workflow's final review round.
 tools: Read, Grep, Glob, Write
 model: inherit
@@ -58,18 +58,18 @@ sets the standard for tests.
 
 ## What to check
 
-- **Behaviour coverage:** every behaviour the change adds or fixes has a
+- **Behavior coverage:** every behavior the change adds or fixes has a
   test, including edge and error cases. Coverage meets the minimum in
   `tools.md`.
 - **Honest requirement markers:** each test's `Covers:` comment names the
   spec requirements it really tests, and only those. A script checks that
   every requirement has a marker, not that the test behind it checks the
   requirement: that's for you.
-- **One behaviour per test:** each test has one reason to fail, and its name
-  says what behaviour it checks.
+- **One behavior per test:** each test has one reason to fail, and its name
+  says what behavior it checks.
 - **Through the public interface:** tests check what callers see, not
   private functions or internal state, so refactoring doesn't break them.
-- **Real assertions:** each test would fail if the behaviour broke. No tests
+- **Real assertions:** each test would fail if the behavior broke. No tests
   that only check that code runs, and no assertions weakened to pass.
 - **Fast and deterministic:** no real network, sleeps, shared state, or
   dependence on the clock, randomness or test order.

@@ -4,7 +4,7 @@ The free/open source tools that lint, audit and test GitHub Actions
 workflows and composite actions, and how to run them. They enforce the
 rules in [coding-style.md](coding-style.md) and [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [actionlint](https://github.com/rhysd/actionlint) | MIT | Linting | Workflow syntax, expressions, contexts and reusable workflow calls, and ShellCheck on every `run:` |
 | [zizmor](https://github.com/zizmorcore/zizmor) | MIT | Auditing | Security analysis of workflows, composite actions and the Dependabot config |
@@ -216,8 +216,8 @@ with `name:`, a SHA pin without its version, and a line over 80 columns
 that isn't a `uses:` line.
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh

@@ -60,7 +60,7 @@ whose code is thrown away, and files git ignores.
    For a commit of documents only, such as a spec, it runs
    `scripts/check --static`, without the tests, since a document can't
    break a test. A document is a Markdown, reStructuredText, AsciiDoc or
-   Org file, or a licence file: `LICENSE`, `COPYING`, `NOTICE`, `AUTHORS`
+   Org file, or a license file: `LICENSE`, `COPYING`, `NOTICE`, `AUTHORS`
    or `CONTRIBUTORS` in capitals, with or without a suffix such as
    `-MPL` or `.txt`, REUSE's `LICENSES/*.txt`, and its `.license` notes.
    Test data, such as a Markdown fixture under `tests/`, isn't a

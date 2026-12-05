@@ -16,7 +16,7 @@ F# code correct, safe and maintainable. Every example follows the style guide.
   unions so invalid combinations can't be built at all.
 - **Keep side effects at the edges.** Pure functions in the core, I/O at the
   boundary. Pure code is easy to test and to reason about.
-- **Minimise visibility.** Mark helpers `private` or `internal`. Anything
+- **Minimize visibility.** Mark helpers `private` or `internal`. Anything
   public is a promise you have to keep.
 
 ## Types
@@ -94,7 +94,7 @@ F# code correct, safe and maintainable. Every example follows the style guide.
   **`array`** for performance-sensitive or indexed data, and **`seq`** for
   lazy or very large sequences.
 - **Remember `seq` is lazy.** It runs every time it's enumerated, so
-  materialise it with `List.ofSeq` or `Seq.toArray` before enumerating it
+  materialize it with `List.ofSeq` or `Seq.toArray` before enumerating it
   twice, and never let a `seq` outlive the resource it reads from.
 - Use `Map` and `Set` for immutable lookups. Use .NET mutable collections
   only inside a function that hides the mutation.
@@ -163,8 +163,8 @@ F# code correct, safe and maintainable. Every example follows the style guide.
 
 ## Performance
 
-- **Measure before you optimise**, with a profiler or BenchmarkDotNet, and
-  optimise what the measurement points at.
+- **Measure before you optimize**, with a profiler or BenchmarkDotNet, and
+  optimize what the measurement points at.
 - Choose the right algorithm and data structure first.
 - In hot code, prefer arrays to lists, avoid `seq` pipelines in tight loops,
   and consider struct tuples (`struct (a, b)`) and `[<Struct>]` unions to

@@ -2,24 +2,24 @@
 name: test-driven-development
 description: >-
   Writes code test-first using the red-green-refactor cycle. Use when adding a
-  feature or new behaviour, fixing a bug, or changing code that needs a safety
+  feature or new behavior, fixing a bug, or changing code that needs a safety
   net, in any language.
 ---
 
 # Test-Driven Development
 
 Write a failing test, make it pass with the simplest code that works, then
-clean up. Repeat in small steps. Every piece of behaviour is driven by a test
+clean up. Repeat in small steps. Every piece of behavior is driven by a test
 that was seen to fail first, so the tests prove what the code does and protect
 it from regressions.
 
 ## When to use this skill
 
-- **New behaviour:** a feature, an endpoint, a function, a rule.
+- **New behavior:** a feature, an endpoint, a function, a rule.
 - **Bug fixes:** reproduce the bug with a failing test before touching the
   code.
 - **Risky changes:** before refactoring code that has no tests, add tests that
-  pin down its current behaviour.
+  pin down its current behavior.
 
 Skip it only for throwaway spikes. When a spike turns into real code, rewrite
 it test-first.
@@ -33,11 +33,11 @@ it test-first.
    [Python tools](../../guides/languages/Python/tools.md).
 2. **Run the existing suite once** and confirm it passes. If it doesn't, stop
    and report it: you can't tell your failures from existing ones.
-3. **Write a test list.** Break the task into small behaviours, one line each,
+3. **Write a test list.** Break the task into small behaviors, one line each,
    ordered from simplest to hardest. Edge cases and error cases are entries
    too. Add to the list as you discover more; don't try to finish it up front.
    When the task has a spec, the list covers every requirement in it, and a
-   behaviour you discover goes into the spec before it goes on the list.
+   behavior you discover goes into the spec before it goes on the list.
 4. **Name the requirements each test covers.** When the task has a spec
    with requirement ids, each test says which it covers in a comment, with
    the spec's directory name, such as `# Covers: order-export R1, R4`. A
@@ -61,15 +61,15 @@ run. Never run `scripts/check` to see one test.
 
 ### 1. Red: write one failing test
 
-- Write a single test for the next behaviour on the list, and nothing else.
+- Write a single test for the next behavior on the list, and nothing else.
   Write it as if the code already exists, so it shows the interface you want
   callers to use.
 - **Run it and watch it fail.** Check that it fails for the expected reason,
-  for example an assertion about the missing behaviour, not a typo, an import
+  for example an assertion about the missing behavior, not a typo, an import
   error or a broken fixture. A test you've never seen fail might not be able
   to fail at all. So run it before writing any of the code it tests, never
   after writing the two together.
-- If it passes straight away, the behaviour already exists or the test is
+- If it passes straight away, the behavior already exists or the test is
   wrong. Find out which by reading the code that makes it pass, not by
   breaking that code on purpose: if the code really does it, keep the test
   with the work it belongs to, not as a step of its own. Where the project
@@ -81,7 +81,7 @@ run. Never run `scripts/check` to see one test.
 - Write the **simplest code that makes the test pass**, even if it's naive.
   Hard-coding a value is fine when only one test needs it; the next test will
   force the general version.
-- Don't add behaviour no test asks for. If you think of something else the
+- Don't add behavior no test asks for. If you think of something else the
   code should do, add it to the test list instead.
 - Run the test, then the rest of the relevant suite. Everything must pass
   before you move on.
@@ -90,7 +90,7 @@ run. Never run `scripts/check` to see one test.
 
 - Improve names, remove duplication and simplify, in both the code and the
   tests. Follow the language's `coding-style.md` and `idioms.md` in `guides/`.
-- Change structure only, never behaviour. Run the tests after each small
+- Change structure only, never behavior. Run the tests after each small
   step, so a failure points at the step that caused it.
 - Stop refactoring when the code is clear. Then pick the next test from the
   list.
@@ -108,7 +108,7 @@ fails; `scripts/check --all` runs the slow tests too.
 ## Fixing a bug
 
 1. Write a test that reproduces the bug and fails. Name it after the correct
-   behaviour, not the bug: `test_total_includes_shipping`, not
+   behavior, not the bug: `test_total_includes_shipping`, not
    `test_bug_123`.
 2. Confirm it fails the way the bug report describes.
 3. Fix the code until the test passes, then run the full suite.
@@ -116,9 +116,9 @@ fails; `scripts/check --all` runs the slow tests too.
 
 ## Writing good tests
 
-- **One behaviour per test.** A test should have one reason to fail. Several
-  assertions are fine when they check the same behaviour.
-- **Name the behaviour.** The name says what the code does in which
+- **One behavior per test.** A test should have one reason to fail. Several
+  assertions are fine when they check the same behavior.
+- **Name the behavior.** The name says what the code does in which
   situation: `returns_empty_list_when_no_orders_match`. A failing test's name
   should explain the failure.
 - **Arrange, act, assert.** Set up the inputs, run the one thing under test,
@@ -160,14 +160,14 @@ the test.
 - **Skipping the refactor step.** The code works but gets harder to change
   with every cycle.
 - **Chasing coverage.** Coverage shows what isn't tested; it doesn't prove
-  what is. Write tests for behaviour, and let coverage follow. The `guides/`
+  what is. Write tests for behavior, and let coverage follow. The `guides/`
   tools set an 80% branch-coverage minimum as a floor, not a goal.
 
 ## Checklist
 
 Before saying the work is done:
 
-- [ ] Every behaviour on the test list has a test, and each was seen to fail
+- [ ] Every behavior on the test list has a test, and each was seen to fail
       before it passed.
 - [ ] The full test suite passes, not just the new tests.
 - [ ] The language's linters and coverage check pass (see its `tools.md`).

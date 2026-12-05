@@ -17,7 +17,7 @@ The tools that check Sass code are listed in [tools.md](tools.md).
 ## Language baseline
 
 The baseline is **Dart Sass 1.80** with the SCSS syntax. Dart Sass 1.80
-deprecates `@import` and the global built-in functions in favour of the
+deprecates `@import` and the global built-in functions in favor of the
 module system, so every deprecation it reports can be treated as an error.
 Don't use the indented `.sass` syntax, LibSass or Ruby Sass; the last two are
 no longer maintained.
@@ -116,7 +116,7 @@ no longer maintained.
 
 - Write Sass values with the same notation the
   [CSS value rules](../CSS/coding-style.md#values) require: no unit on `0`,
-  a leading zero on decimals, lowercase hex colours.
+  a leading zero on decimals, lowercase hex colors.
 - Divide with `math.div()`, never `/`, which Sass now reads as a CSS
   separator.
 - Interpolate (`#{...}`) only where Sass requires it, such as a variable in
@@ -129,7 +129,7 @@ no longer maintained.
 - Use `//` comments for notes to developers. Sass removes them, so they
   never reach the browser.
 - Use `/* */` only for comments that must appear in the compiled CSS, such
-  as a licence notice.
+  as a license notice.
 - Document every public mixin, function and variable with `///` comments:
 
   ```scss

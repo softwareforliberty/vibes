@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check Fortran code, and how
 to run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [GNU Fortran (gfortran)](https://gcc.gnu.org/fortran/) | GPLv3 | Linting, Auditing, Testing | Compiling, linting through its warnings, and runtime checks; building the test programs |
 | [fpm](https://fpm.fortran-lang.org/) | MIT | Testing | Building and running the test programs, as a second runner |
@@ -13,7 +13,7 @@ to run them. They enforce the rules in [coding-style.md](coding-style.md) and
 | [gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Auditing | Finding secrets committed to the repository |
 | [lizard](https://github.com/terryyin/lizard) | MIT | Code quality | Measuring function complexity and length |
 | [jscpd](https://github.com/kucherenko/jscpd) | MIT | Code quality | Finding duplicated code |
-| [gcovr](https://gcovr.com/) | BSD-3-Clause | Code quality | Summarising gcov test coverage |
+| [gcovr](https://gcovr.com/) | BSD-3-Clause | Code quality | Summarizing gcov test coverage |
 | [universalmutator](https://github.com/agroce/universalmutator) | Apache-2.0 | Code quality | Mutation testing |
 
 ## Config files
@@ -171,7 +171,7 @@ fail-under-branch = 80
 
 universalmutator makes small changes to the code, such as turning `>=` into
 `>`, and runs the tests against each one. A change the tests still pass, a
-surviving mutant, is behaviour no test pins down. No maintained mutation
+surviving mutant, is behavior no test pins down. No maintained mutation
 testing tool is written for Fortran. universalmutator works on any language,
 because it rewrites the source text with regular expressions, so it's only as
 good as its rules.
@@ -242,7 +242,7 @@ $ diff src/grading.f90 .mutants/src/grading.f90/grading.mutant.9.f90
 
 Read it as a missing test: here, no test passes exactly 50, so the boundary
 isn't pinned down. Write the test that fails on the mutant, not one that just
-runs the line. A mutant that can't change behaviour needs no test; the
+runs the line. A mutant that can't change behavior needs no test; the
 threshold allows for it.
 
 ### Testing

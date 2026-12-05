@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check HTML code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [Prettier](https://prettier.io/) | MIT | Formatting | Formatting (shared with CSS and JavaScript) |
 | [html-validate](https://html-validate.org/) | MIT | Linting | Offline validation, accessibility and best-practice checks |
@@ -96,8 +96,8 @@ can't express: the starter rules in
 `rel="noopener noreferrer"`.
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh

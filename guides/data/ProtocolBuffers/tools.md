@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check Protocol Buffers code,
 and how to run them. They enforce the rules in
 [coding-style.md](coding-style.md) and [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [Buf](https://github.com/bufbuild/buf) | Apache-2.0 | Formatting, Linting, Auditing | Formatting, linting, and detecting breaking changes |
 | [protolint](https://github.com/yoheimuta/protolint) | MIT | Linting | Checking line length and import order, which Buf doesn't |

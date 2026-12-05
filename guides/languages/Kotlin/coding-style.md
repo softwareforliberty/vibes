@@ -116,7 +116,7 @@ The baseline language is **Kotlin 2.0**.
 
 - An `if` that spans more than one line uses braces on every branch.
 - In `when`, put a short branch on one line without braces. A branch longer
-  than one line uses braces, and is separated from its neighbours by a blank
+  than one line uses braces, and is separated from its neighbors by a blank
   line.
 
 ## Spacing
@@ -156,7 +156,7 @@ The baseline language is **Kotlin 2.0**.
 
 - A **constant** is a `const val`, or a top-level or `object` `val` with no
   custom getter that holds deeply immutable data. A `val` that holds a mutable
-  object, or an object with behaviour, is named in `lowerCamelCase`.
+  object, or an object with behavior, is named in `lowerCamelCase`.
 - **Treat acronyms as words**, including two-letter ones: `HttpClient`,
   `customerId`, `IoStream`, `parseXml()`. Word boundaries stay obvious.
 - Name booleans and predicate functions as questions: `isEmpty`,
@@ -287,7 +287,7 @@ compiler requires it.
   parentheses out entirely if it's the only argument: `orders.map { … }`.
 - Use `it` in short lambdas that aren't nested. Name the parameter when the
   lambda is longer, or nested inside another lambda.
-- Don't use more than one labelled `return` in a lambda. Restructure the code,
+- Don't use more than one labeled `return` in a lambda. Restructure the code,
   or use an anonymous function instead.
 - No space between a label and its lambda: `orders.forEach loop@{ … }`.
 
@@ -304,7 +304,7 @@ compiler requires it.
 ### KDoc
 
 Write KDoc for every public declaration in a library, and for any declaration
-whose behaviour isn't obvious from its name and signature.
+whose behavior isn't obvious from its name and signature.
 
 ```kotlin
 /**

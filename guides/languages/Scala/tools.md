@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check Scala code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [Scala compiler](https://www.scala-lang.org/) (`scalac`) | Apache-2.0 | Linting, Code quality | Compiling, and linting through its warnings, including unused code |
 | [scalafmt](https://scalameta.org/scalafmt/) | Apache-2.0 | Formatting | Formatting: applies [Layout](coding-style.md#layout) automatically |
@@ -161,8 +161,8 @@ strykerThresholdsBreak := 80
 ### Security analysis
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh
@@ -242,7 +242,7 @@ sbt "clean; coverage; test; coverageReport"
 
 Stryker4s makes small changes to the code, such as turning `>=` into `>`,
 and runs the tests against each one. A change the tests still pass, a
-surviving mutant, is behaviour no test pins down. A full run is slow, so
+surviving mutant, is behavior no test pins down. A full run is slow, so
 `scripts/audit` mutates only the source files changed since the base
 branch, and skips the run when there are none:
 
@@ -280,7 +280,7 @@ change:
 Read it as a missing test: here, no test passes exactly 100, so the
 boundary isn't pinned down. Write the test that fails on the mutant, not
 one that just runs the line. `NoCoverage` means no test reaches the code
-at all. If a mutant can't change behaviour, disable its mutator on that
+at all. If a mutant can't change behavior, disable its mutator on that
 definition with `@SuppressWarnings(Array("stryker4s.mutation.<Mutator>"))`
 and a comment saying why, rather than writing a test that contorts the
 code.

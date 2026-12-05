@@ -237,7 +237,7 @@ uses must be a global, not a `local` in a function.
   program costs a fork. Move the work out of the loop, or use a builtin.
 - Hand large amounts of data to a tool built for it, like `awk`, `sort` or
   `grep`, instead of looping over it line by line in the shell.
-- Measure with `time` before you optimise.
+- Measure with `time` before you optimize.
 
 ## Sources
 

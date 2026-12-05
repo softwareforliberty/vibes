@@ -18,7 +18,7 @@ see [idioms.md](idioms.md).
 **Follow the style of the language you're writing in.** Code inside an
 Objective-C method follows the Objective-C rules. Code inside a C++ function
 or class follows the C++ rules. Each language's names and idioms then stay
-recognisable, even when they sit side by side. Rules that apply to the whole
+recognizable, even when they sit side by side. Rules that apply to the whole
 file (indentation, braces, spacing, comments) are shared by both languages.
 
 The tools that check Objective-C++ code are listed in [tools.md](tools.md).
@@ -164,8 +164,8 @@ Name each thing by the rules of the language it belongs to.
 ### Shared rules
 
 - Declare each variable **where it's first needed**, in the narrowest scope
-  that works, and initialise it in the declaration. Small scopes and
-  initialised variables prevent uninitialised-variable bugs.
+  that works, and initialize it in the declaration. Small scopes and
+  initialized variables prevent uninitialised-variable bugs.
 - One declaration per line.
 - Use `nil` for Objective-C object pointers, and `nullptr` for all other
   pointers. `NULL` is an integer in C++, and can pick the wrong overload.

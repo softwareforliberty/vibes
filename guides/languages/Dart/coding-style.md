@@ -88,7 +88,7 @@ environment:
 
 - Name constants in `lowerCamelCase` too: `const defaultTimeout = ...`. Dart
   doesn't use `UPPER_SNAKE_CASE`.
-- Capitalise acronyms and abbreviations longer than two letters like words
+- Capitalize acronyms and abbreviations longer than two letters like words
   (`HttpRequest`, `Uri`), keep two-letter acronyms in capitals (`IOStream`),
   and treat `Id` as a word, not an acronym (`userId`).
 - A leading underscore makes a name private to its library: `_cache`. Use it
@@ -112,7 +112,7 @@ environment:
 
 - **Annotate public APIs fully**: every public function's parameters and
   return type, and every public field. The signature is the contract.
-- **Don't annotate initialised local variables.** Use `final` for locals that
+- **Don't annotate initialized local variables.** Use `final` for locals that
   are never reassigned, and `var` for those that are:
   `final total = orderTotal(order);`.
 - Use `const` for values known at compile time, and give classes a `const`
@@ -128,7 +128,7 @@ environment:
 ## Classes
 
 - Order members: static fields, instance fields, constructors, then methods.
-- Initialise fields in the constructor's initialiser list or with
+- Initialize fields in the constructor's initialiser list or with
   `this.field` parameters, not in the constructor body.
 - Make fields `final` unless they really change.
 - Mark overriding members with `@override`.

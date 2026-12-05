@@ -5,7 +5,7 @@ description: >-
   questionnaire for the person who can, such as a domain expert, a client
   or another team, to fill in on their own or with you in a meeting. Asks
   you only who it's for and what you need back. The vibe, debug and
-  optimise workflows offer it when an open question needs someone else.
+  optimize workflows offer it when an open question needs someone else.
 argument-hint: "[what you need to find out]"
 disable-model-invocation: true
 ---

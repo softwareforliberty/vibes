@@ -156,7 +156,7 @@ Compare them on:
 - **Locality:** whether what changes together ends up in one place.
 - **The seam:** where each puts it, and whether it has two real adapters
   or one hypothetical one.
-- **The test surface:** whether tests can drive the real behaviour
+- **The test surface:** whether tests can drive the real behavior
   through the interface, and which of today's tests survive.
 - **The cost:** how big the migration is, and whether each step leaves
   the code working.

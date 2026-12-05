@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check C# code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [.NET SDK](https://github.com/dotnet/sdk) (C# compiler and .NET code analyzers) | MIT | Linting, Auditing, Code quality | Compiling, nullable checks, and code-style, quality and security analysis |
 | [dotnet format](https://github.com/dotnet/format) (in the .NET SDK) | MIT | Formatting | Applying the `.editorconfig` formatting and code-style fixes |
@@ -273,8 +273,8 @@ bugs. The `.editorconfig` above raises the whole Security category to
 warnings, so `TreatWarningsAsErrors` fails the build on any finding.
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh
@@ -415,7 +415,7 @@ dotnet test
 
 Stryker.NET makes small changes to the code, such as turning `>=` into
 `>`, and runs the tests against each one. A change the tests still pass, a
-surviving mutant, is behaviour no test pins down. A full run is slow, so
+surviving mutant, is behavior no test pins down. A full run is slow, so
 `scripts/audit` tests only the mutants in code changed since the base
 branch, and skips the run when no C# file changed:
 
@@ -481,7 +481,7 @@ change:
 Read it as a missing test: here, no test passes exactly 100, so the
 boundary isn't pinned down. Write the test that fails on the mutant, not
 one that just runs the line. `NoCoverage` means no test reaches the code
-at all. If a mutant can't change behaviour, put a
+at all. If a mutant can't change behavior, put a
 `// Stryker disable once <Mutator> : <reason>` comment on the line above,
 rather than writing a test that contorts the code.
 
@@ -610,7 +610,7 @@ public sealed class ArchitectureTests
   directly under `Example`. The second test fails if any slices depend on
   each other in a loop, directly or through others.
 - Run the tests in the Debug configuration, `dotnet test`'s default. A
-  Release build can optimise away some dependencies, such as `typeof()`
+  Release build can optimize away some dependencies, such as `typeof()`
   uses, so the tests would miss them.
 - Set the test project up for MTP, as in [Coverage](#coverage), but
   without coverlet.MTP or `TestingPlatformCommandLineArguments`: these

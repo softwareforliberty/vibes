@@ -31,7 +31,7 @@ def run(hook: str, event: dict, env: dict | None = None) -> subprocess.Completed
     )
 
 
-def normalise(event: dict, env: dict | None = None) -> list[dict]:
+def normalize(event: dict, env: dict | None = None) -> list[dict]:
     result = subprocess.run(
         ["python3", "-I", "-S", os.path.join(HOOKS, "lib", "host_input.py")],
         input=json.dumps(event),
@@ -61,7 +61,7 @@ def patch(*hunks: str) -> str:
     return "\n".join(("*** Begin Patch", *hunks, "*** End Patch")) + "\n"
 
 
-class NormaliseTest(unittest.TestCase):
+class NormalizeTest(unittest.TestCase):
     def test_gemini_becomes_claude_codes_shape(self) -> None:
         for event, tool, name in (
             ("BeforeTool", "run_shell_command", "Bash"),
@@ -69,7 +69,7 @@ class NormaliseTest(unittest.TestCase):
             ("BeforeTool", "replace", "Edit"),
         ):
             with self.subTest(tool=tool):
-                [one] = normalise(
+                [one] = normalize(
                     {"hook_event_name": event, "tool_name": tool, "tool_input": {}}
                 )
                 self.assertEqual(one["tool_name"], name)
@@ -83,10 +83,10 @@ class NormaliseTest(unittest.TestCase):
             "tool_name": "run_shell_command",
             "tool_input": {"command": "make"},
         }
-        [before] = normalise(dict(event, hook_event_name="BeforeTool"))
-        [after] = normalise(dict(event, hook_event_name="AfterTool"))
+        [before] = normalize(dict(event, hook_event_name="BeforeTool"))
+        [after] = normalize(dict(event, hook_event_name="AfterTool"))
         self.assertEqual(before["tool_use_id"], after["tool_use_id"])
-        [other] = normalise(
+        [other] = normalize(
             dict(
                 event, hook_event_name="BeforeTool", tool_input={"command": "make test"}
             )
@@ -94,7 +94,7 @@ class NormaliseTest(unittest.TestCase):
         self.assertNotEqual(before["tool_use_id"], other["tool_use_id"])
 
     def test_a_patch_becomes_one_input_per_file(self) -> None:
-        events = normalise(
+        events = normalize(
             codex(
                 "apply_patch",
                 command=patch(
@@ -128,7 +128,7 @@ class NormaliseTest(unittest.TestCase):
         self.assertEqual({e["vibes_host"] for e in events}, {"codex"})
 
     def test_copilot_is_told_apart_by_its_environment(self) -> None:
-        [one] = normalise({"tool_name": "Bash"}, env={"COPILOT_PLUGIN_ROOT": "/plugin"})
+        [one] = normalize({"tool_name": "Bash"}, env={"COPILOT_PLUGIN_ROOT": "/plugin"})
         self.assertEqual(one["vibes_host"], "copilot")
 
 

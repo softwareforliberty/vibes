@@ -7,7 +7,7 @@ code, and how to run them. They enforce the rules in
 Microsoft's own assemblers, `ml` and `ml64`, are proprietary, so they aren't
 listed here. The open-source assemblers below accept the MASM language.
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [UASM](https://github.com/Terraspace/UASM) | Sybase Open Watcom Public License 1.0 | Linting | Assembling 32- and 64-bit code, and linting through its warnings |
 | [JWasm](https://github.com/Baron-von-Riedesel/JWasm) | Sybase Open Watcom Public License 1.0 | Linting | A second assembler, to check that code doesn't depend on one assembler's extensions |
@@ -72,7 +72,7 @@ uasm -coff -safeseh -Zi -W3 -WX buf.asm
 
 ### Security analysis
 
-No maintained FOSS static analyser reads assembly source, so audit the linked
+No maintained FOSS static analyzer reads assembly source, so audit the linked
 program instead. One assembly object can turn off a protection for the whole
 program it's linked into.
 
@@ -150,7 +150,7 @@ drcov2lcov -dir . -output build/coverage.info -src_filter src
 
 universalmutator makes small changes to the code, such as turning `jge` into
 `jg`, and runs the tests against each one. A change the tests still pass, a
-surviving mutant, is behaviour no test pins down. No maintained mutation
+surviving mutant, is behavior no test pins down. No maintained mutation
 testing tool is written for x86 assembly. universalmutator works on any
 language, because it rewrites the source text with regular expressions, so it's
 only as good as its rules.
@@ -223,7 +223,7 @@ $ diff src/grade.asm .mutants/src/grade.asm/grade.mutant.4.asm
 Read it as a missing test: here, the jump to the top grade follows
 `cmp ecx, 90`, and no test passes exactly 90, so the boundary isn't pinned
 down. Write the test that fails on the mutant, not one that just runs the line.
-A mutant that can't change behaviour needs no test; the threshold allows for
+A mutant that can't change behavior needs no test; the threshold allows for
 it.
 
 ### Testing

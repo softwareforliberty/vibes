@@ -40,7 +40,7 @@ class ProjectDocsTest(unittest.TestCase):
         )
         self.assertEqual(docs(*found, "src/main.c", "Makefile"), sorted(found))
 
-    def test_skips_records_licences_and_templates(self) -> None:
+    def test_skips_records_licenses_and_templates(self) -> None:
         self.assertEqual(
             docs(
                 "CHANGELOG.md",

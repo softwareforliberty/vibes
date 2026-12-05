@@ -199,7 +199,7 @@ FUNC_END(buf_sum)
   ```
 
 - Put each piece of data in the section that matches its use: constants in
-  `.rodata`, initialised data in `.data`, zeroed data in `.bss`.
+  `.rodata`, initialized data in `.data`, zeroed data in `.bss`.
 - Use `.byte`, `.short`, `.long` and `.quad` for 8-, 16-, 32- and 64-bit data.
   Avoid `.word` and `.int`, whose sizes differ between targets.
 - Declare one data item per line:

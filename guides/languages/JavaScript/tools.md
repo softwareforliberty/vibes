@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check JavaScript code, and how
 to run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [Prettier](https://prettier.io/) | MIT | Formatting | Formatting (shared with HTML and CSS) |
 | [ESLint](https://eslint.org/) | MIT | Linting, Auditing | Linting for bugs and unsafe patterns |
@@ -140,8 +140,8 @@ The ESLint [configuration](#configuration) already rejects `eval()`,
 implied `eval()` (strings passed to `setTimeout()`) and `new Function()`.
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh
@@ -259,7 +259,7 @@ npx c8 node --test
 
 StrykerJS makes small changes to the code, such as turning `>=` into `>`,
 and runs the tests against each one. A change the tests still pass, a
-surviving mutant, is behaviour no test pins down. A full run is slow, so
+surviving mutant, is behavior no test pins down. A full run is slow, so
 `scripts/audit` mutates only the source files changed since the base
 branch, and skips the run when there are none:
 
@@ -312,7 +312,7 @@ src/price.js:7:7
 Read it as a missing test: here, no test passes exactly 100, so the
 boundary isn't pinned down. Write the test that fails on the mutant, not
 one that just runs the line. `NoCoverage` means no test reaches the line at
-all. If a mutant can't change behaviour, disable it on that line with a
+all. If a mutant can't change behavior, disable it on that line with a
 `// Stryker disable next-line` comment naming the mutator and the reason,
 rather than writing a test that contorts the code.
 

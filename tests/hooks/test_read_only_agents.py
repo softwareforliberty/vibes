@@ -12,7 +12,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HOOK = os.path.join(ROOT, "hooks", "claude_read_only_agents")
-RUN = "/work/project/.vibes/optimise-parse/"
+RUN = "/work/project/.vibes/optimize-parse/"
 
 
 def hook(agent: str, tool: str, **tool_input: str) -> int:
@@ -40,7 +40,7 @@ class ProfilerTest(unittest.TestCase):
             RUN + "wt/candidate/src/parse.py",
             "/work/project/.vibes/parse/state.md",
             RUN + "../../src/parse.py",
-            ".vibes/optimise-parse/bench/harness.py",
+            ".vibes/optimize-parse/bench/harness.py",
         ):
             for tool in ("Write", "Edit"):
                 with self.subTest(path=path, tool=tool):
@@ -70,7 +70,7 @@ class ReviewerTest(unittest.TestCase):
         self.assertEqual(hook("spec-reviewer", "Bash", command="git commit -m x"), 2)
 
     def test_other_agents_are_free(self) -> None:
-        self.assertEqual(hook("optimiser", "Write", file_path="/p/a.py"), 0)
+        self.assertEqual(hook("optimizer", "Write", file_path="/p/a.py"), 0)
         self.assertEqual(hook("", "Write", file_path="/p/a.py"), 0)
 
 
@@ -195,7 +195,7 @@ class ResearcherTest(unittest.TestCase):
     AGENT = "vibes:researcher"
 
     def test_writes_its_note(self) -> None:
-        for run in ("order-export", "debug-month-end", "optimise-parse"):
+        for run in ("order-export", "debug-month-end", "optimize-parse"):
             with self.subTest(run=run):
                 self.assertEqual(
                     hook(

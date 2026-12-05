@@ -219,7 +219,7 @@ grep -v '^#' -- "${config}" \
   ```
 
 - Comment every library function, and every function that isn't both short
-  and obvious. Describe its behaviour, followed by the sections that apply:
+  and obvious. Describe its behavior, followed by the sections that apply:
   the globals it uses or changes, its arguments, its output and its return
   status. Leave out sections that don't apply:
 

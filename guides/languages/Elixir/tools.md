@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check Elixir code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [Elixir](https://elixir-lang.org/) compiler and Mix | Apache-2.0 | Formatting, Linting, Code quality, Testing | Formatting, compiler warnings, running the tests, or only the ones named, and test coverage |
 | [Credo](https://github.com/rrrene/credo) | MIT | Linting, Code quality | Linting style, design and complexity |
@@ -111,8 +111,8 @@ end
 ### Security analysis
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh
@@ -212,7 +212,7 @@ mix test --cover
 
 Muex makes small changes to the code, such as turning `>=` into `>`, and
 runs the tests against each one. A change the tests still pass, a
-surviving mutant, is behaviour no test pins down. A full run is slow, so
+surviving mutant, is behavior no test pins down. A full run is slow, so
 `scripts/audit` mutates only the lines in `lib` changed since the base
 branch, and skips the run when there are none:
 

@@ -114,7 +114,7 @@ style guide.
   fall back, or report to the user. Lower levels let it propagate.
 - **Report each error once.** Code either logs an exception or raises it,
   not both, so one failure doesn't produce a cascade of messages.
-- Don't use `assert` to validate input or enforce behaviour. Running Python
+- Don't use `assert` to validate input or enforce behavior. Running Python
   with `-O` removes every `assert`. Raise an explicit exception instead.
 
 ## Resources
@@ -212,8 +212,8 @@ style guide.
 
 ## Performance
 
-- **Measure before you optimise.** Use `cProfile` to find the slow part, and
-  optimise only that.
+- **Measure before you optimize.** Use `cProfile` to find the slow part, and
+  optimize only that.
 - Choose the right data structure first. A `set` or `dict` lookup takes the
   same time however large it grows, while a `list` lookup gets slower as the
   list grows.

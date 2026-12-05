@@ -7,7 +7,7 @@ style guide.
 
 ## Principles
 
-- **Optimise for the reader.** Code is read far more often than it's
+- **Optimize for the reader.** Code is read far more often than it's
   written. Prefer the plain, obvious version over the clever one.
 - **Least surprise.** A method does what its name says, and nothing else.
   Callers shouldn't need to read its body to use it.
@@ -25,7 +25,7 @@ style guide.
   collaborators passed to `initialize`. Use inheritance only for a true
   "is a" relationship.
 - Use a module as a **namespace** for related classes, and as a **mixin**
-  only for behaviour that several unrelated classes share.
+  only for behavior that several unrelated classes share.
 - Keep a class's public interface small. Everything the outside world
   doesn't need is `private`.
 - **Avoid global and class-level mutable state.** Globals (`$name`), class
@@ -37,7 +37,7 @@ style guide.
 ## Values and mutability
 
 - **Use `Data.define` for value objects.** It creates an immutable class
-  with keyword initialisation, equality and a readable `inspect`:
+  with keyword initialization, equality and a readable `inspect`:
 
   ```ruby
   Point = Data.define(:x, :y)
@@ -127,7 +127,7 @@ style guide.
 
 ## Duck typing and types
 
-- **Depend on behaviour, not class.** Call the method you need, and let the
+- **Depend on behavior, not class.** Call the method you need, and let the
   object decide how to respond. Avoid `is_a?` checks in business logic.
 - Use `respond_to?` only at boundaries where several kinds of input are
   genuinely expected.
@@ -147,7 +147,7 @@ style guide.
 - Use `public_send` instead of `send`, so a dynamic call can't reach private
   methods.
 - Don't monkey-patch core classes. Use a refinement, or a helper method,
-  when you need extra behaviour.
+  when you need extra behavior.
 
 ## Concurrency
 
@@ -199,8 +199,8 @@ style guide.
 
 ## Performance
 
-- **Measure before you optimise.** Use the `Benchmark` module, or a
-  profiler, to find the slow part, and optimise only that.
+- **Measure before you optimize.** Use the `Benchmark` module, or a
+  profiler, to find the slow part, and optimize only that.
 - Choose the right data structure first. A `Hash` or `Set` lookup takes the
   same time however large it grows, while `Array#include?` gets slower as
   the array grows.

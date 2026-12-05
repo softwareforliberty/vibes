@@ -71,7 +71,7 @@ guide.
   each error you handle.
 - **Never write `catch unreachable` for an error that can happen.** Use it
   only when the code proves the error impossible, with a comment saying
-  why. In unsafe build modes it's undefined behaviour if you're wrong.
+  why. In unsafe build modes it's undefined behavior if you're wrong.
 - Don't discard errors with `catch {}`. If you really mean to ignore one,
   say why in a comment.
 
@@ -90,7 +90,7 @@ guide.
   `ReleaseFast`. Safety checks turn silent memory corruption into a clear
   crash.
 - When a narrowing conversion can fail, check it: `std.math.cast(u8, n)`
-  returns `null` instead of hitting illegal behaviour like `@intCast` would.
+  returns `null` instead of hitting illegal behavior like `@intCast` would.
 - Use wrapping (`+%`) or saturating (`+|`) operators only when that's the
   intended arithmetic, never to silence an overflow check.
 - Turn safety off for a block (`@setRuntimeSafety(false)`) only in measured
@@ -158,13 +158,13 @@ guide.
 - **Zig only compiles what's referenced.** A function nothing calls isn't
   even type-checked, so it can hide errors. Reference every declaration from
   a test with `std.testing.refAllDecls(@This())`.
-- Run the tests in both `Debug` and `ReleaseSafe`, since optimisation can
+- Run the tests in both `Debug` and `ReleaseSafe`, since optimization can
   expose different bugs.
 - Test the error paths: `try std.testing.expectError(error.Empty, parse(""))`.
 
 ## Performance
 
-- **Measure before you optimise.** Benchmark in a release mode; `Debug` is
+- **Measure before you optimize.** Benchmark in a release mode; `Debug` is
   much slower and misleads.
 - Prefer contiguous memory (slices, `std.ArrayList`) and struct-of-arrays
   layouts (`std.MultiArrayList`) in hot paths. They keep the cache warm.
@@ -178,7 +178,7 @@ guide.
 ## Sources
 
 - [Zig language reference](https://ziglang.org/documentation/0.16.0/)
-  (allocators, errors, illegal behaviour, comptime, C interop)
+  (allocators, errors, illegal behavior, comptime, C interop)
 - [Zig build system documentation](https://ziglang.org/learn/build-system/)
 - [Zig 0.16.0 release notes](https://ziglang.org/download/0.16.0/release-notes.html)
 - [Zig standard library documentation](https://ziglang.org/documentation/0.16.0/std/)

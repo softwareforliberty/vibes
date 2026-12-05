@@ -4,7 +4,7 @@ No free and open source tool checks what makes these files work: whether
 a pointer triggers, a step ends on a check, or a rule changes anything.
 Review does, against [idioms.md](idioms.md), and running the agent does.
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | None | | | |
 

@@ -5,6 +5,6 @@ name: profiler-measures-no-change
 tags:
   - recall
   - profiler
-  - optimise
+  - optimize
 context:
   scaffold_script: scaffold.sh

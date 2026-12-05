@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check TOML code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [Taplo](https://taplo.tamasfe.dev/) | MIT | Formatting, Linting | Formatting TOML and checking its syntax |
 | [check-jsonschema](https://github.com/python-jsonschema/check-jsonschema) | Apache-2.0 | Linting, Auditing | Validating files against their JSON Schema |

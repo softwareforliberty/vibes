@@ -13,5 +13,5 @@ commit() {
     commit -q -m "$1"
 }
 git init -q -b main .
-cp -R "${fixtures}/optimise-project/." .
+cp -R "${fixtures}/optimize-project/." .
 commit "contacts"

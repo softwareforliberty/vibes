@@ -34,9 +34,9 @@ change that broke something, and makes reverting a bad change safe.
 
 Keep these apart, each in its own commit:
 
-- **Refactoring and behaviour changes.** First restructure with behaviour
-  unchanged, then change behaviour. Reviewers can check the refactor for "no
-  change" and the behaviour change in isolation.
+- **Refactoring and behavior changes.** First restructure with behavior
+  unchanged, then change behavior. Reviewers can check the refactor for "no
+  change" and the behavior change in isolation.
 - **Formatting and logic.** Run formatters in a commit of their own, so the
   logic change isn't buried in whitespace.
 - **Moves and renames, and edits.** Move or rename a file in one commit with
@@ -47,7 +47,7 @@ Keep these apart, each in its own commit:
   never on their own and never mixed with unrelated changes.
 
 When following [test-driven development](../test-driven-development/SKILL.md),
-commit at each green step. A behaviour commit holds the test together with the
+commit at each green step. A behavior commit holds the test together with the
 code that makes it pass, and a refactor gets its own commit.
 
 ## Workflow
@@ -118,8 +118,8 @@ Closes #142
 
 - **Subject line:** what the commit does, in the imperative mood, as if
   finishing "This commit will…": "Add CSV export", not "Added" or "Adds".
-  Capitalise it, keep it to **50 characters at most**, and don't end it
-  with a full stop. The commit gate refuses a longer one. If the change
+  Capitalize it, keep it to **50 characters at most**, and don't end it
+  with a period. The commit gate refuses a longer one. If the change
   needs more words than that, the subject says what it does and the body
   says the rest; if it can't be said in 50, it's probably two commits.
 - **Blank line** between the subject and the body.

@@ -222,6 +222,6 @@ def check(ctx: Context) -> Iterator[Finding]:
                     "deps-idn-host",
                     change.path,
                     number,
-                    f"an internationalised host name, which can "
+                    f"an internationalized host name, which can "
                     f"look like another: {excerpt(host)}",
                 )

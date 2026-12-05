@@ -26,7 +26,7 @@ modules hold with the project's glossary terms.
   small interface. A **shallow** one's interface is nearly as complex as
   the code behind it, so callers gain little by going through it. Depth is
   the leverage callers get, not a ratio of lines.
-- **Seam:** a place where behaviour can change without editing the code
+- **Seam:** a place where behavior can change without editing the code
   around it, because the code reaches it only through an interface.
 - **Adapter:** the code that fills a seam, such as a database store behind
   a repository interface.

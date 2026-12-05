@@ -9,7 +9,7 @@ style guide.
 
 - **Be strict.** Every file declares `strict_types=1`, every value has a
   type, and PHPStan checks them all. Loose conversions hide bugs.
-- **Optimise for the reader.** Code is read far more often than it's
+- **Optimize for the reader.** Code is read far more often than it's
   written. Prefer the plain, obvious version over the clever one.
 - **Small objects with one job each.** A class that's hard to name is doing
   too much.
@@ -199,8 +199,8 @@ style guide.
 
 ## Performance
 
-- **Measure before you optimise.** Use a profiler to find the slow part, and
-  optimise only that.
+- **Measure before you optimize.** Use a profiler to find the slow part, and
+  optimize only that.
 - Enable OPcache in production, so scripts are compiled once instead of on
   every request.
 - Load related records in one query instead of one query per record.

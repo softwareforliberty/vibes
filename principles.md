@@ -56,7 +56,7 @@ Look for:
 - A class whose methods split into groups that share no fields.
 - A name that needs "and", or a vague one such as `Manager`, `Helper`,
   `Utils` or `process`, hiding several jobs.
-- A boolean parameter that switches between two behaviours.
+- A boolean parameter that switches between two behaviors.
 
 Fix: split along the reasons to change, so each part can be read and tested
 alone.
@@ -89,12 +89,12 @@ wherever the interface or base type is expected, without callers noticing.
 Look for:
 
 - Methods that throw "not supported" or do nothing because the type can't
-  honour the interface.
+  honor the interface.
 - An implementation that demands more of its inputs, or promises less about
   its outputs, than the contract it implements.
 - Callers that check the concrete type before using an abstraction.
 
-Fix: narrow the interface so every implementation can honour it, or stop
+Fix: narrow the interface so every implementation can honor it, or stop
 pretending the type is a kind of the other one and use composition.
 
 ### Interface segregation
@@ -197,7 +197,7 @@ Look for:
 - A getter, query or predicate with side effects, such as `is_valid()` that
   also saves.
 - A function that changes its arguments when nothing says it does.
-- Behaviour inconsistent with similar code nearby: a different parameter
+- Behavior inconsistent with similar code nearby: a different parameter
   order, error style, unit or return convention.
 - Surprising defaults, such as a delete that's recursive unless told
   otherwise.
@@ -226,7 +226,7 @@ rather than reaching into another object.
 
 ### Composition over inheritance
 
-Assemble behaviour from smaller parts when that's clearer than building deep
+Assemble behavior from smaller parts when that's clearer than building deep
 class hierarchies.
 
 Look for:
@@ -234,13 +234,13 @@ Look for:
 - Inheritance used to reuse code rather than to model a genuine "is a"
   relationship.
 - Hierarchies more than two levels deep, or subclasses that override methods
-  to switch inherited behaviour off.
+  to switch inherited behavior off.
 - A combination of features handled by a subclass for each combination.
 
 Fix: give the class the parts it needs as fields or parameters, and delegate
 to them.
 
-### Favour immutability
+### Favor immutability
 
 Avoid changing shared state when values can be created and passed along
 instead.
@@ -283,7 +283,7 @@ Store authoritative information in one place and derive other views from it.
 Look for:
 
 - The same fact stored twice, such as a count kept alongside the list it
-  counts, or a status that can disagree with the fields it summarises.
+  counts, or a status that can disagree with the fields it summarizes.
 - Configuration, schemas or constants defined in more than one place.
 - Caches or copies with no clear owner or way to stay current.
 
@@ -344,7 +344,7 @@ the excess authority.
 
 - **Functional languages:** single responsibility and separation of concerns
   apply to modules and functions. Interfaces are type classes, protocols,
-  behaviours, signatures or plain function parameters. Immutability is
+  behaviors, signatures or plain function parameters. Immutability is
   usually the default already, and composition is the only option.
 - **Procedural languages such as C and assembly:** interfaces are headers,
   function pointers and structs of operations. The Law of Demeter applies to

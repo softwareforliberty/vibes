@@ -12,7 +12,7 @@ and performance. This guide covers what Sass adds.
 
 ## Principles
 
-- **Sass is a build tool for CSS.** Use it to organise source and to compute
+- **Sass is a build tool for CSS.** Use it to organize source and to compute
   values at build time, not to generate large amounts of CSS.
 - **Read the output.** Every Sass feature becomes plain CSS. If the compiled
   CSS is bigger, more specific or harder to follow than hand-written CSS
@@ -25,7 +25,7 @@ and performance. This guide covers what Sass adds.
 
 ## Modules
 
-- **Organise partials by role**, each directory with an `_index.scss` that
+- **Organize partials by role**, each directory with an `_index.scss` that
   forwards its public members:
   - `tokens/`: design-token variables and maps
   - `mixins/` and `functions/`: reusable helpers
@@ -58,7 +58,7 @@ and performance. This guide covers what Sass adds.
 
 - **Use Sass variables for build-time values**: breakpoints, which media
   queries can't read from custom properties, and inputs to Sass functions.
-- **Use custom properties for everything the browser should see**: colours,
+- **Use custom properties for everything the browser should see**: colors,
   spacing and other design tokens that themes or components change at run
   time, as the [CSS idioms](../CSS/idioms.md#custom-properties) describe.
 - When a token is needed in both places, define it once in Sass and emit it
@@ -120,12 +120,12 @@ and performance. This guide covers what Sass adds.
   shipped to every page whether it's used or not.
 - Keep `@if` logic inside functions and mixins, not in component rules.
 
-## Maths and units
+## Math and units
 
 - Do unit arithmetic with matching units, and convert explicitly. Sass
   refuses to add `px` to `rem`, which catches unit mistakes at build time.
 - Use `math.div()` for division, and the `sass:math` module for rounding and
-  other maths.
+  other math.
 - Leave arithmetic the browser should do (anything involving percentages of
   the viewport or container, or custom properties) to CSS `calc()`.
 

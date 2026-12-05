@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check OCaml code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [OCaml](https://ocaml.org/) compiler | LGPL-2.1 with linking exception | Linting, Code quality | Compiling, and linting and dead-code checks through its warnings |
 | [dune](https://dune.build/) | MIT | Linting, Testing | Building, running the tests, or only the ones named, and setting the warning flags per profile |
@@ -114,8 +114,8 @@ comment at the top of every file, which this guide doesn't ask for.
 ### Security analysis
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh
@@ -202,7 +202,7 @@ awk -F'[(%]' '/Coverage:/ { seen = 1; if ($2 < 80) bad = 1 }
 
 mutaml makes small changes to the code, such as turning `90` into `91` or
 negating an `if`, and runs the tests against each one. A change the tests still
-pass, a surviving mutant, is behaviour no test pins down. It's a ppx, like
+pass, a surviving mutant, is behavior no test pins down. It's a ppx, like
 bisect_ppx: dune builds every mutant into the program once, and each test run
 switches one on, so no mutant needs a build of its own, and every mutant
 type-checks.
@@ -279,7 +279,7 @@ whose tests check little.
 
 Read it as a missing test: here, no test passes exactly 90, so the boundary
 isn't pinned down. Write the test that fails on the mutant, not one that just
-runs the line. A mutant that can't change behaviour needs no test; the
+runs the line. A mutant that can't change behavior needs no test; the
 threshold allows for it.
 
 ### Testing

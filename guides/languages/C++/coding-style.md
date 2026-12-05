@@ -255,8 +255,8 @@ std::vector<std::string_view> SplitPath(std::string_view path);
 ### Declarations
 
 - Declare each variable **where it's first needed**, in the narrowest scope
-  that works, and initialise it in the declaration. Small scopes and
-  initialised variables prevent uninitialised-variable bugs.
+  that works, and initialize it in the declaration. Small scopes and
+  initialized variables prevent uninitialised-variable bugs.
 - One declaration per line.
 - Make a variable `const` (or `constexpr`) unless it needs to change.
 - Prefer default member initialisers (`int count_ = 0;`) to repeating the
@@ -289,7 +289,7 @@ reader needs.
 - Mark overriding functions `override` (or `final`), and don't repeat
   `virtual` on them. The compiler then catches signature mismatches.
 - Declare copy and move operations explicitly, as `= default` or `= delete`,
-  whenever a class doesn't have the default behaviour.
+  whenever a class doesn't have the default behavior.
 
 ### Types and constants
 
@@ -302,7 +302,7 @@ reader needs.
 - Use `int` for ordinary integers, and the `<cstdint>` types when the size
   matters. Don't use unsigned types to mean "never negative". Use them for
   bit patterns and modular arithmetic only.
-- Prefer brace initialisation (`int x{3};`), which rejects narrowing
+- Prefer brace initialization (`int x{3};`), which rejects narrowing
   conversions. Use parentheses when braces would pick an
   `std::initializer_list` constructor you don't want:
   `std::vector<int> v(3, 0);`.

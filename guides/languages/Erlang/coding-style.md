@@ -63,7 +63,7 @@ to look:
 
 1. `-module`
 2. `-behaviour`
-3. `-export`, API functions first, then behaviour callbacks, one attribute
+3. `-export`, API functions first, then behavior callbacks, one attribute
    each
 4. `-include`
 5. `-define`

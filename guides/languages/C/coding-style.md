@@ -164,9 +164,9 @@ The baseline language is **C99**. Compiler extensions are limited to
 ## Declarations
 
 - Declare each variable **where it's first needed**, in the narrowest scope
-  that works, and initialise it in the declaration where you can. Declare loop
+  that works, and initialize it in the declaration where you can. Declare loop
   counters in the `for`: `for (int i = 0; i < n; i++)`. Small scopes and
-  initialised variables avoid uninitialised-variable bugs.
+  initialized variables avoid uninitialised-variable bugs.
 - One declaration per line. Don't use commas to declare several variables:
 
   ```c
@@ -174,9 +174,9 @@ The baseline language is **C99**. Compiler extensions are limited to
   	uint32_t tail;		// index of the next write
   ```
 
-- Don't initialise `static` or global variables to `0`, `NULL` or `false`.
+- Don't initialize `static` or global variables to `0`, `NULL` or `false`.
   C already zeroes them.
-- Use **designated initialisers** to initialise structs:
+- Use **designated initialisers** to initialize structs:
   `struct foo f = { .len = 0, .buf = NULL };`.
 - Tabs may line up the values in a block of `#define`s, or the names in a
   struct.
@@ -206,7 +206,7 @@ The baseline language is **C99**. Compiler extensions are limited to
   negative errno code.
 - `return` is not a function, so don't put parentheses around its value.
 
-### Centralised cleanup with goto
+### Centralized cleanup with goto
 
 When a function acquires several resources, use `goto` to jump to a shared
 cleanup tail. Release resources in reverse order. Give each cleanup step its

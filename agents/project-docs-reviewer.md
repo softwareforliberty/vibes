@@ -5,7 +5,7 @@ description: >-
   such as its README, architecture notes, decision records, conventions and
   earlier specs. Decides first which documents apply to the task, and stops
   at once when none do; otherwise reports every contradiction of what they
-  require, advise or decide. Used by the vibe and optimise workflows'
+  require, advise or decide. Used by the vibe and optimize workflows'
   review rounds.
 tools: Read, Grep, Glob, Write
 model: inherit

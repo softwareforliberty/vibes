@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check XML code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [xmllint](https://gitlab.gnome.org/GNOME/libxml2) (libxml2) | MIT | Formatting, Linting, Auditing | Formatting, checking well-formedness and validating against XSD or RELAX NG schemas |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Auditing | Finding secrets committed to the repository |
@@ -68,7 +68,7 @@ declares a `DOCTYPE`:
 ! git grep -l '<!DOCTYPE' -- '*.xml' '*.xsd' '*.rng' '*.svg'
 ```
 
-The real defence is in the code that parses XML: review every parser it
+The real defense is in the code that parses XML: review every parser it
 creates against the [safe-reading rules](idioms.md#reading-xml-safely), and
 scan that code with its own language's security tools. Never run xmllint
 with `--noent`, `--dtdvalid` or `--huge` on a document you didn't write.

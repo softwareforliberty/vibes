@@ -8,10 +8,10 @@ C# code correct, safe and maintainable. Every example follows the style guide.
 
 - **Clarity beats cleverness.** Code is read far more often than it's
   written. A plain loop beats a LINQ query nobody can follow.
-- **Minimise mutability.** Prefer `readonly` fields, `init` properties and
+- **Minimize mutability.** Prefer `readonly` fields, `init` properties and
   records. A value that can't change can't be changed wrongly, and can be
   shared between threads.
-- **Minimise visibility.** Give every type and member the narrowest access
+- **Minimize visibility.** Give every type and member the narrowest access
   that works. Anything `public` is a promise you have to keep.
 - **Make illegal states unrepresentable.** Use non-nullable types, `required`
   members and small domain types so invalid objects can't be built.
@@ -120,7 +120,7 @@ C# code correct, safe and maintainable. Every example follows the style guide.
 - **Never write `async void`**, except for event handlers. An exception in an
   `async void` method can't be caught, and crashes the process.
 - In library code, use `ConfigureAwait(false)` on every `await`, so the
-  library doesn't depend on the caller's synchronisation context.
+  library doesn't depend on the caller's synchronization context.
 - Run independent operations concurrently with `Task.WhenAll`, not one
   `await` after another.
 - Return `Task` or `Task<T>`. Use `ValueTask` only when profiling shows the
@@ -186,8 +186,8 @@ C# code correct, safe and maintainable. Every example follows the style guide.
 
 ## Performance
 
-- **Measure before you optimise**, with a profiler or BenchmarkDotNet, and
-  optimise what the measurement points at.
+- **Measure before you optimize**, with a profiler or BenchmarkDotNet, and
+  optimize what the measurement points at.
 - Choose the right algorithm and data structure first.
 - In hot code, use `Span<T>` and `stackalloc` to avoid allocations, avoid
   boxing value types, and build strings with `StringBuilder` in loops.

@@ -4,7 +4,7 @@ The free/open source tools that format, lint, audit and test OpenTofu
 code, and how to run them. They enforce the rules in
 [coding-style.md](coding-style.md) and [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [OpenTofu](https://github.com/opentofu/opentofu) 1.12 or later | MPL-2.0 | Formatting, Linting, Testing | `tofu fmt`, `tofu validate`, and `tofu test` with mock providers |
 | [Opengrep](https://github.com/opengrep/opengrep) | LGPL-2.1 | Linting | The project's own rules: descriptions, types, version pins, secret variables, names, `local-exec` |
@@ -15,9 +15,9 @@ code, and how to run them. They enforce the rules in
 Other tools were considered and left out:
 
 - **TFLint** is the usual linter, but its release binaries include files
-  from Terraform under the Business Source Licence 1.1, so its own README
+  from Terraform under the Business Source License 1.1, so its own README
   says they're bound by both MPL-2.0 and BUSL-1.1. BUSL isn't an open
-  source licence. The Opengrep rules here cover its checks this guide
+  source license. The Opengrep rules here cover its checks this guide
   needs, and `tofu validate` catches invalid code.
 - **Terraform** itself is under BUSL-1.1.
 - **Trivy** (Apache-2.0) also scans Terraform code, and unlike Checkov it
@@ -89,7 +89,7 @@ default. Format Rego with `conftest fmt policy`, and check it with
 
 `tofu validate` checks a module's syntax, references, types and every
 argument against the provider's schema, without touching any account. It
-needs the providers, so initialise each module first, without a backend:
+needs the providers, so initialize each module first, without a backend:
 
 ```sh
 tofu -chdir=modules/private-bucket init -backend=false -input=false -lockfile=readonly
@@ -120,8 +120,8 @@ opengrep scan --config .opengrep/ --error
   Outside one, it scans them too.
 - It doesn't read `.tofu` files, so [write `.tf`](coding-style.md#files).
 - Run Opengrep with rules you write, or with rule sets under a FOSS
-  licence. The Semgrep Registry rules are under the Semgrep Rules License,
-  which isn't a free/open source licence, so don't use them.
+  license. The Semgrep Registry rules are under the Semgrep Rules License,
+  which isn't a free/open source license, so don't use them.
 
 ## Auditing
 
@@ -434,4 +434,4 @@ a person's review, then `tofu apply` of that plan file. A scheduled
   [Rego](https://www.openpolicyagent.org/docs/policy-language)
 - [Opengrep rule syntax](https://github.com/opengrep/opengrep)
 - [gitleaks](https://github.com/gitleaks/gitleaks)
-- [TFLint licence](https://github.com/terraform-linters/tflint#license)
+- [TFLint license](https://github.com/terraform-linters/tflint#license)

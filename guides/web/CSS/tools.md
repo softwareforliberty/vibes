@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check CSS code, and how to run
 them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [Prettier](https://prettier.io/) | MIT | Formatting | Formatting (shared with HTML and JavaScript) |
 | [Stylelint](https://stylelint.io/) with [stylelint-config-standard](https://github.com/stylelint/stylelint-config-standard) | MIT | Linting, Auditing, Code quality | Linting for errors, modern notation, naming, unsafe URLs and selector complexity |

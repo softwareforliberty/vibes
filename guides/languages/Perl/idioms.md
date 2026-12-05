@@ -147,7 +147,7 @@ style guide.
 
 ## Performance
 
-- **Measure before optimising**, with
+- **Measure before optimizing**, with
   [Devel::NYTProf](https://metacpan.org/pod/Devel::NYTProf).
 - **Precompile regexes used in loops** with `qr//`, and avoid capturing
   groups you don't use.

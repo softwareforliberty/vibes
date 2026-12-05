@@ -9,7 +9,7 @@
 #
 #   git ls-files | project-docs --exclude docs/specs/order-export
 #
-# Release notes, licences, templates, vendored code and test data aren't the
+# Release notes, licenses, templates, vendored code and test data aren't the
 # project's guidance, so they're skipped. Prints nothing when the project has
 # no documents.
 

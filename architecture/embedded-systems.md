@@ -11,7 +11,7 @@ Embedded software runs on one board, often for years without a restart,
 with kilobytes of memory, nobody watching, and deadlines set by the physical
 world. It can't stop with an error message: when something goes wrong, it
 must put the hardware in a safe state and recover by itself. Its natural
-shape is the device's behaviour as state machines at the core, a driver for
+shape is the device's behavior as state machines at the core, a driver for
 each device, and a thin layer over the chip's registers, with every resource
 sized when it's built.
 
@@ -44,7 +44,7 @@ application ─▶ services ─▶ drivers ─▶ hardware abstraction ─▶ re
 
 | Layer | Its job | Depends on | Never depends on |
 | --- | --- | --- | --- |
-| Application | The device's behaviour: state machines and rules | Services, driver interfaces, the OS abstraction | Registers, vendor headers, the RTOS's own API |
+| Application | The device's behavior: state machines and rules | Services, driver interfaces, the OS abstraction | Registers, vendor headers, the RTOS's own API |
 | Services | Shared functions such as storage, a protocol or power management | Driver interfaces, the OS abstraction | Registers, the application |
 | Driver | One device, such as a sensor or a flash chip | Hardware abstraction interfaces, the OS abstraction | Other drivers, a particular board |
 | Hardware abstraction | The chip's peripherals: pins, UART, SPI, I2C, timers, ADC and DMA | Vendor headers, registers | Drivers, the application |
@@ -53,7 +53,7 @@ application ─▶ services ─▶ drivers ─▶ hardware abstraction ─▶ re
 
 ### Application
 
-The application is the device's behaviour, written against the interfaces
+The application is the device's behavior, written against the interfaces
 below it, so the same logic runs on a new chip, a new board, and the
 development machine under test.
 
@@ -134,7 +134,7 @@ may use its API directly, but the application's logic never does.
 
 ## State machines
 
-Model the device's behaviour, and each protocol, as explicit state machines:
+Model the device's behavior, and each protocol, as explicit state machines:
 a state type, a set of events, and one function that takes a state and an
 event and returns the next state and the actions to take. Every pair of
 state and event is handled, even if only by ignoring it. The machine is then

@@ -34,7 +34,7 @@ for the pipe. This guide relies on all three.
   on its own line:
 
   ```r
-  summary_table <- summarise_survey(
+  summary_table <- summarize_survey(
     responses,
     group = "region",
     weights = "weight"
@@ -54,9 +54,9 @@ for the pipe. This guide relies on all three.
 
   ```r
   if (n_rows == 0) {
-    warning("no rows to summarise")
+    warning("no rows to summarize")
   } else {
-    summarise_rows(rows)
+    summarize_rows(rows)
   }
   ```
 
@@ -72,7 +72,7 @@ for the pipe. This guide relies on all three.
   ```r
   results <- responses |>
     filter_complete() |>
-    summarise_survey(group = "region")
+    summarize_survey(group = "region")
   ```
 
 ## Assignment
@@ -129,13 +129,13 @@ for the pipe. This guide relies on all three.
   covering what it does, each parameter, and what it returns:
 
   ```r
-  #' Summarise survey responses by group.
+  #' Summarize survey responses by group.
   #'
   #' @param responses A data frame with one row per response.
   #' @param group Name of the column to group by.
   #' @return A data frame with one row per group.
   #' @export
-  summarise_survey <- function(responses, group) {
+  summarize_survey <- function(responses, group) {
     ...
   }
   ```

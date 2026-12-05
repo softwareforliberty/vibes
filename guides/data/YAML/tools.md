@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check YAML code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [yamllint](https://github.com/adrienverge/yamllint) | GPL-3.0 | Linting, Code quality | Syntax, layout and typing-trap checks, and unused anchors |
 | [check-jsonschema](https://github.com/python-jsonschema/check-jsonschema) | Apache-2.0 | Linting, Auditing | Validating files against their JSON Schema |
@@ -105,8 +105,8 @@ language-specific tags such as `!!python/object`; keep loaders safe, as the
 also rejects any value the program doesn't expect.
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh

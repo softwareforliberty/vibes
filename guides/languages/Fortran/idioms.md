@@ -56,7 +56,7 @@ style guide.
 - Mark optional arguments `optional` and test them with `present()` before
   use.
 - **Never pass the same variable as two arguments if the procedure modifies
-  either.** The standard forbids that aliasing, and the compiler optimises on
+  either.** The standard forbids that aliasing, and the compiler optimizes on
   the assumption it can't happen.
 
 ## Kinds and precision
@@ -143,11 +143,11 @@ style guide.
   module.
 - Run tests with the compiler's runtime checks turned on (see
   [tools.md](tools.md#compiler-warnings)). Bounds and shape errors that pass
-  silently in an optimised build fail immediately there.
+  silently in an optimized build fail immediately there.
 
 ## Performance
 
-- Profile before optimising, and optimise the part the profiler points at.
+- Profile before optimizing, and optimize the part the profiler points at.
 - Watch for hidden array temporaries, which gfortran's
   `-Warray-temporaries` reports. Passing a non-contiguous section to an
   explicit-shape argument copies it on every call.

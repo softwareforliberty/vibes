@@ -157,4 +157,4 @@ None.
 | Date | Ids | Change | Why |
 | --- | --- | --- | --- |
 | 2026-11-28 | R10 | Added: vibes' own `scripts/check` drops the repository variables before its tests. | The installed 0.8.0 gate still passes them, and two tests that run `git worktree add` failed under it, blocking the fix's own commit. |
-| 2026-11-28 | R9 | Added a **Changed** entry for R7. | CONTRIBUTING.md and the changelog's preamble file a change in gate behaviour under **Changed**; a review found R7 is one. |
+| 2026-11-28 | R9 | Added a **Changed** entry for R7. | CONTRIBUTING.md and the changelog's preamble file a change in gate behavior under **Changed**; a review found R7 is one. |

@@ -130,7 +130,7 @@ receives the values it needs, never the whole configuration.
   entry points: the files, packages, modules or headers other components
   may use. Code outside the component uses only those; the component's own
   code uses any of its parts; and its tests go through the entry points
-  too, so they test what callers see, and the inside can be reorganised
+  too, so they test what callers see, and the inside can be reorganized
   without breaking them. Where the code lives is free: an entry point can
   re-export what's kept in folders behind it. Enforce it with the
   language's visibility rules or the build where they can, and an

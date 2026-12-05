@@ -4,13 +4,13 @@ The free/open source tools that lint, format and check Rust code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [rustfmt](https://github.com/rust-lang/rustfmt) | MIT OR Apache-2.0 | Formatting | Formatting, run as `cargo fmt` |
 | [Clippy](https://github.com/rust-lang/rust-clippy) | MIT OR Apache-2.0 | Linting, Code quality | Finding bugs, unidiomatic code and risky casts |
-| [Miri](https://github.com/rust-lang/miri) | MIT OR Apache-2.0 | Auditing | Detecting undefined behaviour in `unsafe` code |
+| [Miri](https://github.com/rust-lang/miri) | MIT OR Apache-2.0 | Auditing | Detecting undefined behavior in `unsafe` code |
 | [cargo-audit](https://github.com/rustsec/rustsec/tree/main/cargo-audit) | Apache-2.0 OR MIT | Auditing | Checking `Cargo.lock` against the RustSec advisory database |
-| [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) | MIT OR Apache-2.0 | Auditing | Enforcing allowed licences and dependency sources |
+| [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) | MIT OR Apache-2.0 | Auditing | Enforcing allowed licenses and dependency sources |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Auditing | Finding secrets committed to the repository |
 | [Opengrep](https://github.com/opengrep/opengrep) | LGPL-2.1 | Auditing | Security analysis with pattern and taint rules |
 | [OSV-Scanner](https://github.com/google/osv-scanner) | Apache-2.0 | Auditing | Checking dependencies against known vulnerabilities |
@@ -30,7 +30,7 @@ describes.
 | File | Read by |
 | --- | --- |
 | [`.editorconfig`](.editorconfig) | Editors and IDEs, including RustRover |
-| [`Cargo.toml`](Cargo.toml) | Cargo, rustc and Clippy: the edition, the minimum Rust version, the licence and the lints |
+| [`Cargo.toml`](Cargo.toml) | Cargo, rustc and Clippy: the edition, the minimum Rust version, the license and the lints |
 | [`clippy.toml`](clippy.toml) | Clippy |
 | [`deny.toml`](deny.toml) | cargo-deny |
 | [`.opengrep/rust.yaml`](.opengrep/rust.yaml) | Opengrep: starter rules for the [unsafe code](idioms.md#unsafe-code) and [concurrency](idioms.md#concurrency) idioms |
@@ -104,7 +104,7 @@ unwrap_used = "warn"
 ### Security analysis
 
 Run the tests under Miri in any crate that contains `unsafe` code. Miri
-interprets the program and stops at undefined behaviour, such as an
+interprets the program and stops at undefined behavior, such as an
 out-of-bounds read or a dangling reference, that ordinary tests can miss. It
 needs the nightly toolchain:
 
@@ -113,8 +113,8 @@ cargo +nightly miri test
 ```
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh
@@ -139,11 +139,11 @@ cargo audit
 ```
 
 cargo-deny enforces the rules for what may enter the dependency tree: only
-allowed licences, and only crates from crates.io. Put the settings in
+allowed licenses, and only crates from crates.io. Put the settings in
 `deny.toml`:
 
 ```toml
-# cargo-deny settings: allowed licences and dependency sources.
+# cargo-deny settings: allowed licenses and dependency sources.
 
 [licenses]
 allow = ["Apache-2.0", "BSD-3-Clause", "ISC", "MIT", "Unicode-3.0"]
@@ -156,7 +156,7 @@ unknown-git = "deny"
 
 cargo-deny checks the project's own crates too, so the `Cargo.toml`
 template declares a `license`; `MIT OR Apache-2.0` is the Rust convention.
-`unused-allowed-license = "allow"` stops warnings about allowed licences
+`unused-allowed-license = "allow"` stops warnings about allowed licenses
 that no dependency uses yet.
 
 ```sh
@@ -227,7 +227,7 @@ stable Rust.
 cargo-mutants makes small changes to the code, such as turning `>` into
 `>=` or replacing a function's body with a default value, and runs the
 tests against each one. A change the tests still pass, a missed mutant, is
-behaviour no test pins down. A full run is slow, so `scripts/audit` tests
+behavior no test pins down. A full run is slow, so `scripts/audit` tests
 only the mutants in code changed since the base branch:
 
 ```sh
@@ -258,12 +258,12 @@ MISSED   src/lib.rs:10:15: replace > with >= in shipping in 0s build + 0s test
 Read it as a missing test: here, no test passes a weight of exactly 5, so
 the boundary isn't pinned down. Write the test that fails on the mutant,
 not one that just runs the line. `mutants.out/diff/` holds each mutant's
-diff. If a mutant can't change behaviour, exclude it by name in the
+diff. If a mutant can't change behavior, exclude it by name in the
 project's `.cargo/mutants.toml`, with the reason, rather than writing a
 test that contorts the code:
 
 ```toml
-# Mutants that can't change behaviour, each with the reason.
+# Mutants that can't change behavior, each with the reason.
 exclude_re = [
   # Callers never pass a weight of exactly 5.
   "replace > with >= in shipping",
@@ -372,7 +372,7 @@ cargo build --workspace --all-targets
 
 A `#[cfg(test)]` module inside `src/` can reach the crate's private items,
 and the compiler can't stop it. Only tests in `tests/` are held to the
-entry points, so test a crate's behaviour from there.
+entry points, so test a crate's behavior from there.
 
 ## Sources
 

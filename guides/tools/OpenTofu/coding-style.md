@@ -22,7 +22,7 @@ The tools that check OpenTofu code are listed in [tools.md](tools.md).
   providers, which are older. This guide was checked with 1.12.12 and
   1.13.9.
 - **Terraform is not open source.** HashiCorp moved it to the Business
-  Source Licence (BUSL-1.1) in 2023, so this guide targets OpenTofu, which
+  Source License (BUSL-1.1) in 2023, so this guide targets OpenTofu, which
   stays under MPL-2.0.
 - **Much of the HCL also runs on Terraform.** The
   [example module](idioms.md#a-complete-example) and its tests pass
@@ -207,4 +207,4 @@ tabs for Rego, as `conftest fmt` writes it.
 - [Dependency lock file](https://opentofu.org/docs/language/files/dependency-lock/)
 - [Language and compatibility settings](https://opentofu.org/docs/language/settings/)
 - [Release support](https://github.com/opentofu/opentofu/blob/v1.13.9/CHANGELOG.md)
-- [Terraform licence](https://github.com/hashicorp/terraform/blob/main/LICENSE)
+- [Terraform license](https://github.com/hashicorp/terraform/blob/main/LICENSE)

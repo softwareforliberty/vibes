@@ -153,7 +153,7 @@ style guide.
 
 ## Performance
 
-- **Measure before optimising.** Lua is fast enough for most work; the
+- **Measure before optimizing.** Lua is fast enough for most work; the
   profiler shows where it isn't.
 - **Avoid creating tables and closures in hot loops.** Each one is garbage
   the collector must clean up later.

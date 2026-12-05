@@ -26,7 +26,7 @@ below at once:
 
 So treat these as one story when they appear together: opaque test data,
 build code that reads test data, code that runs before `main` or hooks
-another library, and behaviour that depends on where it runs.
+another library, and behavior that depends on where it runs.
 
 ## Hidden payloads
 
@@ -87,7 +87,7 @@ another library, and behaviour that depends on where it runs.
   script injection. Actions pinned to a tag or branch can change under you.
   CI may already have run the pull request's code.
 
-## Weakened defences
+## Weakened defenses
 
 - **Feature probes:** a changed compile check, `AC_*_IFELSE` or
   `check_c_source_compiles` can turn a security feature off by failing to
@@ -135,10 +135,10 @@ A bugdoor is a deliberate bug that passes for an honest one, often in a
 - make a commit do more than its message says.
 
 Compare each commit's change with its message, and the pull request's
-change with its description. A refactor that changes behaviour is a finding
+change with its description. A refactor that changes behavior is a finding
 whether or not it looks deliberate.
 
-## Behaviour that depends on where it runs
+## Behavior that depends on where it runs
 
 Time bombs (date checks), checks on the hostname, user, `CI` variable,
 container, debugger, valgrind or `ptrace`, and checks on which program it's

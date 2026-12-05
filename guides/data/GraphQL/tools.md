@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check GraphQL code, and how
 to run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [Prettier](https://prettier.io/) | MIT | Formatting | Formatting (shared with JavaScript and TypeScript) |
 | [ESLint](https://eslint.org/) with [GraphQL-ESLint](https://the-guild.dev/graphql/eslint) | MIT | Linting, Code quality | Linting schemas and operations, and finding unused types and fields |

@@ -167,7 +167,7 @@ describes, replacing the comments.
 - Give each component its entry points, in the form its guide's `tools.md`
   enforces, such as an index file, a package, a crate's public items or a
   public header directory. Keep them few: they're the component's front
-  door, and everything behind them can be reorganised freely. For an
+  door, and everything behind them can be reorganized freely. For an
   existing component, name the entry points its callers use today, and
   say in the boundary rules which callers reach past them now.
 - Keep to structure and boundaries, at the level of modules, not lines of
@@ -219,7 +219,7 @@ by its reviewer and its number in that file, such as `spec-reviewer 2`:
   they can check.
 - **In a spike round, sort each finding you accept:**
   - **`spec`:** the spec is wrong, incomplete or contradicts itself, such
-    as a case it doesn't cover or behaviour that can't be built as
+    as a case it doesn't cover or behavior that can't be built as
     written.
   - **`design`:** the structure is wrong, such as a boundary that doesn't
     hold, a component that can't do its job as designed, or a flaw that

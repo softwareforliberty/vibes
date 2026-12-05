@@ -86,7 +86,7 @@ view displays.
 - **It turns user input into commands,** rather than changing the core
   itself.
 - **User-facing text lives here or in the view,** translated through the
-  toolkit's localisation system. The core returns error values, and the view
+  toolkit's localization system. The core returns error values, and the view
   model turns them into messages.
 
 ### Views
@@ -96,7 +96,7 @@ A view is the widgets, layout and drawing for one window, panel or dialog.
 - **It binds to its view model** and holds no logic beyond display: no
   rules, no file access and no direct changes to the core.
 - **It uses the toolkit's accessibility support,** with every control
-  labelled and reachable from the keyboard.
+  labeled and reachable from the keyboard.
 - **An immediate-mode interface,** such as Dear ImGui, draws the whole view
   from the view model every frame. The layers stay the same.
 

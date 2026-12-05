@@ -130,16 +130,16 @@ Laziness is a feature, but it leaks memory when work piles up unevaluated.
 
 ## Type classes
 
-- Write a type class only when several types share behaviour that has laws.
-  To pass different behaviour into a function, pass a function or a record
+- Write a type class only when several types share behavior that has laws.
+  To pass different behavior into a function, pass a function or a record
   of functions instead.
 - **No orphan instances.** Define an instance in the module that defines
-  the class or the type. An orphan changes behaviour depending on what's
+  the class or the type. An orphan changes behavior depending on what's
   imported.
 - Make instances lawful: a `Monoid`'s `<>` is associative, and `mempty` is
   its identity. Code that uses the class relies on the laws.
 - Derive `Show` for debugging, but don't parse its output. Use a real
-  serialisation format for data that leaves the program.
+  serialization format for data that leaves the program.
 
 ## Concurrency
 
@@ -156,8 +156,8 @@ Laziness is a feature, but it leaks memory when work piles up unevaluated.
 - Choose the right data structure first: `Text`, `ByteString`, `Vector`,
   `Map`. Most performance problems are a `String` or a list in the wrong
   place.
-- **Measure before you optimise.** Build with profiling and let the profile
-  point at the cost centre.
+- **Measure before you optimize.** Build with profiling and let the profile
+  point at the cost center.
 - Add `INLINE` and `SPECIALISE` pragmas only where the profile shows they
   help.
 - **Stream large input** in strict chunks with `Data.ByteString.hGetSome`, or

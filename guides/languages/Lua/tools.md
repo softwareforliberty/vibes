@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check Lua code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [StyLua](https://github.com/JohnnyMorganz/StyLua) | MPL-2.0 | Formatting | Formatting |
 | [selene](https://github.com/Kampfkarren/selene) | MPL-2.0 | Linting | Linting, including undefined globals and unused variables |
@@ -162,8 +162,8 @@ goes in a project standard-library file too, never in an inline
 ### Security analysis
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh
@@ -268,7 +268,7 @@ mutation check in `scripts/audit`. luamut, the only one written for Lua,
 has never had a release: LuaRocks has only a development version from
 2023. Generic tools such as universalmutator change text with rules for
 C-like languages; they don't know `~=`, `and`, `or` or `--` comments, so
-most of their mutants are broken code rather than changed behaviour.
+most of their mutants are broken code rather than changed behavior.
 
 Rely on two checks instead:
 

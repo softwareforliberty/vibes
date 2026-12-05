@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check SQLite code, and how
 to run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [SQLFluff](https://sqlfluff.com/) | MIT | Formatting, Linting | Linting and auto-formatting SQL |
 | [SQLite shell](https://sqlite.org/cli.html) | Public domain | Linting, Auditing | Checking the migrated schema with SQLite's own checks |

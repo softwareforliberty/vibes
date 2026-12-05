@@ -81,7 +81,7 @@ Check the commands that matter explicitly.
 
 A pipeline's status is the status of its **last** command, so an earlier
 stage can fail unnoticed. Don't rely on `set -o pipefail`: it was only
-standardised in POSIX.1-2024, and older shells reject it. When an early
+standardized in POSIX.1-2024, and older shells reject it. When an early
 stage's failure matters, write its output to a temporary file and check its
 status before the next step:
 
@@ -266,7 +266,7 @@ uses must still be set at that point.
   program costs a fork. Move the work out of the loop, or use a builtin.
 - Hand large amounts of data to a tool built for it, like `awk`, `sort` or
   `grep`, instead of looping over it line by line in the shell.
-- Measure with `time` before you optimise.
+- Measure with `time` before you optimize.
 
 ## Sources
 

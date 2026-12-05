@@ -40,7 +40,7 @@ requirements can name it instead of repeating it.
 ## Requirements
 
 <!--
-Every behaviour, one per entry, grouped by feature under ### headings.
+Every behavior, one per entry, grouped by feature under ### headings.
 
 - Each has a stable id: R1, R2 and so on. Never renumber them. A removed
   requirement keeps its id, written as "- **R3:** Removed: <the reason>."
@@ -51,7 +51,7 @@ Every behaviour, one per entry, grouped by feature under ### headings.
   input and its result, only when the requirement's own words don't
   already say how to check it, and never restate the requirement in it.
 - Errors and edge cases are requirements too: empty, missing, duplicate,
-  too large, invalid, concurrent, interrupted and unauthorised input,
+  too large, invalid, concurrent, interrupted and unauthorized input,
   wherever they can happen.
 -->
 
@@ -72,7 +72,7 @@ formats, messages, and screens and their controls.
 
 <!--
 Limits on performance, resource use, security, compatibility, platforms,
-accessibility and localisation, each with an id (Q1, Q2 and so on) and a
+accessibility and localization, each with an id (Q1, Q2 and so on) and a
 measurable target. Leave out the ones that don't apply.
 -->
 

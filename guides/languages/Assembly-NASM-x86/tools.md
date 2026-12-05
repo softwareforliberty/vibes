@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check x86 Assembly (NASM)
 code, and how to run them. They enforce the rules in
 [coding-style.md](coding-style.md) and [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [NASM](https://www.nasm.us/) 2.15 or later | BSD-2-Clause | Linting | Assembling, and linting through its warning classes |
 | [GCC](https://gcc.gnu.org/) | GPLv3 | Testing | Building the C test programs |
@@ -81,7 +81,7 @@ nasm -f win64 -g -F cv8 -w+all -w-reloc -w+error -o buf.obj buf.asm
 
 ### Security analysis
 
-No maintained FOSS static analyser reads assembly source, so audit the linked
+No maintained FOSS static analyzer reads assembly source, so audit the linked
 program instead. One assembly object can turn off a protection for the whole
 program it's linked into.
 
@@ -178,7 +178,7 @@ drcov2lcov -dir . -output build/coverage.info -src_filter src
 
 universalmutator makes small changes to the code, such as turning `jge` into
 `jg`, and runs the tests against each one. A change the tests still pass, a
-surviving mutant, is behaviour no test pins down. No maintained mutation
+surviving mutant, is behavior no test pins down. No maintained mutation
 testing tool is written for x86 assembly. universalmutator works on any
 language, because it rewrites the source text with regular expressions, so it's
 only as good as its rules.
@@ -253,7 +253,7 @@ $ diff src/grade.asm .mutants/src/grade.asm/grade.mutant.4.asm
 Read it as a missing test: here, the jump to the top grade follows
 `cmp edi, 90`, and no test passes exactly 90, so the boundary isn't pinned
 down. Write the test that fails on the mutant, not one that just runs the line.
-A mutant that can't change behaviour needs no test; the threshold allows for
+A mutant that can't change behavior needs no test; the threshold allows for
 it.
 
 ### Testing

@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check Python code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [Ruff](https://docs.astral.sh/ruff/) | MIT | Formatting, Linting, Auditing | Formatting, import sorting, linting and security checks |
 | [mypy](https://mypy-lang.org/) | MIT | Linting | Static type checking |
@@ -110,8 +110,8 @@ loads, `subprocess` with `shell=True`, and `yaml.load()` without a safe
 loader.
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh
@@ -205,7 +205,7 @@ The settings are in `[tool.coverage]` in `pyproject.toml` (see
 
 mutmut makes small changes to the code, such as turning `>=` into `>`, and
 runs the tests against each one. A change the tests still pass, a
-surviving mutant, is behaviour no test pins down. A full run is slow, so
+surviving mutant, is behavior no test pins down. A full run is slow, so
 `scripts/audit` runs only the mutants in modules changed since the base
 branch. mutmut names each mutant after its module, such as
 `shop.price.x_discount__mutmut_2`, so the command turns each changed path
@@ -269,7 +269,7 @@ $ mutmut show shop.price.x_discount__mutmut_2
 Read it as a missing test: here, no test passes exactly 100, so the
 boundary isn't pinned down. Write the test that fails on the mutant, not
 one that just runs the line. `no tests` means no test reaches the function
-at all. If a mutant can't change behaviour, mark the line
+at all. If a mutant can't change behavior, mark the line
 `# pragma: no mutate` with the reason, rather than writing a test that
 contorts the code.
 

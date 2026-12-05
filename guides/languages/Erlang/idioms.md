@@ -65,11 +65,11 @@ style guide.
 - **Run every long-lived process under a supervisor**, started from the
   application's supervision tree. A process started outside the tree can
   die unnoticed, or outlive the code that started it.
-- **Use the OTP behaviours** (`gen_server`/`GenServer`, `gen_statem`,
+- **Use the OTP behaviors** (`gen_server`/`GenServer`, `gen_statem`,
   `supervisor`/`Supervisor`) instead of hand-written receive loops. They
   handle system messages, code upgrades and tracing for you.
 - **Use a process for state, concurrency or fault isolation, not to
-  organise code.** Every call to a process is handled one at a time, so a
+  organize code.** Every call to a process is handled one at a time, so a
   process wrapped around plain functions becomes a bottleneck.
 - **Set a timeout on every synchronous call** and decide what happens when
   it expires. A call that waits forever stalls its caller with it.

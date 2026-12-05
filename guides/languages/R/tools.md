@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check R code, and how to run
 them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [styler](https://styler.r-lib.org/) | MIT | Formatting | Formatting code to the tidyverse style |
 | [lintr](https://lintr.r-lib.org/) | MIT | Linting, Auditing, Code quality | Style, correctness and complexity checks |
@@ -108,8 +108,8 @@ root:
 `attach()` and `setwd()`.
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh
@@ -183,7 +183,7 @@ Rscript -e 'cov <- covr::package_coverage()
 
 muttest makes small changes to the package's code, such as turning `>=`
 into `>`, and runs the testthat tests against each one. A change the tests
-still pass, a surviving mutant, is behaviour no test pins down. A full run
+still pass, a surviving mutant, is behavior no test pins down. A full run
 is slow, so `scripts/audit` mutates only the files in `R/` changed since
 the base branch, and skips the run when there are none:
 
@@ -231,7 +231,7 @@ price.R  >= → >
 Read it as a missing test: here, no test passes exactly 100, so the
 boundary isn't pinned down. Write the test that fails on the mutant, not
 one that just runs the line. muttest has no way to skip a single mutant,
-so if one can't change behaviour, leave it to the margin under 80% rather
+so if one can't change behavior, leave it to the margin under 80% rather
 than writing a test that contorts the code.
 
 ### Testing
@@ -343,7 +343,7 @@ A test that calls an internal function then fails under `R CMD check`,
 naming the file and line:
 
 ```text
-── Error ('test-breach.R:3:3'): title_case() capitalises ───────────────────────
+── Error ('test-breach.R:3:3'): title_case() capitalizes ───────────────────────
 Error in `title_case("ada")`: could not find function "title_case"
 ```
 
@@ -392,7 +392,7 @@ index 0000000..4be5960
 +++ b/core/tests/testthat/test-breach.R
 @@ -0,0 +1,4 @@
 +# Breach: a test calls an internal function.
-+test_that("title_case() capitalises", {
++test_that("title_case() capitalizes", {
 +  expect_identical(title_case("ada"), "Ada")
 +})
 ```

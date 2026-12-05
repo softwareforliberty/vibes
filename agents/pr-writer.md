@@ -36,7 +36,7 @@ The brief from the main agent gives you:
   - `hotspots.txt`: the files and directories changed most recently, when
     there's history.
 - **The run directory,** when a vibes run built the branch, and its kind:
-  `vibe`, `optimise` or `debug`. Otherwise none.
+  `vibe`, `optimize` or `debug`. Otherwise none.
 - **The closing line** for the issue the pull request closes, such as
   `Closes #123`, or none.
 - **The repository's pull request template,** if it has one, such as
@@ -60,7 +60,7 @@ Start from the run's state file, which names the rest:
   - the last review round of each phase, in `review/`: each reviewer's
     verdict, and the spec reviewer's coverage of every requirement;
   - `audit.log`, and the commit the audit checked.
-- **An `optimise` run,** `optimise-state.md`: the profiler's measurements
+- **An `optimize` run,** `optimize-state.md`: the profiler's measurements
   in `profile/`, before and after, with their noise and guard rails.
 - **A `debug` run,** `debug-state.md`: `diagnosis.md` with the confirmed
   cause, and `bin/repro`'s verdicts in `repro/`: `RED` on the original

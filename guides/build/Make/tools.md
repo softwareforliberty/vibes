@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check Make code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [GNU Make](https://www.gnu.org/software/make/) 4.3 or later | GPLv3 | Linting | Building, and linting through its own warnings |
 | [checkmake](https://github.com/checkmake/checkmake) | MIT | Linting, Code quality | Linting makefiles for phony targets, duplicate targets and long recipes |
@@ -77,7 +77,7 @@ Its rules check that:
 
 ### Security analysis
 
-No maintained FOSS static analyser understands makefiles. The closest check
+No maintained FOSS static analyzer understands makefiles. The closest check
 is a dry run, which prints every command the build would run without running
 it, so a change that adds a download or a new tool shows up in review:
 

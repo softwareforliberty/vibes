@@ -95,7 +95,7 @@ The baseline is **.NET 8 or later** and **F# 8**. That version adds the
 
 - Put one space on each side of binary operators, `=`, `->` and `<-`.
 - Put a space between a lowercase function and its argument, including a
-  parenthesised one: `printfn "%d" count`, `validate (order, customer)`.
+  parenthesized one: `printfn "%d" count`, `validate (order, customer)`.
 - Don't put a space between a .NET-style `PascalCase` method and its
   argument list: `String.Join(", ", names)`, `order.Ship()`.
 - Type annotations take no space before the colon and one after:

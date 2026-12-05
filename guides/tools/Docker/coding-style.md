@@ -40,7 +40,7 @@ The tools that check Dockerfiles are listed in [tools.md](tools.md).
 - **Name the main Dockerfile `Dockerfile`,** at the root of its build
   context. Docker finds it without `-f`.
 - **Name any other Dockerfile `<purpose>.Dockerfile`,** such as
-  `worker.Dockerfile`, so editors, dockerfmt, Trivy and jscpd recognise it.
+  `worker.Dockerfile`, so editors, dockerfmt, Trivy and jscpd recognize it.
   Its own ignore file, if it needs one, is `worker.Dockerfile.dockerignore`.
 - **Use `Containerfile` only in a project that builds with Podman or
   Buildah alone.** It's their default name, but Docker reads it only when

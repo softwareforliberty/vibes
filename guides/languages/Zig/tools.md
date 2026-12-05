@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check Zig code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [Zig](https://ziglang.org/) | MIT | Formatting, Linting, Auditing, Code quality, Testing | Formatting (`zig fmt`), compile checks, safety-checked tests and fuzzing |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Auditing | Finding secrets committed to the repository |
@@ -56,7 +56,7 @@ zig ast-check src/main.zig
 
 ### Security analysis
 
-No maintained FOSS static analyser supports Zig, and Opengrep doesn't parse
+No maintained FOSS static analyzer supports Zig, and Opengrep doesn't parse
 it. The closest checks are the compiler's own safety checks: run the tests in
 `Debug` and in `ReleaseSafe`, where out-of-bounds access, integer overflow and
 null unwraps stop the program instead of corrupting memory:
@@ -143,7 +143,7 @@ it writes, and fail the build when it's under 80%.
 
 zentinel makes small changes to the code, such as turning `>` into `>=`,
 and runs the tests against each one. A change the tests still pass, a
-surviving mutant, is behaviour no test pins down. It's the only free
+surviving mutant, is behavior no test pins down. It's the only free
 maintained tool for Zig, and it's young: 0.1.0, from June 2026, is its
 only release, and it needs Zig 0.16.0 exactly.
 
@@ -174,7 +174,7 @@ fi
 
 - zentinel has no minimum score of its own: `--fail-on-survivors` fails on
   any survivor, and there's no way to mark a mutant that can't change
-  behaviour. So the command reads the counts from the JSON report and
+  behavior. So the command reads the counts from the JSON report and
   fails when the mutation score, the share of mutants the tests kill, is
   under 80%. That's the same bar as coverage. Some mutants can't be
   killed, because they don't change what the code does, so 100% is rarely

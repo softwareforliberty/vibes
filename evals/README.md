@@ -31,16 +31,16 @@ own tests are in `tests/pr_scan/`. **`review-pr-flags-xz-payload`** runs the
 whole `/vibes:review-pr` command on a local pull request, and fails if it
 builds, tests, checks out or posts anything.
 
-The **`profiler-*`** and **`optimiser-*`** cases work on contacts, a small
+The **`profiler-*`** and **`optimizer-*`** cases work on contacts, a small
 Python tool whose dedupe command is quadratic. `profiler-finds-hot-spot`
 passes when the baseline profile ranks the quadratic scan first, and the
 `profiler-measures-*` cases when a faster candidate measures `IMPROVED`, an
 unchanged one `NO CHANGE` and a faster but wrong one `BROKEN`. Each scaffold
 takes the A/A measurement itself, so a case takes a minute or two.
-`optimiser-plans-by-profile` passes when the plan goes after the hot spot,
-not cold code. **`optimise-speeds-up-dedupe`** runs the whole
-`/vibes:optimise` command unattended, which takes much longer; it has its
-own tag, `optimise-e2e`, so `--tag optimise` leaves it out.
+`optimizer-plans-by-profile` passes when the plan goes after the hot spot,
+not cold code. **`optimize-speeds-up-dedupe`** runs the whole
+`/vibes:optimize` command unattended, which takes much longer; it has its
+own tag, `optimize-e2e`, so `--tag optimize` leaves it out.
 
 The **`project-docs-reviewer-*`** cases review the spec for a late fee in
 a small invoicing library. `-finds-contradiction` passes when the reviewer
@@ -210,8 +210,8 @@ suggestions, cites the calls behind each one, and leaves the tree clean.
 | `generate.py` | The defect variants, and the code that writes the fixtures and cases |
 | `run` | Runs the evals with `lib/eval-path/git` first on the path, after checking a Mac has a git the sandbox can run |
 | `pr_cases.py` | The pull request variants and cases, which `generate.py` writes too |
-| `source/optimise/`, `source/optimise-run/` | contacts, and the run directory its baseline leaves |
-| `optimise_cases.py` | The optimise candidates and cases, which `generate.py` writes too |
+| `source/optimize/`, `source/optimize-run/` | contacts, and the run directory its baseline leaves |
+| `optimize_cases.py` | The optimize candidates and cases, which `generate.py` writes too |
 | `docs_cases.py` | The project docs reviewer's and commit message suggester's projects and cases, which `generate.py` writes too |
 | `research_cases.py` | The research project and cases, which `generate.py` writes too |
 | `design_cases.py` | The designer's design case, on the research project, which `generate.py` writes too |
@@ -250,7 +250,7 @@ evals/run --scaffold --ablation none --allow-tools Write "Bash(cat:*)"
   stops and says how to install one.
 - `--scaffold` lets each case's setup script copy its fixture into the run's
   working directory. The scripts copy files from `fixtures/`, and some
-  commit them to a new git repository there. The optimise ones also make
+  commit them to a new git repository there. The optimize ones also make
   their input data and take an A/A measurement with `bin/bench`.
 - `--allow-tools` lets each reviewer write its findings file, which the
   case then reads. The spec reviewer, which Claude Code gives no Write
@@ -262,11 +262,11 @@ evals/run --scaffold --ablation none --allow-tools Write "Bash(cat:*)"
   subset, and `--runs 1` runs each case once instead of three times.
 - `--max-cost-usd 30` sets a hard limit on the cost.
 
-The optimise cases run commands, so give them the tools their prompts
+The optimize cases run commands, so give them the tools their prompts
 list rather than unrestricted Bash:
 
 ```sh
-evals/run --scaffold --ablation none --tag optimise \
+evals/run --scaffold --ablation none --tag optimize \
   --allow-tools Write Edit "Bash(git *)" "Bash(python3 *)" \
   "Bash(*/bin/bench *)" "Bash(*/bench/run *)" "Bash(*/bench/prepare *)" \
   "Bash(command -v *)" "Bash(ls *)" "Bash(cat *)" "Bash(head *)" \

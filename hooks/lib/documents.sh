@@ -4,9 +4,9 @@
 # only these needs only the static checks. The commit gate and
 # bin/docs-only share this rule.
 
-# A licence or notice file in capitals, such as LICENSE, LICENSE-MPL,
+# A license or notice file in capitals, such as LICENSE, LICENSE-MPL,
 # COPYING.LESSER or NOTICE.txt. A lower-case license.py is code.
-readonly DOCUMENTS_LICENCE_RE='^(LICEN[CS]E|COPYING|NOTICE|AUTHORS|CONTRIBUTORS)([-.][A-Z0-9-]+)*(\.(txt|md))?$'
+readonly DOCUMENTS_LICENSE_RE='^(LICEN[CS]E|COPYING|NOTICE|AUTHORS|CONTRIBUTORS)([-.][A-Z0-9-]+)*(\.(txt|md))?$'
 
 # Returns 0 when the path, from the repository root, is a document outside
 # the tests. Test data, such as a fixture in Markdown, isn't a document.
@@ -17,12 +17,12 @@ documents::is_document() {
       return 1
       ;;
     *.md | *.markdown | *.mdx | *.rst | *.adoc | *.asciidoc | *.org) return 0 ;;
-    # REUSE's licence texts, and its notes for files that can't hold a
+    # REUSE's license texts, and its notes for files that can't hold a
     # header, such as logo.png.license.
     /LICENSES/*.txt | *.license) return 0 ;;
     *) ;;
   esac
-  [[ "${path##*/}" =~ ${DOCUMENTS_LICENCE_RE} ]]
+  [[ "${path##*/}" =~ ${DOCUMENTS_LICENSE_RE} ]]
 }
 
 # Returns 0 when every path on standard input, separated by NULs, is a

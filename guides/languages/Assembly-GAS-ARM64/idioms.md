@@ -19,7 +19,7 @@ Every example follows the style guide.
   [Comments](coding-style.md#comments)).
 - **One routine, one job.** Small routines with one entry point and a clear
   exit are far easier to verify than long fall-through code.
-- **Measure before you optimise.** Hand-written assembly is only faster if a
+- **Measure before you optimize.** Hand-written assembly is only faster if a
   profiler says so, on the CPUs you ship to.
 
 ## When to write assembly
@@ -27,7 +27,7 @@ Every example follows the style guide.
 Write assembly only for work C can't express:
 
 - Boot code, exception-level changes, and anything that runs before a C
-  environment exists (no stack, no initialised data).
+  environment exists (no stack, no initialized data).
 - Exception vectors, system call entry and context switching, where the exact
   register and stack state matters.
 - Instructions the compiler has no way to emit, and no intrinsic for.
@@ -228,7 +228,7 @@ assembler accepts them whatever architecture version it targets.
 
 ## Branch protection
 
-Armv8.3 and Armv8.5 added two hardware defences against code-reuse attacks.
+Armv8.3 and Armv8.5 added two hardware defenses against code-reuse attacks.
 Support both on Linux by building with `-mbranch-protection=standard`, which
 turns the macros above on:
 

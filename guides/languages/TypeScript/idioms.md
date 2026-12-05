@@ -6,7 +6,7 @@ guide covers how it's designed: using the type system to keep code correct,
 safe and maintainable. Every example follows the style guide.
 
 TypeScript compiles to JavaScript, so the
-[JavaScript idioms](../JavaScript/idioms.md) apply to all run-time behaviour:
+[JavaScript idioms](../JavaScript/idioms.md) apply to all run-time behavior:
 modules, immutability, errors, async code, the DOM, security and Node.js.
 This guide covers what the types add.
 
@@ -24,7 +24,7 @@ This guide covers what the types add.
 - **Types are erased at run time.** They describe JavaScript values; they
   don't create, convert or check anything when the program runs.
 
-## Modelling data
+## Modeling data
 
 - **Use discriminated unions for values with several shapes.** Give each
   variant a literal `kind` field, and only the fields that variant has:

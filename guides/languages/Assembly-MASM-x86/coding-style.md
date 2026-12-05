@@ -185,7 +185,7 @@ buf_sum	ENDP
   `DB`, `DW`, `DD` and `DQ`. MASM records the type with the label and checks
   operand sizes against it.
 - Put each piece of data in the section that matches its use: constants in
-  `.CONST`, initialised data in `.DATA`, zeroed data in `.DATA?`.
+  `.CONST`, initialized data in `.DATA`, zeroed data in `.DATA?`.
 - Declare one data item per line:
 
   ```masm

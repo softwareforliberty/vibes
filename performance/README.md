@@ -1,23 +1,23 @@
 # Measuring and profiling performance
 
-How `/vibes:optimise` finds where a program spends its time, and how it
-decides whether a change made it faster. The profiler and the optimiser
+How `/vibes:optimize` finds where a program spends its time, and how it
+decides whether a change made it faster. The profiler and the optimizer
 follow it; [tools.md](tools.md) lists the tools for each guide, and
 `bin/bench` does the comparisons. The vibe workflow never loads this
 directory.
 
 ## The rules
 
-1. **Measure before changing anything.** Every optimisation starts from a
+1. **Measure before changing anything.** Every optimization starts from a
    profile of a real workload, and ends with a measurement against the
-   version before it. A change nobody measured isn't an optimisation.
-2. **Optimise where the time goes.** A function that takes 5% of the time
+   version before it. A change nobody measured isn't an optimization.
+2. **Optimize where the time goes.** A function that takes 5% of the time
    can save at most 5%, however fast it gets (Amdahl's law). Rank ideas by
    the share of time they can remove, not by how clever they are.
 3. **Correctness first.** A faster program that gives a different answer is
    broken. Every candidate passes the project's tests and prints the same
    output as the version before it, before it's timed.
-4. **The one who optimises never measures.** The optimiser builds a change;
+4. **The one who optimizes never measures.** The optimizer builds a change;
    the profiler measures it; `bench verdict` decides. Nobody judges timings
    by eye.
 5. **The harness stays fixed.** It lives outside the trees it measures, and
@@ -36,7 +36,7 @@ anything else, because every profile and every verdict depends on it.
 - **Two sizes.** Measure a small input and one at least ten times larger. A
   change in complexity, such as quadratic to linear, shows as a gain that
   grows with size; a constant-factor change doesn't.
-- **A holdout.** Keep one input the optimiser never sees. A change that
+- **A holdout.** Keep one input the optimizer never sees. A change that
   speeds up the workload but not the holdout is tuned to the benchmark,
   not the program.
 - **Deterministic output.** The harness prints the same output on every run
@@ -105,7 +105,7 @@ On a laptop, noise comes from power management, other work and heat.
   Spotlight and Time Machine finish.
 - On Apple Silicon, performance and efficiency cores run at very different
   speeds, and macOS can't pin a process to one. Interleaving and more pairs
-  are the defence; an `INCONCLUSIVE` verdict says when they weren't enough.
+  are the defense; an `INCONCLUSIVE` verdict says when they weren't enough.
 - Build both sides the same way, in release mode with debug symbols, and
   with frame pointers where the language allows, so profiles have stacks.
 - A JIT, a cache or a lazy import makes the first run slower: `bench run`
@@ -142,7 +142,7 @@ From the largest typical payoff to the smallest:
    cache needs a size limit and a rule for when it's stale, in the spec.
 5. **Parallelism:** independent work spread across cores, after the serial
    work is as small as it gets.
-6. **Micro-optimisation:** the inner loop's instructions. Only on a hot spot
+6. **Micro-optimization:** the inner loop's instructions. Only on a hot spot
    the profile proves, and only when everything above is done.
 
 Clarity counts too: a change that saves 2% and makes the code much harder to

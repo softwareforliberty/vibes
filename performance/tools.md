@@ -39,7 +39,7 @@ query plan. Every tool's documentation is linked under [Sources](#sources).
 
 ### Any native process
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | hyperfine | benchmark harness | macOS, Linux | MIT OR Apache-2.0 | `hyperfine --warmup 3 --runs 20 --export-json run.json './app args'` | Mean, stddev, min and max; JSON with every run's time |
 | `/usr/bin/time -l` | memory | macOS | Part of macOS | `/usr/bin/time -l ./app` | Wall, user and sys time, max RSS, peak memory footprint, instructions retired, cycles |
@@ -76,7 +76,7 @@ query plan. Every tool's documentation is linked under [Sources](#sources).
   Use `perf record -e context-switches -g`, or a language profiler's
   wall-clock mode (async-profiler `-e wall`, py-spy `--idle`, Go's block
   profile).
-- **Symbols and frame pointers.** Profile an optimised build with debug
+- **Symbols and frame pointers.** Profile an optimized build with debug
   info: `-O2 -g -fno-omit-frame-pointer` for C-family code. Apple's arm64
   ABI always keeps frame pointers.
 - **macOS limits.** samply and `sample` can't profile system binaries or
@@ -86,7 +86,7 @@ query plan. Every tool's documentation is linked under [Sources](#sources).
 
 ### Builds
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | hyperfine | build timing | macOS, Linux | MIT OR Apache-2.0 | `hyperfine --prepare 'make clean' --export-json clean.json 'make -j8'`; no-op: `hyperfine 'make -j8'` | Clean, no-op and one-file-touched build times |
 | GNU make `--trace` | build timing | macOS (GNU make 4+), Linux | GPL-3.0-or-later | `make --trace -j8 > trace.log` | Why each target was rebuilt, and its recipe; no times |
@@ -118,7 +118,7 @@ query plan. Every tool's documentation is linked under [Sources](#sources).
 
 ### Boot
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | `systemd-analyze time` | boot timing | Linux (systemd) | LGPL-2.1-or-later | `systemd-analyze time` | Firmware, loader, kernel, initrd and userspace times |
 | `systemd-analyze blame` | boot timing | Linux (systemd) | LGPL-2.1-or-later | `systemd-analyze blame` | Units sorted by start-up time |
@@ -152,7 +152,7 @@ kill "$(cat qemu.pid)" 2>/dev/null
 
 ### Services
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | oha | benchmark harness | macOS, Linux | MIT | `oha -z 30s -c 64 -q 500 --latency-correction --no-tui --output-format json http://127.0.0.1:8080/` | Requests/s and latency percentiles as JSON |
 | vegeta | benchmark harness | macOS, Linux | MIT | `echo 'GET http://127.0.0.1:8080/' \| vegeta attack -rate=500 -duration=30s \| vegeta report` | Constant-rate p50, p90, p95, p99 and max; `-type=json` for JSON |
@@ -176,7 +176,7 @@ kill "$(cat qemu.pid)" 2>/dev/null
 
 ### languages/Assembly-GAS-ARM64
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | samply | CPU sampling | macOS, Linux | MIT OR Apache-2.0 | `samply record -- ./app` | Hot instructions within each routine |
 | xctrace CPU Counters | CPU sampling | macOS (full Xcode) | Proprietary (free) | `xctrace record --template 'CPU Counters' --output cpu.trace --launch -- ./app` | Hardware counter samples |
@@ -193,7 +193,7 @@ land on a performance or an efficiency core; take many runs.
 
 ### languages/Assembly-GAS-RISCV
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | perf stat | CPU sampling | Linux on RISC-V hardware | GPL-2.0-only | `perf stat -e cycles,instructions -- ./app` | Counters, where the board's SBI exposes them |
 | llvm-mca | tracing | macOS, Linux | Apache-2.0 WITH LLVM-exception | `llvm-mca -mtriple=riscv64 -mcpu=sifive-u74 loop.s` | Static cycles per iteration for that core model |
@@ -208,7 +208,7 @@ or measure on real hardware.
 
 ### languages/Assembly-GAS-x86
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | perf stat / annotate | CPU sampling | Linux (x86-64) | GPL-2.0-only | `perf stat -e cycles,instructions,branch-misses -- ./app`; `perf annotate --stdio` | IPC; samples per instruction |
 | samply | CPU sampling | Linux (x86-64) | MIT OR Apache-2.0 | `samply record -- ./app` | Hot instructions |
@@ -223,7 +223,7 @@ there. Pin the core on Linux with `taskset -c 2`.
 
 ### languages/Assembly-MASM-x86
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | llvm-mca | tracing | macOS, Linux | Apache-2.0 WITH LLVM-exception | Copy the loop body into `loop.s` with `.intel_syntax noprefix` at the top, then `llvm-mca -mtriple=x86_64 -mcpu=skylake loop.s` | Static cycles per iteration |
 | samply, perf | CPU sampling | Linux (x86-64) | MIT OR Apache-2.0 | As for `languages/Assembly-GAS-x86`, if the project assembles with a MASM-compatible assembler such as UASM or JWasm | Hot instructions |
@@ -235,7 +235,7 @@ Without a MASM-compatible assembler, only static analysis is possible.
 
 ### languages/Assembly-NASM-x86
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | perf stat / annotate | CPU sampling | Linux (x86-64) | GPL-2.0-only | `perf stat -- ./app`; `perf record ./app && perf annotate --stdio` | IPC; samples per instruction |
 | samply | CPU sampling | Linux (x86-64) | MIT OR Apache-2.0 | `samply record -- ./app` | Hot instructions |
@@ -250,7 +250,7 @@ lines. Never time x86-64 code under Rosetta 2.
 
 ### languages/BASH
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | xtrace with `EPOCHREALTIME` | tracing | macOS, Linux (Bash 5+) | Part of Bash | `PS4='+ $EPOCHREALTIME ${BASH_SOURCE}:${LINENO} ' bash -x script.sh 2> trace.log` | Every command with a µs timestamp and its line |
 | `time` keyword | benchmark harness | macOS, Linux | Part of Bash | `TIMEFORMAT=%R; time ./script.sh` | Wall seconds |
@@ -273,7 +273,7 @@ inside a script, set `BASH_XTRACEFD`.
 
 ### languages/SH
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | `time` | benchmark harness | macOS, Linux | Part of the shell | `time sh script.sh` | Real, user and sys time |
 | hyperfine | benchmark harness | macOS, Linux | MIT OR Apache-2.0 | `hyperfine --export-json run.json 'dash script.sh' 'bash --posix script.sh'` | Run times, and a comparison between shells |
@@ -289,7 +289,7 @@ function and time that.
 
 ### languages/C
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | samply | CPU sampling | macOS, Linux | MIT OR Apache-2.0 | `samply record -- ./app` | Firefox Profiler profile |
 | perf | CPU sampling | Linux | GPL-2.0-only | `perf record -g -- ./app` then `perf report --stdio` | Call graph |
@@ -312,7 +312,7 @@ macOS.
 
 ### languages/C++
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | samply | CPU sampling | macOS, Linux | MIT OR Apache-2.0 | `samply record -- ./app` | Firefox Profiler profile |
 | perf | CPU sampling | Linux | GPL-2.0-only | `perf record -g -- ./app` then `perf report --stdio` | Call graph |
@@ -336,7 +336,7 @@ Template-heavy code: check build time with `-ftime-trace` (see
 
 ### languages/ObjC
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | xctrace Time Profiler | CPU sampling | macOS (full Xcode) | Proprietary (free) | `xctrace record --template 'Time Profiler' --launch -- ./app` | `.trace` bundle |
 | `sample` | CPU sampling | macOS | Proprietary (free) | `sample <pid> 10 -file sample.txt` | Text call tree |
@@ -353,7 +353,7 @@ their callers. Autorelease pools in tight loops hold memory until drained.
 
 ### languages/ObjC++
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | xctrace Time Profiler | CPU sampling | macOS (full Xcode) | Proprietary (free) | `xctrace record --template 'Time Profiler' --launch -- ./app` | `.trace` bundle |
 | `sample` | CPU sampling | macOS | Proprietary (free) | `sample <pid> 10 -file sample.txt` | Text call tree |
@@ -367,7 +367,7 @@ Traps: as for `languages/ObjC` and `languages/C++`.
 
 ### languages/Clojure
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | JFR | CPU sampling | macOS, Linux | Part of the JDK | `clojure -J-XX:StartFlightRecording=duration=60s,filename=rec.jfr -M -m app.main` then `jfr view hot-methods rec.jfr` | Hot methods, allocation, GC |
 | clj-async-profiler | CPU sampling | macOS, Linux | EPL-1.0 | `(require '[clj-async-profiler.core :as prof]) (prof/profile (f))` | Flame graph HTML |
@@ -383,7 +383,7 @@ separately.
 
 ### languages/COBOL
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | samply | CPU sampling | macOS, Linux | MIT OR Apache-2.0 | `cobc -x -g -O2 prog.cob && samply record -- ./prog` | Profile of the generated C, by program and paragraph function |
 | perf | CPU sampling | Linux | GPL-2.0-only | `perf record -g -- ./prog` | Call graph |
@@ -399,7 +399,7 @@ CURRENT-DATE` only resolves to hundredths of a second. File I/O and
 
 ### languages/CSharp
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | dotnet-trace | CPU sampling | macOS, Linux | MIT | `dotnet-trace collect --format Speedscope -- dotnet bin/Release/<tfm>/App.dll` | `.nettrace` and a speedscope JSON |
 | dotnet-counters | tracing | macOS, Linux | MIT | `dotnet-counters monitor -p <pid>` | Live CPU, GC, allocation rate, thread pool, exceptions |
@@ -417,7 +417,7 @@ very differently.
 
 ### languages/FSharp
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | dotnet-trace | CPU sampling | macOS, Linux | MIT | `dotnet-trace collect --format Speedscope -- dotnet bin/Release/<tfm>/App.dll` | `.nettrace` and a speedscope JSON |
 | dotnet-counters | tracing | macOS, Linux | MIT | `dotnet-counters monitor -p <pid>` | Live GC and CPU counters |
@@ -427,13 +427,13 @@ very differently.
 
 Samples: as for `languages/CSharp`.
 
-Traps: FSI runs unoptimised by default; benchmark compiled Release code.
+Traps: FSI runs unoptimized by default; benchmark compiled Release code.
 Watch for closures and boxing in hot paths, and `seq` where an array would
 do.
 
 ### languages/VB.NET
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | dotnet-trace | CPU sampling | macOS, Linux | MIT | `dotnet-trace collect --format Speedscope -- dotnet bin/Release/<tfm>/App.dll` | `.nettrace` and a speedscope JSON |
 | dotnet-counters | tracing | macOS, Linux | MIT | `dotnet-counters monitor -p <pid>` | Live GC and CPU counters |
@@ -447,7 +447,7 @@ code. Always measure Release builds.
 
 ### languages/Dart
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | DevTools CPU profiler | CPU sampling | macOS, Linux | BSD-3-Clause | `dart run --observe bin/app.dart`, then open the printed DevTools URL | CPU flame chart, memory, allocation tracing |
 | AOT build + samply | CPU sampling | macOS, Linux | MIT OR Apache-2.0 | `dart compile exe bin/app.dart -o app && samply record -- ./app` | Native profile of the shipped code |
@@ -462,7 +462,7 @@ mode you ship. For Flutter, profile in profile mode, never debug mode.
 
 ### languages/Elixir
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | `mix profile.tprof` | tracing | macOS, Linux | Part of Elixir | `mix profile.tprof -e "App.run()" --type time` | Time per function (Elixir 1.17+, OTP 27+) |
 | `mix profile.eprof` / `profile.fprof` | tracing | macOS, Linux | Part of Elixir | `mix profile.eprof -e "App.run()"` | Time per function; fprof adds call trees |
@@ -479,7 +479,7 @@ queues growing (`Process.info(pid, :message_queue_len)`).
 
 ### languages/Erlang
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | tprof | tracing | macOS, Linux | Part of Erlang/OTP | `tprof:profile(app, run, [], #{type => call_time}).` | Time per function (OTP 27+); `call_memory` for allocation |
 | eprof | tracing | macOS, Linux | Part of Erlang/OTP | `eprof:profile(fun() -> app:run() end), eprof:analyze().` | Time per function |
@@ -497,7 +497,7 @@ processes are common culprits.
 
 ### languages/Fortran
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | samply | CPU sampling | macOS, Linux | MIT OR Apache-2.0 | `gfortran -O2 -g -fno-omit-frame-pointer app.f90 -o app && samply record -- ./app` | Firefox Profiler profile |
 | perf | CPU sampling | Linux | GPL-2.0-only | `perf record -g -- ./app` | Call graph |
@@ -514,7 +514,7 @@ available on macOS.
 
 ### languages/Go
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | pprof CPU | CPU sampling | macOS, Linux | Part of Go | `go test -run '^$' -bench . -cpuprofile cpu.out ./pkg` then `go tool pprof -top cpu.out` | Hot functions |
 | pprof memory | memory | macOS, Linux | Part of Go | `go test -run '^$' -bench . -benchmem -memprofile mem.out ./pkg` then `go tool pprof -sample_index=alloc_space -top mem.out` | Allocation sites |
@@ -534,7 +534,7 @@ mixes test set-up into the profile; profile a benchmark.
 
 ### languages/Groovy
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | JFR | CPU sampling | macOS, Linux | Part of the JDK | `JAVA_OPTS='-XX:StartFlightRecording=duration=60s,filename=rec.jfr' groovy app.groovy` then `jfr view hot-methods rec.jfr` | Hot methods, allocation, GC |
 | async-profiler | CPU sampling | macOS, Linux | Apache-2.0 | `asprof -d 30 -f flame.html <pid>` | Flame graph HTML |
@@ -549,10 +549,10 @@ Scripts recompile on every start.
 
 ### languages/Haskell
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | `+RTS -s` | memory | macOS, Linux | Part of GHC | `./app +RTS -s` (link with `-rtsopts`) | Allocation, GC time, max residency, productivity |
-| Cost-centre profiling | tracing | macOS, Linux | Part of GHC | `cabal run --enable-profiling --ghc-options=-fprof-late app -- +RTS -p` | `app.prof`: time and allocation per cost centre |
+| Cost-center profiling | tracing | macOS, Linux | Part of GHC | `cabal run --enable-profiling --ghc-options=-fprof-late app -- +RTS -p` | `app.prof`: time and allocation per cost center |
 | Heap profile by type | memory | macOS, Linux | Part of GHC | `./app +RTS -hT -l` (no profiling build needed) | `app.eventlog` with heap by closure type |
 | eventlog2html | memory | macOS, Linux | BSD-3-Clause | `eventlog2html app.eventlog` | Interactive HTML heap chart |
 | tasty-bench | benchmark harness | macOS, Linux | MIT | `cabal bench --benchmark-options='--csv bench.csv'` | Mean and stddev per benchmark |
@@ -561,13 +561,13 @@ Scripts recompile on every start.
 
 Samples: tasty-bench CSV reduced to one mean per run, run under `bin/bench`.
 
-Traps: profiling builds optimise differently; `-fprof-late` keeps the
+Traps: profiling builds optimize differently; `-fprof-late` keeps the
 result closest to the real build. Laziness causes space leaks: check max
 residency in `+RTS -s` first.
 
 ### languages/Java
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | JFR | CPU sampling | macOS, Linux | Part of the JDK | `java -XX:StartFlightRecording=duration=60s,filename=rec.jfr -jar app.jar` then `jfr view hot-methods rec.jfr` (JDK 21+) | Hot methods, allocation, GC, locks, I/O |
 | JFR on a running JVM | CPU sampling | macOS, Linux | Part of the JDK | `jcmd <pid> JFR.start duration=60s filename=rec.jfr` | As above |
@@ -585,7 +585,7 @@ code.
 
 ### languages/JavaScript
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | `--cpu-prof` | CPU sampling | macOS, Linux | Part of Node.js | `node --cpu-prof --cpu-prof-dir=prof app.js` | `.cpuprofile`, opened in Chrome DevTools or speedscope |
 | `--heap-prof` | memory | macOS, Linux | Part of Node.js | `node --heap-prof --heap-prof-dir=prof app.js` | `.heapprofile` of sampled allocations |
@@ -603,13 +603,13 @@ code.
 Samples: a loop printing `performance.now()` deltas per call after a
 warm-up, one per line.
 
-Traps: JIT warm-up and deoptimisation (`--trace-deopt`); GC pauses land
+Traps: JIT warm-up and deoptimization (`--trace-deopt`); GC pauses land
 in whichever test runs then. Benchmark the production bundle, not a dev
 server.
 
 ### languages/TypeScript
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | `--cpu-prof` | CPU sampling | macOS, Linux | Part of Node.js | `node --enable-source-maps --cpu-prof dist/app.js` | `.cpuprofile` of the compiled JS |
 | `--heap-prof` | memory | macOS, Linux | Part of Node.js | `node --heap-prof dist/app.js` | `.heapprofile` |
@@ -625,7 +625,7 @@ to start-up. Slow type-checking is a build problem: use the `tsc` rows.
 
 ### languages/Julia
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | `@time` / `@allocated` | benchmark harness | macOS, Linux | Part of Julia | `@time f(x)` | Time, allocations, GC and compile share |
 | Profile | CPU sampling | macOS, Linux | Part of Julia | `using Profile; @profile f(x); Profile.print(format=:flat, sortedby=:count)` | Samples per line |
@@ -643,7 +643,7 @@ usual cause of allocations in hot loops.
 
 ### languages/Kotlin
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | JFR | CPU sampling | macOS, Linux | Part of the JDK | `java -XX:StartFlightRecording=duration=60s,filename=rec.jfr -jar app.jar` then `jfr view hot-methods rec.jfr` | Hot methods, allocation, GC |
 | async-profiler | CPU sampling | macOS, Linux | Apache-2.0 | `asprof -d 30 -f flame.html <pid>` | Flame graph HTML |
@@ -660,7 +660,7 @@ use async-profiler `-e wall`.
 
 ### languages/Lua
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | LuaJIT profiler | CPU sampling | macOS, Linux | MIT | `luajit -jp myapp.lua` | Top functions by samples |
 | LuaJIT `-jv` | tracing | macOS, Linux | MIT | `luajit -jv myapp.lua` | JIT traces and aborts (code that falls back to the interpreter) |
@@ -675,7 +675,7 @@ String concatenation in loops is quadratic: use `table.concat`.
 
 ### languages/OCaml
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | perf | CPU sampling | Linux | GPL-2.0-only | `perf record --call-graph dwarf -- ./app.exe` | Native call graph |
 | samply | CPU sampling | macOS, Linux | MIT OR Apache-2.0 | `samply record -- ./app.exe` | Firefox Profiler profile |
@@ -694,7 +694,7 @@ graphs need an OCaml switch built with frame pointers; otherwise use
 
 ### languages/Perl
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | Devel::NYTProf | tracing | macOS, Linux | Artistic-1.0-Perl OR GPL-1.0-or-later | `perl -d:NYTProf app.pl` then `nytprofhtml` | Time per line, block and sub, as HTML |
 | Benchmark | benchmark harness | macOS, Linux | Part of Perl | `perl -MBenchmark=cmpthese -e 'cmpthese(-3, { a => sub { ... }, b => sub { ... } })'` | Rate per second and % difference |
@@ -708,7 +708,7 @@ it). NYTProf's overhead is high on tiny subs.
 
 ### languages/PHP
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | Excimer | CPU sampling | macOS, Linux | Apache-2.0 | `$p = new ExcimerProfiler(); $p->setPeriod(0.001); $p->start(); ...; $p->stop(); echo $p->getLog()->formatCollapsed();` | Collapsed stacks for a flame graph |
 | SPX | CPU sampling | macOS, Linux | GPL-3.0 | `SPX_ENABLED=1 php app.php` | Flat profile on stderr; web UI for full reports |
@@ -725,7 +725,7 @@ if production uses it.
 
 ### languages/PowerShell
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | Measure-Command | benchmark harness | macOS, Linux | Part of PowerShell | `Measure-Command { ./script.ps1 }` | TimeSpan of the block |
 | Profiler module | tracing | macOS, Linux | MIT | `Trace-Script -ScriptBlock { & ./script.ps1 }` | Time per line and function |
@@ -744,7 +744,7 @@ discards the block's output.
 
 ### languages/Python
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | cProfile | tracing | macOS, Linux | Part of Python | `python -m cProfile -o prof.out app.py` then `python -c "import pstats; pstats.Stats('prof.out').sort_stats('cumulative').print_stats(25)"` | Calls, own and cumulative time per function |
 | profiling.sampling | CPU sampling | Linux (macOS needs root) | Part of Python (3.15+) | `python -m profiling.sampling run --flamegraph -o prof.html app.py` | Flame graph HTML; `--gecko` for Firefox Profiler |
@@ -769,7 +769,7 @@ the interpreter version production uses.
 
 ### languages/R
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | Rprof | CPU sampling | macOS, Linux | Part of R | `Rprof("prof.out", memory.profiling = TRUE); f(); Rprof(NULL); summaryRprof("prof.out")` | Self and total time per function |
 | profvis | CPU sampling | macOS, Linux | GPL-3.0-only | `profvis::profvis(f())` | Interactive flame graph with memory |
@@ -786,7 +786,7 @@ reports them.
 
 ### languages/Ruby
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | stackprof | CPU sampling | macOS, Linux | MIT | `StackProf.run(mode: :wall, out: 'stackprof.dump', raw: true) { work }` then `stackprof stackprof.dump --text` | Hot methods; `--method` for one |
 | vernier | CPU sampling | macOS, Linux | MIT | `vernier run -- ruby app.rb` | Firefox Profiler profile with GVL, GC and idle time |
@@ -804,7 +804,7 @@ is a separate measure from request time.
 
 ### languages/Rust
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | samply | CPU sampling | macOS, Linux | MIT OR Apache-2.0 | `cargo build --profile profiling && samply record -- ./target/profiling/app` | Firefox Profiler profile |
 | perf | CPU sampling | Linux | GPL-2.0-only | `perf record --call-graph dwarf -- ./target/release/app` | Call graph |
@@ -826,7 +826,7 @@ inputs and outputs in `std::hint::black_box`.
 
 ### languages/Scala
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | JFR | CPU sampling | macOS, Linux | Part of the JDK | `java -XX:StartFlightRecording=duration=60s,filename=rec.jfr -jar app.jar` then `jfr view hot-methods rec.jfr` | Hot methods, allocation, GC |
 | async-profiler | CPU sampling | macOS, Linux | Apache-2.0 | `asprof -d 30 -f flame.html <pid>` | Flame graph HTML |
@@ -839,7 +839,7 @@ conversions, allocate in hot paths.
 
 ### languages/Swift
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | xctrace Time Profiler | CPU sampling | macOS (full Xcode) | Proprietary (free) | `xctrace record --template 'Time Profiler' --launch -- .build/release/app` | `.trace` bundle |
 | xctrace Allocations | memory | macOS (full Xcode) | Proprietary (free) | `xctrace record --template 'Allocations' --launch -- .build/release/app` | Allocations by stack |
@@ -858,7 +858,7 @@ hot spots.
 
 ### languages/Zig
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | samply | CPU sampling | macOS, Linux | MIT OR Apache-2.0 | `zig build -Doptimize=ReleaseFast && samply record -- ./zig-out/bin/app` | Firefox Profiler profile |
 | perf | CPU sampling | Linux | GPL-2.0-only | `perf record -g -- ./zig-out/bin/app` | Call graph |
@@ -876,7 +876,7 @@ in microbenchmarks. poop uses perf events, so it's subject to
 
 ### web/HTML
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | Lighthouse | benchmark harness | macOS, Linux (needs Chrome) | Apache-2.0 | `lighthouse http://127.0.0.1:8080/ --output=json --output-path=lh.json --chrome-flags='--headless=new'` | Core Web Vitals and audits as JSON |
 | Chrome DevTools Performance | tracing | macOS, Linux | Part of Chrome | Record a page load in the Performance panel | Main-thread flame chart, layout, paint, network |
@@ -892,7 +892,7 @@ render-blocking scripts and layout shifts are the usual causes.
 
 ### web/CSS
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | DevTools selector stats | tracing | macOS, Linux | Part of Chrome | Performance panel, with CSS selector stats turned on | Time and match attempts per selector during style recalculation |
 | DevTools Coverage | memory | macOS, Linux | Part of Chrome | Coverage panel, reload the page | Unused bytes per stylesheet |
@@ -906,7 +906,7 @@ large DOMs; animating layout properties (`width`, `top`) rather than
 
 ### web/Sass-SCSS
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | hyperfine | build timing | macOS, Linux | MIT OR Apache-2.0 | `hyperfine --export-json run.json 'sass src/main.scss out/main.css'` | Compile time |
 | Output size | build timing | macOS, Linux | Part of the OS | `sass --style=compressed src/main.scss out/main.css && wc -c out/main.css` | Bytes shipped |
@@ -918,7 +918,7 @@ nested loops can multiply output size; check the compiled file.
 
 ### data/GraphQL
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | OpenTelemetry GraphQL instrumentation | tracing | macOS, Linux (Node.js servers) | Apache-2.0 | Register `@opentelemetry/instrumentation-graphql`, export to a local collector | Spans for parse, validate, execute and each resolver |
 | Language profiler | CPU sampling | macOS, Linux | Varies | The server language's section | Hot resolvers |
@@ -934,7 +934,7 @@ queries need depth or cost limits.
 
 ### data/ProtocolBuffers
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | Language harness | benchmark harness | macOS, Linux | Varies | Benchmark encode and decode of real messages with the language's harness | ns per message, allocations |
 | protoc | memory | macOS, Linux | BSD-3-Clause | `protoc --encode=pkg.Msg msg.proto < msg.txtpb \| wc -c` | Encoded size in bytes |
@@ -947,7 +947,7 @@ allocation cost.
 
 ### data/SQL
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | PostgreSQL `EXPLAIN ANALYZE` | query plan | macOS, Linux | Part of PostgreSQL | `EXPLAIN (ANALYZE, BUFFERS) SELECT ...;` | Actual time and rows per plan node |
 | MySQL `EXPLAIN ANALYZE` | query plan | macOS, Linux | Part of MySQL | `EXPLAIN ANALYZE SELECT ...;` | Actual time and rows per iterator (8.0.18+) |
@@ -963,7 +963,7 @@ realistic row counts and fresh statistics.
 
 ### data/PostGreSQL
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | `EXPLAIN ANALYZE` | query plan | macOS, Linux | Part of PostgreSQL | `EXPLAIN (ANALYZE, BUFFERS, SETTINGS) SELECT ...;` | Actual time, rows, loops and buffer hits per node |
 | psql `\timing` | benchmark harness | macOS, Linux | Part of PostgreSQL | `\timing on` | Round-trip ms per statement |
@@ -982,7 +982,7 @@ restart; `LOAD` and `track_io_timing` need superuser: ask first. Run
 
 ### data/MySQL
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | `EXPLAIN ANALYZE` | query plan | macOS, Linux | Part of MySQL | `EXPLAIN ANALYZE SELECT ...;` | Actual time, rows and loops per iterator (8.0.18+) |
 | `EXPLAIN FORMAT=JSON` | query plan | macOS, Linux | Part of MySQL | `EXPLAIN FORMAT=JSON SELECT ...;` | Estimated cost, access type, index use |
@@ -999,7 +999,7 @@ privilege: ask first. MariaDB has no `EXPLAIN ANALYZE`; use `ANALYZE`.
 
 ### data/SQLite
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | `EXPLAIN QUERY PLAN` | query plan | macOS, Linux | Part of SQLite | `EXPLAIN QUERY PLAN SELECT ...;` | `SCAN` versus `SEARCH ... USING INDEX` per table |
 | `.eqp on` | query plan | macOS, Linux | Part of SQLite | `.eqp on` in the `sqlite3` shell | The plan printed before every statement |
@@ -1015,7 +1015,7 @@ mode (`PRAGMA journal_mode;`).
 
 ### data/XML
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | `xmllint --timing` | benchmark harness | macOS, Linux | MIT | `xmllint --timing --noout doc.xml` (add `--repeat` to parse 100 times) | Parse and free times |
 | `xsltproc --profile` | tracing | macOS, Linux | MIT | `xsltproc --profile style.xsl doc.xml > /dev/null` | Time per template, on stderr |
@@ -1029,7 +1029,7 @@ it (SAX or a pull parser). XPath `//` searches the whole tree.
 
 ### build/CMake
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | Configure profile | build timing | macOS, Linux | BSD-3-Clause | `cmake -S . -B build --profiling-format=google-trace --profiling-output=cmake.json` | Chrome trace of configure time per command |
 | Ninja log | build timing | macOS, Linux | Apache-2.0 | `cmake -G Ninja -S . -B build && cmake --build build`, then `ninjatracing build/.ninja_log > trace.json` | Time per output |
@@ -1045,7 +1045,7 @@ timing log. A configure step that re-runs on every build (globbing,
 
 ### build/Linker-GNU-ld
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | `ld --stats` | build timing | Linux | GPL-3.0-or-later | `cc ... -Wl,--stats` | Link time and memory, on stderr |
 | lld `--time-trace` | build timing | macOS, Linux | Apache-2.0 WITH LLVM-exception | `cc -fuse-ld=lld ... -Wl,--time-trace` | Chrome trace of the link, for comparison |
@@ -1061,7 +1061,7 @@ first call. Static archive order changes what gets pulled in.
 
 ### build/Make
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | hyperfine | build timing | macOS, Linux | MIT OR Apache-2.0 | `hyperfine --prepare 'make clean' --export-json clean.json 'make -j8'` | Clean build time; without `--prepare`, no-op time |
 | `make --trace` | build timing | macOS (GNU make 4+), Linux | GPL-3.0-or-later | `make --trace -j8 > trace.log` | Why each target was rebuilt |
@@ -1076,7 +1076,7 @@ which slows no-op builds. Recursive make hides parallelism.
 
 ### tools/Docker
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | BuildKit plain progress | build timing | macOS, Linux | Apache-2.0 | `docker build --progress=plain --no-cache . 2>&1 \| tee build.log` | Time per step |
 | `docker buildx history` | build timing | macOS, Linux | Apache-2.0 | `docker buildx history ls`; `docker buildx history inspect <ref>` | Duration and cache use of past builds |
@@ -1094,7 +1094,7 @@ dependency installs stay cached.
 
 ### tools/GitHub-Actions
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | `gh run list` | build timing | macOS, Linux | MIT | `gh run list --workflow ci.yml --limit 20 --json databaseId,startedAt,updatedAt,conclusion` | Start and end of recent runs |
 | `gh run view` | build timing | macOS, Linux | MIT | `gh run view <id> --json jobs` | Start and end of every job and step |
@@ -1108,7 +1108,7 @@ without asking: they use the user's minutes.
 
 ### tools/Nix
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | `NIX_SHOW_STATS` | tracing | macOS, Linux | LGPL-2.1-or-later | `NIX_SHOW_STATS=1 nix eval --no-eval-cache .#packages.<system>.default.drvPath` | Evaluation statistics as JSON on stderr: time, thunks, memory |
 | Eval profiler | CPU sampling | macOS, Linux | LGPL-2.1-or-later | `nix-instantiate '<nixpkgs>' -A hello --eval-profiler flamegraph` (Nix 2.30+) | `nix.profile` collapsed stacks, for inferno or `flamegraph.pl` |
@@ -1124,7 +1124,7 @@ network.
 
 ### tools/OpenTofu
 
-| Tool | Kind | Platforms | Licence | Command | Output |
+| Tool | Kind | Platforms | License | Command | Output |
 | --- | --- | --- | --- | --- | --- |
 | hyperfine | benchmark harness | macOS, Linux | MIT OR Apache-2.0 | `hyperfine --runs 5 'tofu plan -refresh=false -lock=false -input=false'` | Plan time without refreshing provider state |
 | `TF_LOG` | tracing | macOS, Linux | MPL-2.0 | `TF_LOG=trace tofu plan 2> tofu.log` | Timestamped log, showing slow provider calls |

@@ -38,7 +38,7 @@ fast and changes safe. Every example follows the style guide.
 
 ## Schema design
 
-- **Normalise to third normal form by default.** Each table describes one kind
+- **Normalize to third normal form by default.** Each table describes one kind
   of thing, and every column depends on that table's key. Denormalise only
   when measurement shows you need to.
 - **Keep columns atomic.** One value per column: no comma-separated lists, no
@@ -68,7 +68,7 @@ fast and changes safe. Every example follows the style guide.
 
 - Declare a **`FOREIGN KEY`** for every reference to another table, so orphan
   rows can't exist.
-- Choose each foreign key's `ON DELETE` behaviour deliberately: `RESTRICT`
+- Choose each foreign key's `ON DELETE` behavior deliberately: `RESTRICT`
   (the default to reach for), `CASCADE` (for rows that can't exist without
   their parent), or `SET NULL` (for optional links).
 - Add **`CHECK` constraints** for rules about a single row: ranges, allowed
@@ -188,7 +188,7 @@ fast and changes safe. Every example follows the style guide.
   what it allows, and raise it when a transaction relies on data not changing.
   InnoDB defaults to `REPEATABLE READ`, which locks gaps between index records
   during locking reads and can block inserts you didn't expect.
-- **Retry on serialisation failures and deadlocks.** They're a normal outcome
+- **Retry on serialization failures and deadlocks.** They're a normal outcome
   under concurrency, not a bug. Retry the whole transaction, not just the
   failed statement.
 - **Access tables and rows in the same order** in every transaction, which
@@ -231,7 +231,7 @@ fast and changes safe. Every example follows the style guide.
 - An InnoDB index key can be at most 3072 bytes, which is 768 `utf8mb4`
   characters. Index a prefix of a long text column
   (`INDEX ix_pages_url (url(255))`), or index a hash of it.
-- Before dropping an index, make it `INVISIBLE` first. The optimiser stops
+- Before dropping an index, make it `INVISIBLE` first. The optimizer stops
   using it, and if something slows down you can make it visible again
   instantly instead of rebuilding it.
 

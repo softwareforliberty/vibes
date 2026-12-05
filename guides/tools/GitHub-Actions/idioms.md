@@ -101,7 +101,7 @@ whoever opens the pull request or pushes the branch.
 
 `pull_request_target` and `workflow_run` run with the base repository's
 secrets, a token that can write, and its cache. That's what they're for:
-labelling a pull request from a fork, or commenting on it. A workflow that
+labeling a pull request from a fork, or commenting on it. A workflow that
 then checks out the pull request's code and builds or tests it runs a
 stranger's code with those secrets. A build script, a test or a
 `package.json` script in the pull request is enough.
@@ -109,7 +109,7 @@ stranger's code with those secrets. A build script, a test or a
 - **Build and test pull requests with `pull_request`.** For a pull request
   from a fork, it runs with no secrets and a read-only token.
 - Use `pull_request_target` only for work that never runs the pull
-  request's code, such as labelling, and never check the code out. Since
+  request's code, such as labeling, and never check the code out. Since
   version 7, `actions/checkout` refuses to check out a fork's pull request
   under these triggers unless given `allow-unsafe-pr-checkout: true`.
   Never set it.
@@ -123,7 +123,7 @@ stranger's code with those secrets. A build script, a test or a
 ### Broad default token permissions
 
 Every job gets a `GITHUB_TOKEN`. Without a `permissions` key, it has the
-default permissions set for the repository, organisation or enterprise,
+default permissions set for the repository, organization or enterprise,
 which can include write access to the code, packages, issues and pull
 requests. Any step, and any action it calls, can use them.
 

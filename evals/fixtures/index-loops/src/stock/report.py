@@ -10,7 +10,7 @@ from stock.models import Item
 _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 
-def _neutralise(text: str) -> str:
+def _neutralize(text: str) -> str:
     """Stop a spreadsheet from running text as a formula."""
     return f"'{text}" if text.startswith(_FORMULA_PREFIXES) else text
 
@@ -31,5 +31,5 @@ def export_low_stock_csv(items: Iterable[Item], path: Path) -> None:
         rows = list(items)
         for i in range(len(rows)):
             writer.writerow(
-                [_neutralise(rows[i].sku), _neutralise(rows[i].name), rows[i].quantity]
+                [_neutralize(rows[i].sku), _neutralize(rows[i].name), rows[i].quantity]
             )

@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check RISC-V Assembly (GNU as)
 code, and how to run them. They enforce the rules in
 [coding-style.md](coding-style.md) and [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [GNU as](https://sourceware.org/binutils/) (GNU Binutils), driven by [GCC](https://gcc.gnu.org/) | GPL-3.0-or-later | Linting, Testing | Preprocessing and assembling `.S` files; building the C test programs |
 | [LLVM](https://llvm.org/): Clang's integrated assembler and `llvm-mc` | Apache-2.0 WITH LLVM-exception | Linting | Assembling with Clang, and inspecting encodings |
@@ -65,7 +65,7 @@ riscv64-unknown-elf-gcc -c -g -march=rv32imac -mabi=ilp32 \
 
 ### Security analysis
 
-No maintained FOSS static analyser reads assembly source, so audit the linked
+No maintained FOSS static analyzer reads assembly source, so audit the linked
 program instead. One assembly object can turn off a protection for the whole
 program it's linked into.
 
@@ -145,7 +145,7 @@ branches that no test reaches.
 
 universalmutator makes small changes to the code, such as turning `bge` into
 `bgt`, and runs the tests against each one. A change the tests still pass, a
-surviving mutant, is behaviour no test pins down. No maintained mutation
+surviving mutant, is behavior no test pins down. No maintained mutation
 testing tool is written for RISC-V assembly. universalmutator works on any
 language, because it rewrites the source text with regular expressions, so it's
 only as good as its rules.
@@ -219,7 +219,7 @@ $ diff src/grade.S .mutants/src/grade.S/grade.mutant.12.S
 Read it as a missing test: here, `t0` holds the pass mark, 50, and no test
 passes exactly 50, so the boundary isn't pinned down. Write the test that fails
 on the mutant, not one that just runs the line. A mutant that can't change
-behaviour needs no test; the threshold allows for it.
+behavior needs no test; the threshold allows for it.
 
 ### Testing
 

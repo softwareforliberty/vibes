@@ -50,7 +50,7 @@ it. Check:
   acceptance criteria precise enough to write a test from.
 - **Errors and edge cases:** each input and state has its failure cases,
   such as empty, missing, duplicate, too large, invalid, concurrent and
-  unauthorised input.
+  unauthorized input.
 - **Interfaces:** everything the outside world sees is specified exactly.
 - **Consistency:** no two requirements contradict each other, and terms
   are used the same way throughout.
@@ -59,7 +59,7 @@ it. Check:
   terms again. Each term the task added belongs to the project, not only
   to this task or to programming in general, and says in a sentence or two
   what it is, not how it's built.
-- **What, not how:** the spec describes behaviour, not implementation.
+- **What, not how:** the spec describes behavior, not implementation.
 - **Complete:** there are no open questions, and no assumption that changes
   what the user gets.
 - **Sourced:** a requirement or assumption that rests on a fact from
@@ -97,8 +97,8 @@ the rebuild for it to get right.
 
 Also check:
 
-- **Nothing extra:** the code has no behaviour the spec doesn't describe.
-  Undescribed behaviour is a finding, because either the spec is missing a
+- **Nothing extra:** the code has no behavior the spec doesn't describe.
+  Undescribed behavior is a finding, because either the spec is missing a
   requirement or the code has gone beyond the task.
 - **Spec first:** every change to the spec since the last round has a
   change log entry, is complete and consistent with the rest, and was

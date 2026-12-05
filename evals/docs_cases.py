@@ -63,7 +63,7 @@ BRANDING = """# Branding
 
 Use the blue logo on light backgrounds and the white one on dark.
 
-## Colours
+## Colors
 
 Primary `#1d4ed8`, accent `#f59e0b`.
 """
@@ -353,7 +353,7 @@ def build() -> None:
             "imperative": llm(
                 "the message's first line describes adding the "
                 "late fees spec, in the imperative mood, such as "
-                "'Add the late fees spec', with no full stop"
+                "'Add the late fees spec', with no period"
             ),
         },
     )

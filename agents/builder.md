@@ -83,7 +83,7 @@ The brief from the main agent gives you:
 Build each entry in your batch, in the plan's order:
 
 - **Red, green, refactor, commit,** as the test-driven development skill
-  says: a failing test for one behaviour, the least code that passes it,
+  says: a failing test for one behavior, the least code that passes it,
   then a clean-up with the tests still passing, then an atomic commit.
 - **See every new test fail before writing its code.** Write the entry's
   tests, run them, and check each fails for the reason you expect, before
@@ -105,7 +105,7 @@ Build each entry in your batch, in the plan's order:
 - **Get each lesson right first time.** Each lesson in your batch is a
   finding from the spike's review, about code nobody fixed. Build its entry
   so the problem never appears, with a test that would catch it where it's
-  about behaviour.
+  about behavior.
 - **Prove each rule you add bites.** When you add a boundary rule or any
   other check to `scripts/check`, such as in the first batch, break it
   once on purpose: import an edge from the core, or a component's private
@@ -144,7 +144,7 @@ Build each entry in your batch, in the plan's order:
 - **A component the design adds after the first batch** gets its rules,
   its entry points and its layer, and their breaches, in the batch that
   creates it, before its code, the same way.
-- **New behaviour goes into the spec first.** If an entry needs behaviour
+- **New behavior goes into the spec first.** If an entry needs behavior
   the spec doesn't describe, change the spec with a change log entry, add
   it to the test list, and commit the spec change with its test and code.
   Report it.
@@ -181,7 +181,7 @@ number in that file, such as `bug-reviewer 2`:
   user asked for: don't change anything for it, and report it.
 
 Fix the accepted findings, most severe first, the same way as a build: the
-spec first if the fix changes behaviour, then a failing test that shows the
+spec first if the fix changes behavior, then a failing test that shows the
 problem, then the fix, committed together. A finding that's only about
 style or structure needs no new test, but the tests must still pass.
 

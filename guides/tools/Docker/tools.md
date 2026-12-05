@@ -4,7 +4,7 @@ The free/open source tools that format, lint, audit and test Dockerfiles
 and images, and how to run them. They enforce the rules in
 [coding-style.md](coding-style.md) and [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [Docker Engine](https://github.com/moby/moby) 25.0 or later, with [Buildx](https://github.com/docker/buildx) 0.15 or later | Apache-2.0 | Linting, Testing | Building and running images, and the build checks (`docker build --check`) |
 | [dockerfmt](https://github.com/reteps/dockerfmt) | MIT | Formatting | Formatting Dockerfiles, and the shell in `RUN` through shfmt |
@@ -110,7 +110,7 @@ It reads [`.hadolint.yaml`](.hadolint.yaml) from the current directory:
 ---
 # Fail on every finding, down to info and style.
 failure-threshold: style
-# Every image says what it is, where its source lives, its licence, and the
+# Every image says what it is, where its source lives, its license, and the
 # version and commit it was built from.
 label-schema:
   org.opencontainers.image.title: text
@@ -177,8 +177,8 @@ catch traps from [idioms.md](idioms.md) and
 without a checksum, and a heredoc that doesn't start with `set -e`.
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh

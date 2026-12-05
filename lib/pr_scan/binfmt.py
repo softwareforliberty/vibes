@@ -289,7 +289,7 @@ CHANNELS = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}
 def _png(data: bytes, result: Description) -> int:
     offset = 8
     idat = bytearray()
-    width = height = depth = colour = interlace = 0
+    width = height = depth = color = interlace = 0
     text_bytes = 0
     seen_end = False
     while offset + 8 <= len(data):
@@ -302,7 +302,7 @@ def _png(data: bytes, result: Description) -> int:
             result.anomalies.append(f"chunk {kind!r} has a bad CRC")
         result.structure.append(f"chunk {kind.decode('latin-1')} {length} bytes")
         if kind == b"IHDR":
-            width, height, depth, colour, _, _, interlace = struct.unpack(
+            width, height, depth, color, _, _, interlace = struct.unpack(
                 ">IIBBBBB", body[:13]
             )
         elif kind == b"IDAT":
@@ -323,8 +323,8 @@ def _png(data: bytes, result: Description) -> int:
         result.anomalies.append(f"{text_bytes} bytes of text chunks")
     elif text_bytes:
         result.notes.append(f"{text_bytes} bytes of text chunks")
-    if width and height and colour in CHANNELS:
-        expected = _png_raw_size(width, height, depth * CHANNELS[colour], interlace)
+    if width and height and color in CHANNELS:
+        expected = _png_raw_size(width, height, depth * CHANNELS[color], interlace)
         decompressor = zlib.decompressobj()
         raw = decompressor.decompress(bytes(idat), expected + 1)
         if len(raw) != expected:
@@ -336,8 +336,7 @@ def _png(data: bytes, result: Description) -> int:
             result.anomalies.append("data after the end of the pixel stream")
         result.structure.insert(
             0,
-            f"{width}x{height}, {depth}-bit, colour "
-            f"type {colour}, interlace {interlace}",
+            f"{width}x{height}, {depth}-bit, color type {color}, interlace {interlace}",
         )
     return offset
 

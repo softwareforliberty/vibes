@@ -16,7 +16,7 @@ evolve. Every example follows the style guide.
   what can be missing, and only that.
 - **Every query is bounded.** A client can ask for anything the schema
   allows, so the server limits depth, cost and page size.
-- **Authorise data, not the schema.** Access checks belong in the business
+- **Authorize data, not the schema.** Access checks belong in the business
   logic every resolver calls, so no path through the graph skips them.
 
 ## Schema design
@@ -40,7 +40,7 @@ evolve. Every example follows the style guide.
 
 - **Use enums for closed sets of values** (`OrderStatus`), and strings for
   open-ended text.
-- Use interfaces for types that share fields and behaviour, and unions for
+- Use interfaces for types that share fields and behavior, and unions for
   results that can be one of several unrelated types.
 - Don't expose internal details such as table names, database IDs or
   service names in type or field names.
@@ -100,7 +100,7 @@ evolve. Every example follows the style guide.
   added or removed between pages; cursors don't.
 - **Cap the page size on the server.** Reject a `first` larger than the
   maximum, rather than silently returning fewer items.
-- Small lists with a known upper bound, such as a product's colours, can be
+- Small lists with a known upper bound, such as a product's colors, can be
   plain lists.
 
 ## Mutations
@@ -169,8 +169,8 @@ evolve. Every example follows the style guide.
 - **Use trusted documents (persisted queries) for first-party clients.** The
   server then runs only operations it has seen at build time, which stops
   arbitrary queries entirely.
-- **Check authorisation in the business logic**, for every object a resolver
-  returns. A field that's only reachable through an authorised path today
+- **Check authorization in the business logic**, for every object a resolver
+  returns. A field that's only reachable through an authorized path today
   may be reachable through another path tomorrow.
 - Introspection isn't a security boundary. Disabling it hides the schema
   from casual browsing, but doesn't protect anything the schema exposes.

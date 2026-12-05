@@ -98,7 +98,7 @@ class DocsOnlyTest(unittest.TestCase):
             self.gate("docs/specs/x/spec.md", "README.md", "docs/a.rst"), "--static"
         )
 
-    def test_licence_files_are_documents(self) -> None:
+    def test_license_files_are_documents(self) -> None:
         self.assertEqual(
             self.gate(
                 "LICENSE",
@@ -117,7 +117,7 @@ class DocsOnlyTest(unittest.TestCase):
             "--static",
         )
 
-    def test_code_named_like_a_licence_runs_everything(self) -> None:
+    def test_code_named_like_a_license_runs_everything(self) -> None:
         for path in (
             "src/license.sh",
             "LICENSE.sh",

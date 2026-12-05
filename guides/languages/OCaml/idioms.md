@@ -122,7 +122,7 @@ style guide.
 
 ## Performance
 
-- **Measure before you optimise.** Profile with `perf` or `landmarks`, and
+- **Measure before you optimize.** Profile with `perf` or `landmarks`, and
   let the profile point at the cost.
 - Build strings in a loop with `Buffer`, not repeated `^`, which copies the
   whole string every time.

@@ -197,7 +197,7 @@ while the scan ran:
   parent's descriptor). ...
 ```
 
-The fix changes behaviour, so it went into the spec as a new
+The fix changes behavior, so it went into the spec as a new
 requirement, R52, and into the design as a new filesystem port, in the
 same commit as the code:
 
@@ -359,7 +359,7 @@ def test_empty_files_form_a_group_without_being_opened() -> None:
 ```
 
 A commit whose subject starts with "Pin" adds a test that passed when it
-was written, because an earlier entry's code already gave the behaviour.
+was written, because an earlier entry's code already gave the behavior.
 The builder broke the code on purpose to see each such test fail before
 committing it. `.vibes/dupfind/build-4.md` lists the breaks, such as
 leaving out `O_NOCTTY`, which showed that macOS does make a terminal the

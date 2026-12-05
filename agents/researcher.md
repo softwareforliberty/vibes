@@ -5,7 +5,7 @@ description: >-
   API allows or how a library behaves at the version the project uses,
   from primary sources: the dependency's own code, its official
   documentation, the specification. Writes a dated note citing a source
-  for every claim. Changes nothing else. Used by the vibe, optimise and
+  for every claim. Changes nothing else. Used by the vibe, optimize and
   debug workflows for their factual open questions.
 tools: Read, Grep, Glob, Bash, WebFetch, WebSearch, Write
 model: inherit

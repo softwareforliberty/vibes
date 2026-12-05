@@ -23,7 +23,7 @@ Every example follows the style guide.
 - **Each language keeps its own idioms.** C++ code uses RAII and smart
   pointers. Objective-C code uses ARC and Cocoa patterns. Don't force one
   language's patterns onto the other.
-- **Never invoke undefined behaviour.** An optimising compiler is free to
+- **Never invoke undefined behavior.** An optimizing compiler is free to
   assume it never happens, and "it works on my compiler" isn't correctness.
 
 ## Keeping the boundary clean
@@ -99,7 +99,7 @@ _checker->SetCallback([weakSelf](const std::string &word) {
 - **Convert `NSString` to `std::string` by copying the UTF-8 bytes
   immediately.** The pointer `UTF8String` returns is only valid while the
   string lives, and it's null for a `nil` string. Constructing a
-  `std::string` from a null pointer is undefined behaviour:
+  `std::string` from a null pointer is undefined behavior:
 
   ```objc
   std::string ToStdString(NSString *string) {
@@ -195,13 +195,13 @@ _checker->SetCallback([weakSelf](const std::string &word) {
 - Update UI only on the main thread.
 - A C++ callback that may run on another thread must hop to the main queue
   before touching Objective-C UI objects.
-- **`volatile` is not a synchronisation tool.** It makes no promises about
+- **`volatile` is not a synchronization tool.** It makes no promises about
   atomicity or ordering between threads.
 - Prefer passing immutable data between threads to sharing mutable objects.
 
 ## Performance
 
-- **Measure before you optimise**, and optimise what the profiler points at.
+- **Measure before you optimize**, and optimize what the profiler points at.
 - Converting strings and collections at the boundary copies them. Cross the
   boundary with whole batches instead of one element at a time, when
   profiling shows the cost matters.

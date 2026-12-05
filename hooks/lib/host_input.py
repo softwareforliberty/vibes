@@ -82,7 +82,7 @@ def patch_files(patch: str) -> list[tuple[str, str, str]]:
     return files
 
 
-def normalise(event: dict[str, Any]) -> list[dict[str, Any]]:
+def normalize(event: dict[str, Any]) -> list[dict[str, Any]]:
     """Returns the input in Claude Code's shape, one object per file."""
     host = host_of(event)
     event["vibes_host"] = host
@@ -124,7 +124,7 @@ def main() -> int:
         return 1
     if not isinstance(event, dict):
         return 1
-    for one in normalise(event):
+    for one in normalize(event):
         print(json.dumps(one, separators=(",", ":")))
     return 0
 

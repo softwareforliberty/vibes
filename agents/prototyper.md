@@ -71,7 +71,7 @@ file a person can open by double-click, or receive by email, and click
 through.
 
 1. **Write the question** at the top of the page, in an element with
-   `id="question"`, in a sentence the person would recognise.
+   `id="question"`, in a sentence the person would recognize.
 2. **Write the logic** as a small pure module in one
    `<script id="logic">` block: a reducer, `(state, action) => state`, a
    state machine with explicit states and transitions, or a few pure
@@ -79,7 +79,7 @@ through.
    touches the page: the page calls into it, nothing flows back.
 3. **Build the page around it,** plain HTML, CSS and JavaScript, all
    inline, loading nothing from outside, clean and quiet:
-   - the current state, as labelled fields, redrawn after every click,
+   - the current state, as labeled fields, redrawn after every click,
      with what just changed marked;
    - a button for every action, always there, for free play;
    - **scenarios,** one per tab, each an element with a `data-scenario`
@@ -110,7 +110,7 @@ Reply only: `<the prototype-check line>: <path>`.
 The question is how a screen should look. Several prototypers each build
 one variant of the same screen, under different constraints, without
 seeing each other's. Follow your constraint all the way, even where it
-costs something: variants that differ only in colour or wording teach
+costs something: variants that differ only in color or wording teach
 nothing.
 
 1. **Read the host page:** its data, its components and styling, the

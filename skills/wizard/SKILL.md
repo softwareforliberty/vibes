@@ -111,7 +111,7 @@ gives the cause and the fix, and why no other agent may stand in for one.
 
 ## At the end of a run
 
-The vibe, debug and optimise workflows run, before their final report:
+The vibe, debug and optimize workflows run, before their final report:
 
 ```sh
 "${CLAUDE_PLUGIN_ROOT}/bin/setup-needs" <base branch>

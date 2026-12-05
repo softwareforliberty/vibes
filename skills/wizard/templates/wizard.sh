@@ -36,8 +36,8 @@ _wizard_wrote=()
 _wizard_set=()
 _wizard_left=()
 
-# Turns colours on when the output is a terminal that has them.
-wizard::_colours() {
+# Turns colors on when the output is a terminal that has them.
+wizard::_colors() {
   [[ -t 1 ]] && command -v tput >/dev/null 2>&1 || return 0
   (($(tput colors 2>/dev/null || echo 0) >= 8)) || return 0
   _wizard_bold="$(tput bold)"
@@ -254,7 +254,7 @@ wizard::left() { _wizard_left+=("$1"); }
 
 # Starts the wizard: its title, how many stages, and how it works.
 wizard::begin() {
-  wizard::_colours
+  wizard::_colors
   wizard::_clear
   printf '\n  %s%s%s%s\n' "${_wizard_bold}" "${_wizard_accent}" \
     "${WIZARD_TITLE}" "${_wizard_reset}"

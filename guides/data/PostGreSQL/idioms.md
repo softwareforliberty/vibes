@@ -21,7 +21,7 @@ fast and changes safe. Every example follows the style guide.
 
 ## Schema design
 
-- **Normalise to third normal form by default.** Each table describes one kind
+- **Normalize to third normal form by default.** Each table describes one kind
   of thing, and every column depends on that table's key. Denormalise only
   when measurement shows you need to.
 - **Keep columns atomic.** One value per column: no comma-separated lists, no
@@ -53,7 +53,7 @@ fast and changes safe. Every example follows the style guide.
 
 - Declare a **`FOREIGN KEY`** for every reference to another table, so orphan
   rows can't exist.
-- Choose each foreign key's `ON DELETE` behaviour deliberately: `RESTRICT`
+- Choose each foreign key's `ON DELETE` behavior deliberately: `RESTRICT`
   (the default to reach for), `CASCADE` (for rows that can't exist without
   their parent), or `SET NULL` (for optional links).
 - Add **`CHECK` constraints** for rules about a single row: ranges, allowed
@@ -70,7 +70,7 @@ fast and changes safe. Every example follows the style guide.
   first constraint on a column.
 - Store **money and other exact quantities as `NUMERIC`**, never as `FLOAT`
   or `REAL`. Floating-point values can't represent most decimal fractions
-  exactly. Don't use the `MONEY` type either: its behaviour depends on the
+  exactly. Don't use the `MONEY` type either: its behavior depends on the
   server's locale setting.
 - Store **points in time as `TIMESTAMPTZ`**, in UTC. Convert to local time
   only for display. `TIMESTAMP` without a time zone throws away which moment
@@ -177,7 +177,7 @@ fast and changes safe. Every example follows the style guide.
   what it allows, and raise it when a transaction relies on data not changing.
   PostgreSQL defaults to `READ COMMITTED`, where each statement sees the data
   committed before it started, not before the transaction started.
-- **Retry on serialisation failures and deadlocks.** They're a normal outcome
+- **Retry on serialization failures and deadlocks.** They're a normal outcome
   under concurrency, not a bug. Retry the whole transaction, not just the
   failed statement. In PostgreSQL, they're SQLSTATE `40001` and `40P01`.
 - **Access tables and rows in the same order** in every transaction, which

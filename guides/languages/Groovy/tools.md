@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check Groovy code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [CodeNarc](https://codenarc.github.io/CodeNarc/) | Apache-2.0 | Linting, Auditing, Code quality | Static analysis: style, naming, formatting, security, size and unused code |
 | [npm-groovy-lint](https://nvuillam.github.io/npm-groovy-lint/) | MIT | Formatting, Linting | Runs CodeNarc from the command line, and formats and auto-fixes code |
@@ -97,7 +97,7 @@ rules, so the checks in [Auditing](#auditing) and
 
 ### Security analysis
 
-No maintained FOSS pattern or taint analyser supports Groovy source, and
+No maintained FOSS pattern or taint analyzer supports Groovy source, and
 Opengrep doesn't parse it. Run CodeNarc's `security` rule set instead, which
 catches the unsafe patterns it knows about, and review any code that builds
 shell commands, SQL or file paths from input by hand.
@@ -176,7 +176,7 @@ goal with the same limits.
 
 PIT makes small changes to the compiled code, such as turning `>=` into
 `>`, and runs the tests against each one. A change the tests still pass, a
-surviving mutant, is behaviour no test pins down. A full run is slow, so
+surviving mutant, is behavior no test pins down. A full run is slow, so
 `scripts/audit` mutates only the code changed since the base branch, and
 skips the run when there is none.
 
@@ -228,7 +228,7 @@ just runs the line. `NO_COVERAGE` means no test reaches the line at all.
 
 PIT can't suppress a single mutant, but it skips any class or method
 annotated with an annotation named `DoNotMutate`. If a method's mutants
-can't change behaviour, declare that annotation in the project, with
+can't change behavior, declare that annotation in the project, with
 `CLASS` retention, and put it on the method with a comment saying why,
 rather than writing a test that contorts the code.
 

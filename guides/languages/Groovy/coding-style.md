@@ -21,7 +21,7 @@ The baseline language is **Groovy 4**.
 - Name each class file after the single top-level class it contains:
   `Order.groovy` holds `class Order`.
 - Lay a file out in this order, with one blank line between each part:
-  1. Licence or copyright header, if the project uses one
+  1. License or copyright header, if the project uses one
   2. `package` statement
   3. Imports
   4. The top-level class
@@ -153,7 +153,7 @@ The baseline language is **Groovy 4**.
   right-hand side, and in scripts. Never write `def` together with a type
   (`def String name`): it's redundant.
 - **Declare fields and properties with types.**
-- Declare local variables where they're first needed, and initialise them in
+- Declare local variables where they're first needed, and initialize them in
   the declaration.
 
 ### Modifiers
@@ -248,7 +248,7 @@ The baseline language is **Groovy 4**.
 ### Groovydoc
 
 Write Groovydoc (`/** ... */`, the same format as Javadoc) for every public
-class, and every public or protected member whose behaviour isn't obvious from
+class, and every public or protected member whose behavior isn't obvious from
 its name and signature.
 
 ```groovy

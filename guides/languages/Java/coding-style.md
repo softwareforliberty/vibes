@@ -23,7 +23,7 @@ expressions and text blocks are all available.
   holds `class Order`. One top-level class per file keeps classes easy to
   find.
 - Lay a file out in this order, with one blank line between each part:
-  1. Licence or copyright header, if the project uses one
+  1. License or copyright header, if the project uses one
   2. `package` statement
   3. Imports
   4. The top-level class
@@ -161,7 +161,7 @@ expressions and text blocks are all available.
 
 ## Declarations
 
-- Declare local variables **where they're first needed**, and initialise them
+- Declare local variables **where they're first needed**, and initialize them
   in the declaration. Small scopes mean fewer stale values.
 - Use `var` only when the type is obvious from the right-hand side
   (`var orders = new ArrayList<Order>()`). Write the type out when it isn't.

@@ -154,7 +154,7 @@ puts the secret in git.
 - Opengrep's `opentofu-secret-variable-not-sensitive` and
   `opentofu-secret-variable-with-default` flag secret-like variable names;
   Checkov's CKV_AWS_41 flags AWS keys in a `provider` block; gitleaks finds
-  keys and tokens in any committed file. None of them recognise a plain
+  keys and tokens in any committed file. None of them recognize a plain
   password in a `.tfvars` file, so keep secrets out of those files.
 
 ### Unencrypted state
@@ -185,7 +185,7 @@ still reads every secret.
 
 A module with no `required_version` runs on any OpenTofu, including one it
 was never tested with. A provider with no `version` constraint takes the
-newest release, so a new major version can change behaviour between two
+newest release, so a new major version can change behavior between two
 runs of the same commit. A module sourced from a git branch, or a tag,
 runs whatever the branch or tag points to that day.
 

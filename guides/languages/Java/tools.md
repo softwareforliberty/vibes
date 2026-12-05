@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check Java code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [javac](https://openjdk.org/) (OpenJDK) | GPLv2 with Classpath Exception | Linting | Compiling, and linting through its warning flags |
 | [google-java-format](https://github.com/google/google-java-format) | Apache-2.0 | Formatting | Formatting: applies the whole [Layout](coding-style.md#layout) section automatically |
@@ -77,8 +77,8 @@ plugin, add Find Security Bugs as a SpotBugs plugin dependency, and fail the
 build on any finding.
 
 Opengrep is the open-source fork of Semgrep. Run it with rules you write, or
-with rule sets under a FOSS licence. The Semgrep Registry rules are under the
-Semgrep Rules License, which isn't a free/open source licence, so don't use
+with rule sets under a FOSS license. The Semgrep Registry rules are under the
+Semgrep Rules License, which isn't a free/open source license, so don't use
 them.
 
 ```sh
@@ -160,7 +160,7 @@ goal with the same limits.
 
 PIT makes small changes to the compiled code, such as turning `>=` into
 `>`, and runs the tests against each one. A change the tests still pass, a
-surviving mutant, is behaviour no test pins down. A full run is slow, so
+surviving mutant, is behavior no test pins down. A full run is slow, so
 `scripts/audit` mutates only the code changed since the base branch, and
 skips the run when there is none.
 
@@ -205,7 +205,7 @@ just runs the line. `NO_COVERAGE` means no test reaches the line at all.
 
 PIT can't suppress a single mutant, but it skips any class or method
 annotated with an annotation named `DoNotMutate`. If a method's mutants
-can't change behaviour, declare that annotation in the project, with
+can't change behavior, declare that annotation in the project, with
 `CLASS` retention, and put it on the method with a comment saying why,
 rather than writing a test that contorts the code.
 

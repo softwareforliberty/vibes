@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check Objective-C code, and
 how to run them. They enforce the rules in [coding-style.md](coding-style.md)
 and [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [clang-format](https://clang.llvm.org/docs/ClangFormat.html) | Apache-2.0 with LLVM exception | Formatting | Formatting, applied automatically |
 | [clang-tidy](https://clang.llvm.org/extra/clang-tidy/) | Apache-2.0 with LLVM exception | Linting | Linting naming and bug-prone patterns |
@@ -162,7 +162,7 @@ are the security analysis for Objective-C code.
 
 Run the test suite under AddressSanitizer and UndefinedBehaviorSanitizer, and
 the concurrent tests under ThreadSanitizer in a separate build. They catch
-out-of-bounds access, use after free, undefined behaviour and data races at
+out-of-bounds access, use after free, undefined behavior and data races at
 the moment they happen, on paths static analysis can miss.
 
 ```sh
@@ -259,7 +259,7 @@ report a high score for code it never tested, so `scripts/audit` runs no
 mutation testing.
 
 Rely instead on the test reviewer, which checks that the tests pin down
-the behaviour, and on [coverage](#coverage) to find code no test runs.
+the behavior, and on [coverage](#coverage) to find code no test runs.
 Check a new test by hand the way a mutant would: flip the comparison it
 covers, and see it fail.
 

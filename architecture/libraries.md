@@ -76,7 +76,7 @@ one makes sense, and the caller can pass in their own.
   cheap, and removing one needs a major version.
 - **One way to do each thing.** Two public paths to one result double what
   must be documented, tested and kept compatible.
-- **Don't leak details through behaviour,** such as the order of an
+- **Don't leak details through behavior,** such as the order of an
   unordered result or the text of an error. Callers depend on anything they
   can observe.
 
@@ -96,7 +96,7 @@ working. There are three kinds:
   runs without recompiling, such as when a field is added to a public C
   struct, or a parameter is added in Java or C#. The two kinds don't always
   agree: a change can keep one and break the other.
-- **Behaviour:** the code builds and runs, but does something different,
+- **Behavior:** the code builds and runs, but does something different,
   such as a changed default, a new error from a call that never failed, or a
   stricter check. Even a bug fix can break a caller who relied on the bug.
 
@@ -177,7 +177,7 @@ from, and passes the values in.
 
 ## Extension points
 
-Where callers need to change the library's behaviour, give them a small,
+Where callers need to change the library's behavior, give them a small,
 documented interface to implement, such as a transport, a retry policy or a
 hook, rather than letting them subclass internal classes. An extension point
 is public interface, with the same compatibility promise, so add one only

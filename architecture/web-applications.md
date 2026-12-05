@@ -63,7 +63,7 @@ A controller holds no business rules, no queries and no response building.
 
 Every entry point is a controller: HTTP handlers, scheduled jobs, queue
 consumers and command-line commands. They all call the same services, so the
-behaviour doesn't depend on how it was triggered.
+behavior doesn't depend on how it was triggered.
 
 ### Services
 
@@ -86,7 +86,7 @@ invoices. It's the layer most worth unit testing.
 **A service never depends on another service.** Services sit at the top of
 the domain layer. Wiring one into another breeds large hub classes, invites
 dependency cycles, and nests one transaction inside another without anyone
-seeing it. When two services need the same behaviour, it doesn't belong to
+seeing it. When two services need the same behavior, it doesn't belong to
 either: move it into a domain service that both use.
 
 ### Domain services
@@ -216,7 +216,7 @@ record → repository → domain model → service → view → assembler → re
 
 - **The acting user comes from the authenticated principal,** never from a
   field in the request.
-- **Authorisation has two layers.** A permission check at the edge, before
+- **Authorization has two layers.** A permission check at the edge, before
   the controller runs, decides whether this caller may perform this kind of
   operation at all. Checks in the service decide whether they may perform it
   on this record. Write permissions as named permissions, with each role a

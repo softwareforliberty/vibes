@@ -4,7 +4,7 @@ The free/open source tools that lint, format and check Erlang code, and how to
 run them. They enforce the rules in [coding-style.md](coding-style.md) and
 [idioms.md](idioms.md).
 
-| Tool | Licence | Category | Used for |
+| Tool | License | Category | Used for |
 | --- | --- | --- | --- |
 | [Erlang/OTP](https://www.erlang.org/) compiler, Dialyzer, xref and cover | Apache-2.0 | Linting, Code quality, Testing | Compiler warnings, type analysis, cross-reference checks, layer rules, test coverage, and the EUnit and Common Test test runners |
 | [rebar3](https://rebar3.org/) | Apache-2.0 | Linting, Testing | Building, running the other tools, and running the tests, or only the ones named |
@@ -100,7 +100,7 @@ rebar3 lint
 
 ### Security analysis
 
-No maintained FOSS security analyser supports Erlang; Opengrep doesn't parse
+No maintained FOSS security analyzer supports Erlang; Opengrep doesn't parse
 it. The closest check is Elvis's `no_call` rule, which bans the calls the
 idioms forbid on untrusted input. Add it to `elvis.config`:
 
@@ -216,7 +216,7 @@ rebar3 cover
 
 rebar3_mutate makes small changes to the code, such as turning `>=` into
 `=<`, and runs the module's tests against each one. A change the tests
-still pass, a surviving mutant, is behaviour no test pins down. A full run
+still pass, a surviving mutant, is behavior no test pins down. A full run
 is slow, so `scripts/audit` mutates only the lines changed since the base
 branch:
 
