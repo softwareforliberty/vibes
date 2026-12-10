@@ -8,6 +8,8 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-10
+
 ### Changed
 
 - **Keeping watch on an agent is silent.** A vibe run used to wait on a
@@ -962,7 +964,8 @@ The first versioned release.
 - **A worked example** of a large, unattended run, in
   [`docs/example/`](docs/example/README.md).
 
-[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/softwareforliberty/vibes/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/softwareforliberty/vibes/compare/v0.9.9...v0.10.0
 [0.9.9]: https://github.com/softwareforliberty/vibes/compare/v0.9.8...v0.9.9
 [0.9.8]: https://github.com/softwareforliberty/vibes/compare/v0.9.7...v0.9.8
