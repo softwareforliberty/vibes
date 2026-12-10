@@ -971,6 +971,17 @@ own if the rounds are over, and remove the worktree with
 `"${CLAUDE_PLUGIN_ROOT}/bin/remove-worktree" .vibes/<name>/audit`, which
 cleans up after it the same way.
 
+**Keep the audit and a fixer apart** unless the machine can run both:
+on Solibre, a fixer's gate and its `scripts/test-one` runs took 13 to 20
+minutes while the audit ran, against 3 to 5 without it. Run
+`"${CLAUDE_PLUGIN_ROOT}/bin/capacity" check --cache .vibes/capacity.json`.
+With `BUILDERS` 2 or more, overlap them freely. Otherwise, start the
+audit only while no builder is running: when the slow tests end during
+a fixer's work, start it as that fixer finishes, alongside the next
+round's reviewers, who run no gate and lose nothing to it. When a
+round's findings are ready while the audit still runs, start the fixer
+anyway, and say in the progress line that the two slow each other.
+
 **A failure already on the base doesn't hold up the task.** The builder
 first runs each failed check at the commit the branch started from,
 `git merge-base <base> HEAD`, as its definition says. It fixes only what

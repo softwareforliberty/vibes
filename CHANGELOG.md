@@ -33,6 +33,12 @@ guides behave, and says so under **Changed**.
   checks every file its report names, such as the report itself or
   `responses.md`, and every commit, since the run acts on its word. One
   had reported files it never wrote.
+- **The audit and a fixer no longer run together on a busy machine.** On
+  Solibre, a fixer's gate took 13 to 20 minutes while the audit ran,
+  against 3 to 5 without it. Unless `bin/capacity` says the machine runs
+  two builders, the audit now starts only while no builder is running,
+  such as alongside a round's reviewers, and a fixer that has to start
+  while it runs is reported as slowed by it.
 
 ## [0.10.0] - 2026-12-05
 
