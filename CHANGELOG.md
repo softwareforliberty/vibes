@@ -8,6 +8,15 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Changed
+
+- **Keeping watch on an agent is silent.** A vibe run used to wait on a
+  timer, such as `sleep 1800`, for each long-running agent it started,
+  and each timer that ended notified you, even when all was well. The new
+  `bin/watch-agent` waits instead, printing nothing, for as long as files
+  change in the agent's checkout or run directory, and speaks only once
+  nothing has changed for three runs of the gate.
+
 ## [0.10.0] - 2026-12-05
 
 ### Changed

@@ -102,7 +102,7 @@ until it reports.
 commit or an agent, do any other work you have, then end your turn: its
 report starts your next one. Check on nothing while it runs, by a loop or
 by rereading its output, since each check is a turn that learns nothing.
-The only other wait is the timer in
+The only other wait is the watch in
 [Keep watch on a running agent](#keep-watch-on-a-running-agent).
 
 ## Keep watch on a running agent
@@ -113,30 +113,33 @@ report, when it finishes. One that's stuck, such as waiting on a command
 that died, would wait forever, and so would you. So keep watch on each
 one you start:
 
-1. **Mark the start and set a timer** as you spawn it: `touch` a file
-   such as `.vibes/<name>/watch-<agent>`, and start a command in the
-   shell's background mode that only waits, such as `sleep 1800`, which
-   reports when it ends. Make the wait three times one run of the
-   project's gate, the `wall` of `.vibes/capacity.json`'s `single` run
-   when there is one, and at least 30 minutes.
-2. **When the timer reports, look for progress** since the mark: a newer
-   commit on the agent's branch, or a newer file in its checkout or its
-   run directory:
+1. **Mark the start and start a watch** as you spawn it: `touch` a file
+   such as `.vibes/<name>/watch-<agent>`, then run this in the shell's
+   background mode:
 
    ```sh
-   find <its checkout> <its run directory> -not -path '*/.git/*' \
-     -newer .vibes/<name>/watch-<agent> -print -quit
+   "${CLAUDE_PLUGIN_ROOT}/bin/watch-agent" .vibes/<name>/watch-<agent> \
+     <minutes> <its checkout> <its run directory>
    ```
 
-   With progress, `touch` the mark again and set the timer again.
-3. **Without progress, ask the agent** what it's waiting on, by sending it
-   a message where the host lets you message a running agent, and tell it
-   to carry on or report. Set the timer again.
-4. **Still none at the next timer:** stop the agent, leave its checkout as
-   it is, and tell the user what it was doing and what's uncommitted. In
-   an unattended run, report it and stop: what's uncommitted needs a
+   It prints nothing and keeps running for as long as files change under
+   those paths, outside `.git`. It ends, and so reports, only once nothing
+   has changed for the minutes given: three times one run of the
+   project's gate, the `wall` of `.vibes/capacity.json`'s `single` run
+   when there is one, and at least 30 minutes. Never use a timer that
+   ends on a schedule instead, such as `sleep 1800`: each one that ends
+   notifies the person, even when all is well.
+2. **When it reports `NO PROGRESS`, ask the agent** what it's waiting on,
+   by sending it a message where the host lets you message a running
+   agent, and tell it to carry on or report. `touch` the mark, and start
+   the watch again.
+3. **`NO PROGRESS` again:** stop the agent, leave its checkout as it is,
+   and tell the user what it was doing and what's uncommitted. In an
+   unattended run, report it and stop: what's uncommitted needs a
    person's look before a fresh agent picks the work up.
-5. **When the agent finishes,** stop its timer, and delete the mark.
+4. **When the agent finishes,** stop the watch's background task where
+   the host lets you, then delete the mark. A watch still running ends by
+   itself within a minute, with `STOPPED`.
 
 ## The spec comes first
 

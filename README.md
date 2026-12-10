@@ -64,6 +64,10 @@ while holding it to the standards of careful, experienced developers.
   audit's, once the project's `scripts/check-cleanup` has run in it, so
   the containers and volumes its checks started don't outlive it. It's in
   `lib/remove_worktree/`, and its tests in `tests/remove_worktree/`.
+- **`bin/watch-agent`:** keeps watch on a long-running agent without a
+  word: it waits as long as files change in the agent's checkout, and
+  speaks only once nothing has for the minutes given. It's in
+  `lib/watch_agent/`, and its tests in `tests/watch_agent/`.
 - **`bin/tracker`:** reaches the project's issue tracker through the
   commands it names in `.vibes-tracker`, only as you approved them, as
   [Your issue tracker](#your-issue-tracker) says. It's in `lib/tracker/`,
