@@ -257,14 +257,21 @@ exception to one, to make it pass on the base's findings.
   the shell. A hook runs `scripts/check-file` on every file you write: it
   fixes the file's formatting and shows you any lint problems at once. Fix
   them before you go on. Use the shell to run things, not to write code.
-- **Run the type checks before each commit,** so the gate's full run
-  passes the first time. Read `scripts/check` once, and before each commit
-  run its type checks, quietly. If the project has no
-  `scripts/check-file`, run its formatting and lint checks on the files
-  you changed too, with the formatter in its rewrite mode, such as
-  `ruff format <files>`. Leave the tests, coverage and anything else that
-  takes more than a few seconds to the gate. Fix what they report, stage
-  everything, then commit.
+- **Run the gate's quick checks before each commit,** so the gate's full
+  run passes the first time, and a refusal for a line rule, a secret or a
+  type costs seconds, not a whole run. Read `scripts/check` once, and the
+  seconds each check took in the last gate run's log,
+  `.vibes/commit-gate/check.log` here or in the main checkout, such as
+  `ok: secrets (1 s)`. Before each commit, run each check that took a
+  few seconds, other than the tests, with `scripts/check --only <name>`,
+  quietly, and always the type checks. Drop one whose `--only` run takes
+  far longer than its check, as when it starts a container first. When
+  `scripts/check` has no `--only`, run its type checks yourself. If the
+  project has no `scripts/check-file`, run its formatting and lint checks
+  on the files you changed too, with the formatter in its rewrite mode,
+  such as `ruff format <files>`. Leave the tests, coverage and anything
+  else that takes more than a few seconds to the gate. Fix what they
+  report, stage everything, then commit.
 - **Extend the gate before writing a new kind of file.** When the brief
   says the gate doesn't check a guide yet, or you're about to write a kind
   of file no guide in the brief covers, run

@@ -23,6 +23,12 @@ guides behave, and says so under **Changed**.
   your say. One Solibre run built its batches one at a time from an old
   note that a second checkout cost tens of gigabytes; it had fallen to
   under a megabyte.
+- **Builders run the gate's quick checks before each commit.** Before
+  committing, a builder now runs each check that took a few seconds in
+  the last gate run, such as line rules, a secret scan or the type
+  checks, with `scripts/check --only <name>`, so a refusal for one of
+  them costs seconds, not a whole gate run. It reads each check's time
+  from the gate's log.
 
 ## [0.10.0] - 2026-12-05
 
