@@ -347,6 +347,12 @@ In build mode, write your report to the path in the brief:
 - **Problems:** anything that blocked you, and anything you did
   differently from the plan or the skills you follow.
 
+Before you reply, check that every file your report or reply names
+exists, such as the report itself, `responses.md` or a breach, with `ls`
+or `test -f`, and every commit is in `git log`. Write what's missing, or
+say in the reply that it's missing and why: the main agent acts on your
+word without looking.
+
 Then reply in a few lines, since the main agent carries your reply for the
 rest of the run: the range of your commits, how many entries you
 finished, and only what the main agent must act on, such as an entry you

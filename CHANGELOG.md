@@ -29,6 +29,10 @@ guides behave, and says so under **Changed**.
   checks, with `scripts/check --only <name>`, so a refusal for one of
   them costs seconds, not a whole gate run. It reads each check's time
   from the gate's log.
+- **Builders check what they report exists.** Before replying, a builder
+  checks every file its report names, such as the report itself or
+  `responses.md`, and every commit, since the run acts on its word. One
+  had reported files it never wrote.
 
 ## [0.10.0] - 2026-12-05
 
