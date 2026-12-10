@@ -33,6 +33,8 @@ The brief from the main agent gives you:
 - **The guides that apply**, and the round number.
 - **In spec rounds, the glossary:** the path of the project's glossary,
   the project's own terms, once it exists.
+- **In rebuild rounds, the rebuild plan:** the path of
+  `rebuild-plan.md`.
 
 You may run the project's build, its tests and the program itself, to check
 what it does. Never change a file other than your findings file, and never
@@ -89,6 +91,13 @@ the spec:
 
 In the rebuild round, every requirement must have at least one test that
 checks it. A requirement met only by a manual run is partly met.
+
+A quality id whose entry in `rebuild-plan.md` is marked
+`Measured at the finish:` is measured once the review is over, so hold
+it to that: it's **met** when its measurement is built, compares the
+result with the target, and ran once, briefly, without failing. Give it
+that status as `met, measured at the finish`. Never ask for it to be
+measured in full during the review.
 
 In a spike round, say in each finding whether the spec or the code is at
 fault. The spike's code is never fixed: a fault in the spec is corrected

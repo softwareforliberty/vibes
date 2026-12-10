@@ -39,6 +39,15 @@ guides behave, and says so under **Changed**.
   two builders, the audit now starts only while no builder is running,
   such as alongside a round's reviewers, and a fixer that has to start
   while it runs is reported as slowed by it.
+- **Long measurements of quality targets run once, at the finish.** A
+  target such as a timing, a mutation score or a peak under load used to
+  be measured during the build, and again after the review's fixes,
+  which cost one Solibre run about an hour. Its entry in the rebuild
+  plan now builds the measurement and tries it briefly, marked
+  `Measured at the finish:`, the spec reviewer counts that as met, and
+  Phase 8 measures it in full once the last fixes are in, measuring again
+  only what a later fix touches. The results are in `measured.md` and
+  the final report.
 
 ## [0.10.0] - 2026-12-05
 

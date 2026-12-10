@@ -589,6 +589,8 @@ apply to it.
    Project docs: <for the project docs reviewer: what project-docs printed>
    Glossary: <for the spec reviewer in spec rounds: the glossary's path,
      the draft copy in Phase 1, once it exists>
+   Rebuild plan: <for the spec reviewer in rebuild rounds: the absolute
+     path of rebuild-plan.md>
    Decision records: <for the architecture reviewer in design rounds: the
      decision records the designer wrote, by path>
    ```
@@ -826,6 +828,17 @@ Each batch section holds:
   change log entry the spike phase added to the spec or design, with the
   entry whose commit brings it over.
 
+**A quality target that takes a long measurement is measured once, at
+the finish,** as [Phase 8](#phase-8-finish) says: a timing over a
+benchmark, a mutation score, a peak under load, anything that takes more
+than a few minutes or several gate runs. The review's fixes change the
+code, so a measurement taken during the build is taken again: on Solibre
+that cost a run about an hour. The entry for such a target builds the
+measurement, such as the benchmark and the command that compares its
+result with the target, and runs it once, briefly, to show it works,
+without holding the code to the target. Mark the entry
+`Measured at the finish: Q<n>`.
+
 A batch is a group of entries that belong together, such as one
 feature's. Make the batches as few and as large as one builder can finish
 in a fresh context, because each new builder reads the skills, the guides,
@@ -1001,7 +1014,16 @@ until someone fixes the base.
    same way, only when a commit since the audited one changed the
    project's dependencies, such as a manifest or lock file. The review's
    fixes went through the gate and the reviewers.
-2. Once any run of the slow tests has ended, check `git status` is clean
+2. **Measure the quality targets left to the finish,** each entry marked
+   `Measured at the finish:` in the rebuild plan, once, on the branch's
+   head, now that the last round's fixes are in: give them to a fresh
+   `vibes:builder` in `fix` mode, which runs each measurement the entry
+   built, in full, and writes each result against its target to
+   `.vibes/<name>/measured.md`, with the commit measured. Have each miss
+   fixed through the gate, then measure again only the targets whose
+   measured code the fixes changed. Done when every one meets its target,
+   or the user accepts the miss.
+3. Once any run of the slow tests has ended, check `git status` is clean
    and `"${CLAUDE_PLUGIN_ROOT}/bin/check-all"` prints `PASSED` (at once,
    when nothing changed since its last run; for a branch of documents
    only, skip it: the gate's static checks on its last commit cover it),
@@ -1014,12 +1036,12 @@ until someone fixes the base.
    line names, changed. It checks every breach still fits the code, which
    takes seconds, so a branch that moved code away from a rule shows as
    `STALE`. Have anything else fixed through the gate.
-3. **Write a wizard for what only the user can set up:** if
+4. **Write a wizard for what only the user can set up:** if
    `"${CLAUDE_PLUGIN_ROOT}/bin/setup-needs" <base>` lists anything, such
    as an API key the code now reads, write `.vibes/<name>/wizard.sh` as
    the wizard skill's
    [At the end of a run](../wizard/SKILL.md#at-the-end-of-a-run) says.
-4. Report to the user:
+5. Report to the user:
    - for an unattended run, every unattended decision first, with the
      options not chosen
    - the wizard, if there is one: what it asks for, and
@@ -1036,6 +1058,8 @@ until someone fixes the base.
      own on the base
    - the spec and design in the spec directory, every change made to the
      spec after it was approved, and the spec reviewer's final coverage
+   - each quality target measured at the finish, with its result against
+     its target, from `measured.md`
    - the research notes the spec and design cite, each with its answer in
      a line, so the user can check the facts the task rests on
    - the terms the task added to or changed in the glossary, and the
@@ -1045,6 +1069,6 @@ until someone fixes the base.
      reviews and why, and any deferred MINOR findings
    - for a large task, the spike branch, kept for reference: ask whether to
      delete it
-5. Set `status: done` in `state.md`.
-6. Leave the branches where they are: push, merge or open a pull request
+6. Set `status: done` in `state.md`.
+7. Leave the branches where they are: push, merge or open a pull request
    only when the user asks.

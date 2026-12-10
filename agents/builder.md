@@ -159,6 +159,12 @@ Build each entry in your batch, in the plan's order:
   the spec doesn't describe, change the spec with a change log entry, add
   it to the test list, and commit the spec change with its test and code.
   Report it.
+- **An entry marked `Measured at the finish: Q<n>`** builds the
+  measurement for that quality target, such as a benchmark and the
+  command that compares its result with the target, and runs it once,
+  briefly, to show it works. Leave the full measurement to the finish,
+  and in `fix` mode too, unless the brief asks for it: the review's fixes
+  would change what it measures.
 - **Tick off each entry** in the rebuild plan's test list once it's
   committed. The plan isn't in git, so this needs no commit.
 - **Run the tests quietly,** and only the ones you're changing until you
