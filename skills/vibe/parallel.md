@@ -18,7 +18,12 @@ every commit in a line, as a run that built one batch at a time would.
    If it lists problems, give them to `vibes:designer` in `plan` mode to
    fix: making one batch wait for another, or moving a change both make
    into a batch both wait for. Done when it lists none.
-2. **Find how many builders this machine can run:**
+2. **Find how many builders this machine can run,** with the command
+   below, every time the width is 2 or more. Never judge it from memory,
+   a note or an earlier run: what a second checkout costs changes as the
+   project's setup does, and one run on Solibre built its batches one at
+   a time for a cost that had fallen from tens of gigabytes to under one
+   megabyte.
 
    ```sh
    "${CLAUDE_PLUGIN_ROOT}/bin/capacity" check --cache .vibes/capacity.json
@@ -32,10 +37,11 @@ every commit in a line, as a run that built one batch at a time would.
      3, and check again. In an attended run, tell the user first that it
      takes about four runs of the gate, and why.
 
-   With a limit of 1, build one batch at a time, as Phase 6 says, and
-   stop reading here.
-3. **Record it** in `state.md`: the limit, and for each batch, once it
-   starts, its worktree and its branch.
+   With a limit of 1, record it as step 3 says, build one batch at a
+   time, as Phase 6 says, and stop reading here.
+3. **Record it** in `state.md`: the line `capacity` printed, the limit,
+   and for each batch, once it starts, its worktree and its branch. A
+   run that builds one batch at a time records why, the same way.
 
 ## Building
 

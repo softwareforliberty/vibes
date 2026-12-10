@@ -865,7 +865,9 @@ below that mention one don't apply.
    `"${CLAUDE_PLUGIN_ROOT}/bin/plan-graph" .vibes/<name>/rebuild-plan.md`
    prints `WIDTH:` 2 or more, read
    `${CLAUDE_PLUGIN_ROOT}/skills/vibe/parallel.md` first: it says when to
-   build batches at once instead, and how. Its brief gives the task, the
+   build batches at once instead, and how. Build one batch at a time
+   then only when its capacity check, run now, gives a limit of 1, or the
+   user asked for it. Its brief gives the task, the
    branches, the paths of the spec, design and rebuild plan, the batch's
    section in the plan, its guides and any the gate doesn't check yet,
    whether it's the first batch, and its report's path,

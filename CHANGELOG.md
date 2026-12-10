@@ -16,6 +16,13 @@ guides behave, and says so under **Changed**.
   `bin/watch-agent` waits instead, printing nothing, for as long as files
   change in the agent's checkout or run directory, and speaks only once
   nothing has changed for three runs of the gate.
+- **A plan that could build batches in parallel always checks the
+  machine first.** When `plan-graph` prints `WIDTH:` 2 or more, the run
+  now runs `bin/capacity` every time and records what it printed in
+  `state.md`, and builds one batch at a time only on a limit of 1 or
+  your say. One Solibre run built its batches one at a time from an old
+  note that a second checkout cost tens of gigabytes; it had fallen to
+  under a megabyte.
 
 ## [0.10.0] - 2026-12-05
 
