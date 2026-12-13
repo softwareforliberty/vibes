@@ -25,12 +25,21 @@ def now() -> str:
 
 
 @contextmanager
-def timed(what: str) -> Iterator[None]:
-    """Print the time before the step, and the time and its seconds after."""
-    print(f"[{now()}] start: {what}", flush=True)
+def timed(what: str, into: list[str] | None = None) -> Iterator[None]:
+    """Print the time before the step, and the time and its seconds after.
+
+    With a list, add the two lines to it instead, for a step run alongside
+    others whose lines would otherwise be mixed with its own.
+    """
+    say = into.append if into is not None else _print
+    say(f"[{now()}] start: {what}")
     began = time.monotonic()
     try:
         yield
     finally:
         seconds = round(time.monotonic() - began)
-        print(f"[{now()}] end: {what} ({seconds} s)", flush=True)
+        say(f"[{now()}] end: {what} ({seconds} s)")
+
+
+def _print(line: str) -> None:
+    print(line, flush=True)

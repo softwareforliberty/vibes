@@ -52,6 +52,16 @@ class TimedTest(unittest.TestCase):
             pass
         self.assertTrue(re.search(r"end: step \(63 s\)", out.getvalue()))
 
+    def test_adds_the_lines_to_a_list_instead_when_given_one(self) -> None:
+        out = io.StringIO()
+        lines: list[str] = []
+        with contextlib.redirect_stdout(out), timing.timed("step", into=lines):
+            pass
+        self.assertEqual(out.getvalue(), "")
+        self.assertEqual(len(lines), 2)
+        self.assertRegex(lines[0], rf"\A{STAMP} start: step\Z")
+        self.assertRegex(lines[1], rf"\A{STAMP} end: step \(\d+ s\)\Z")
+
 
 if __name__ == "__main__":
     unittest.main()
