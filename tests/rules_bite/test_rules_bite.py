@@ -326,6 +326,83 @@ class RulesBiteTest(Project):
         self.assertIn("stuck", result.stderr)
 
 
+# A check that, with the breach there, waits up to 5 seconds for another
+# run of it to start, and says whether it ran alone.
+CHECK_TOGETHER = """#!/bin/sh
+# Guides: languages/SH
+if grep -rn 'core/internal' src/edge; then
+  echo "$$" >> "${ARGS_LOG}"
+  tries=0
+  while [ "$(wc -l < "${ARGS_LOG}")" -lt 2 ] && [ "${tries}" -lt 50 ]; do
+    sleep 0.1
+    tries=$((tries + 1))
+  done
+  [ "$(wc -l < "${ARGS_LOG}")" -ge 2 ] || echo 'ran alone'
+  echo 'edge reaches into core/internal' >&2
+  exit 1
+fi
+"""
+
+
+class ParallelTest(Project):
+    """Several breaches proved at once, each in a worktree of its own."""
+
+    NAMES = ("c-third", "a-first", "b-second")
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.write("scripts/check", CHECK_TOGETHER, executable=True)
+        for name in self.NAMES:
+            self.write(f"scripts/breaches/{name}.patch", BREACH)
+        self.git("add", ".")
+        self.git("commit", "-qm", "Add more breaches")
+
+    def verdicts(self, result: subprocess.CompletedProcess) -> list[str]:
+        return [line for line in result.stdout.splitlines() if "[" not in line]
+
+    def test_proves_breaches_at_once(self) -> None:
+        result = self.bite(env={"VIBES_RULES_BITE_JOBS": "4"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for name in (*self.NAMES, "edge-entry-points"):
+            with self.subTest(name=name):
+                self.assertIn("edge reaches into core/internal", self.log(name))
+                self.assertNotIn("ran alone", self.log(name))
+
+    def test_prints_each_breach_whole_in_the_order_of_their_names(self) -> None:
+        result = self.bite(env={"VIBES_RULES_BITE_JOBS": "4"})
+        lines = result.stdout.splitlines()
+        names = ["a-first", "b-second", "c-third", "edge-entry-points"]
+        self.assertEqual(len(lines), 3 * len(names), result.stdout)
+        for at, name in enumerate(names):
+            path = f"scripts/breaches/{name}.patch"
+            with self.subTest(name=name):
+                self.assertRegex(lines[3 * at], rf"\A{STAMP} start: {path}\Z")
+                self.assertRegex(lines[3 * at + 1], rf"\A{STAMP} end: {path} ")
+                self.assertEqual(lines[3 * at + 2], f"BITES {path}")
+
+    def test_one_job_proves_them_in_turn(self) -> None:
+        result = self.bite(env={"VIBES_RULES_BITE_JOBS": "1"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("ran alone", self.log("a-first"))
+
+    def test_leaves_no_worktree_behind(self) -> None:
+        self.bite(env={"VIBES_RULES_BITE_JOBS": "4"})
+        worktrees = subprocess.run(
+            ["git", "-C", self.repo, "worktree", "list"],
+            text=True,
+            capture_output=True,
+            check=True,
+        ).stdout.splitlines()
+        self.assertEqual(len(worktrees), 1)
+
+    def test_refuses_a_job_count_that_isnt_one_or_more(self) -> None:
+        for jobs in ("0", "two", "-1"):
+            with self.subTest(jobs=jobs):
+                result = self.bite(env={"VIBES_RULES_BITE_JOBS": jobs})
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("VIBES_RULES_BITE_JOBS", result.stderr)
+
+
 class OneCheckTest(Project):
     """Running only the check that catches the breach, for the checkout."""
 

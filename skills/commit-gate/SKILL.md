@@ -636,8 +636,11 @@ container or a volume, or reads state kept there, can use it. Anything it
 shares with the checkout must stay correct while the agent goes on
 working there, such as running `scripts/test-one` at the same time.
 `bin/rules-bite` sets it too, for the checks and the cleanup in its own
-throwaway copy, whatever the gate's mode, so proving a rule again can use
-what the checkout already built rather than starting cold. That copy
+throwaway copies, whatever the gate's mode, so proving a rule again can
+use what the checkout already built rather than starting cold. It proves
+several breaches at once, each in a copy of its own, all standing for
+the same checkout: one for each processor, at most 8, or as many as
+`VIBES_RULES_BITE_JOBS` says, which `1` sets to one at a time. Each copy
 holds a breach, code broken on purpose, so anything shared must keep
 nothing built from it that a later run would take for the real code:
 key what's built by its sources' content, or rebuild what a copy built
@@ -647,7 +650,7 @@ When `scripts/check` starts something that outlives it, such as a
 container named after the folder it runs in, add an executable
 `scripts/check-cleanup` that removes it. The gate runs it in the copy, with
 the same `VIBES_GATE_CHECKOUT`, just before it removes the copy.
-`bin/rules-bite` runs it in its own throwaway copy too, and
+`bin/rules-bite` runs it in each of its own throwaway copies too, and
 `bin/remove-worktree` in each worktree the skills remove, such as the
 audit's and the slow tests'. Its failure is reported, but never blocks the
 commit.

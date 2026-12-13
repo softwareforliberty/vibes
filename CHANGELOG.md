@@ -8,6 +8,16 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Changed
+
+- **`rules-bite` proves breaches in parallel.** A commit that changes
+  `scripts/check` proves every breach again, and each used to wait for
+  the one before: about 70 breaches took 228 seconds on Solibre, mostly
+  start-up. It now proves several at once, each in a throwaway copy of
+  its own: one for each processor, at most 8, or as many as
+  `VIBES_RULES_BITE_JOBS` says. Each breach keeps its log, and its lines
+  are printed whole, in the order of the breaches' names.
+
 ## [0.10.1] - 2026-12-10
 
 ### Changed

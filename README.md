@@ -49,8 +49,10 @@ while holding it to the standards of careful, experienced developers.
   own check, through `scripts/check --only` or `scripts/test-one` where
   it can, still catches it. With `--staged` or `--changed <base>`, it
   proves again only the breaches a commit or a branch could have
-  affected, and checks the rest still fit the code. It's in
-  `lib/rules_bite/`, and its tests in `tests/rules_bite/`.
+  affected, and checks the rest still fit the code. It proves several
+  at once, each in a copy of its own: one for each processor, at most 8,
+  or as `VIBES_RULES_BITE_JOBS` says. It's in `lib/rules_bite/`, and its
+  tests in `tests/rules_bite/`.
 - **`bin/check-all`:** runs `scripts/check --all`, unless the same files
   already passed, as the workflows do alongside each review round of a
   task's rebuild and at the finish. With `--passed`, it only says whether

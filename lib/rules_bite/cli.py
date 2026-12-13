@@ -44,8 +44,10 @@ can: `scripts/test-one` with its Test line, `scripts/check --only` with its
 check, and the whole `scripts/check` otherwise, or when --only exits 2,
 as a script without it does. VIBES_GATE_CHECKOUT names the checkout, as
 in the gate's copy, unless it's already set, so a project's checks can
-use what the checkout has already built. One line is printed for each
-breach:
+use what the checkout has already built. Several breaches are proved
+at once, each in a worktree of its own: as many as the machine has
+processors, at most 8, or as VIBES_RULES_BITE_JOBS says. One line is
+printed for each breach, in the order of their names:
 
     BITES <patch>       the check failed, saying what the patch expects
     MISSED <patch>      the check passed: the rule no longer catches it
@@ -56,7 +58,7 @@ breach:
 Each breach proved again has its line after two with the time its run
 started and the time and seconds it ended (lib/timing), and its output in
 .vibes/rules-bite/<patch>.log, as does a stale breach's reason. When the
-project has an executable scripts/check-cleanup, it runs in the worktree
+project has an executable scripts/check-cleanup, it runs in each worktree
 just before the worktree is removed, to remove what the checks started
 for it, such as a container; a failure is reported but changes no
 verdict. Curly and straight quotes count as the same, since a tool's
@@ -68,12 +70,15 @@ any doesn't, and 2 on an error.
 from __future__ import annotations
 
 import os
+import queue
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Iterable, Sequence
+import threading
+from collections.abc import Sequence
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from pathlib import Path
@@ -96,6 +101,9 @@ NEW_FILE = re.compile(r"^diff --git a/(\S+) b/\S+\nnew file mode ", re.MULTILINE
 # What --only and a script without it exit with on a usage error.
 USAGE_ERROR = 2
 TIMEOUT = 3600
+# How many breaches are proved at once, at most, unless the variable says.
+MOST_JOBS = 8
+JOBS_VARIABLE = "VIBES_RULES_BITE_JOBS"
 USAGE = "usage: rules-bite [--staged | --changed <base>]"
 # Quotes a tool may print curly or straight, depending on the locale, as
 # gfortran does: compared as straight ones.
@@ -329,11 +337,98 @@ def breaches_in(root: Path, commit: str) -> list[Breach]:
     ]
 
 
+def jobs(proving: int) -> int:
+    """How many breaches to prove at once: VIBES_RULES_BITE_JOBS when it's
+    set, and otherwise one for each processor, at most MOST_JOBS; never
+    more than there are to prove.
+    """
+    named = os.environ.get(JOBS_VARIABLE, "")
+    if named:
+        if not named.isdigit() or int(named) < 1:
+            raise ValueError(f"{JOBS_VARIABLE} must be a whole number above 0")
+        wanted = int(named)
+    else:
+        wanted = min(os.cpu_count() or 1, MOST_JOBS)
+    return max(1, min(wanted, proving))
+
+
+class Worktrees:
+    """Throwaway worktrees of the commit, one for each breach being proved
+    at once, each made when first needed and reused after.
+    """
+
+    def __init__(self, root: Path, commit: str, scratch: Path) -> None:
+        self.root = root
+        self.commit = commit
+        self.scratch = scratch
+        self.free: queue.SimpleQueue[Path] = queue.SimpleQueue()
+        self.made: list[Path] = []
+        # git worktree add, run twice at once, can fail on its lock.
+        self.adding = threading.Lock()
+
+    def take(self) -> Path:
+        try:
+            return self.free.get_nowait()
+        except queue.Empty:
+            pass
+        with self.adding:
+            work = self.scratch / f"work-{len(self.made) + 1}"
+            git(
+                "worktree",
+                "add",
+                "--detach",
+                "--quiet",
+                str(work),
+                self.commit,
+                cwd=self.root,
+            )
+            self.made.append(work)
+        return work
+
+    def give_back(self, work: Path) -> None:
+        self.free.put(work)
+
+    def remove(self) -> None:
+        for work in self.made:
+            clean_up(work, "rules-bite")
+            subprocess.run(
+                ["git", "worktree", "remove", "--force", str(work)],
+                cwd=self.root,
+                capture_output=True,
+                check=False,
+            )
+
+
+# A breach's verdict, after the lines with the times its run started and
+# ended, when it ran.
+Outcome = tuple[list[str], str]
+
+
+def prove(worktrees: Worktrees, breach: Breach, patch: Path, log: Path) -> Outcome:
+    """Prove the breach again in a free worktree."""
+    lines: list[str] = []
+    work = worktrees.take()
+    try:
+        with timed(breach.path, into=lines):
+            verdict = run(work, breach, patch, log)
+    finally:
+        worktrees.give_back(work)
+    return lines, verdict
+
+
+def settled(verdict: str) -> Future[Outcome]:
+    """The verdict of a breach that isn't run, as one that is would be."""
+    future: Future[Outcome] = Future()
+    future.set_result(([], verdict))
+    return future
+
+
 def judge(
-    root: Path, commit: str, breaches: Iterable[Breach], proving: frozenset[str]
+    root: Path, commit: str, breaches: Sequence[Breach], proving: frozenset[str]
 ) -> int:
-    """Print a verdict for each breach, proving those named again in a
-    worktree of the commit, and return how many didn't bite or fit.
+    """Print a verdict for each breach, proving those named again in
+    worktrees of the commit, several at once, and return how many didn't
+    bite or fit.
     """
     logs = root / LOGS
     logs.mkdir(parents=True, exist_ok=True)
@@ -341,45 +436,29 @@ def judge(
     if not ignore.exists():
         ignore.write_text("*\n", encoding="utf-8")
     scratch = Path(tempfile.mkdtemp(prefix="rules-bite-"))
-    work = scratch / "work"
-    made = False
-    failed = 0
+    worktrees = Worktrees(root, commit, scratch)
     try:
-        for breach in breaches:
-            patch = scratch / f"{breach.name}.patch"
-            patch.write_bytes(breach.text)
-            log = logs / f"{breach.name}.log"
-            reason = misfit(root, commit, breach, patch)
-            if reason:
-                log.write_text(reason, encoding="utf-8")
-                verdict = "STALE"
-            elif breach.path not in proving:
-                verdict = "UNCHANGED"
-            else:
-                if not made:
-                    git(
-                        "worktree",
-                        "add",
-                        "--detach",
-                        "--quiet",
-                        str(work),
-                        commit,
-                        cwd=root,
-                    )
-                    made = True
-                with timed(breach.path):
-                    verdict = run(work, breach, patch, log)
-            print(f"{verdict} {breach.path}", flush=True)
-            failed += verdict not in ("BITES", "UNCHANGED")
+        with ThreadPoolExecutor(max_workers=jobs(len(proving))) as pool:
+            results: list[Future[Outcome]] = []
+            for breach in breaches:
+                patch = scratch / f"{breach.name}.patch"
+                patch.write_bytes(breach.text)
+                log = logs / f"{breach.name}.log"
+                reason = misfit(root, commit, breach, patch)
+                if reason:
+                    log.write_text(reason, encoding="utf-8")
+                    results.append(settled("STALE"))
+                elif breach.path not in proving:
+                    results.append(settled("UNCHANGED"))
+                else:
+                    results.append(pool.submit(prove, worktrees, breach, patch, log))
+            failed = 0
+            for breach, result in zip(breaches, results):
+                lines, verdict = result.result()
+                print(*lines, f"{verdict} {breach.path}", sep="\n", flush=True)
+                failed += verdict not in ("BITES", "UNCHANGED")
     finally:
-        if made:
-            clean_up(work, "rules-bite")
-            subprocess.run(
-                ["git", "worktree", "remove", "--force", str(work)],
-                cwd=root,
-                capture_output=True,
-                check=False,
-            )
+        worktrees.remove()
         shutil.rmtree(scratch, ignore_errors=True)
     return failed
 
