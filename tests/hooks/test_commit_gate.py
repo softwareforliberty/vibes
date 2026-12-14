@@ -729,6 +729,182 @@ class FullOutputTest(unittest.TestCase):
         self.assertEqual(status, "")
 
 
+# A failed check's line, as the commit-gate skill's check function prints
+# it, then a long wait, logging the waiting process.
+FAIL_THEN_WAIT = (
+    "echo '[2026-12-13 10:00:00] ==> lint failed (0 s):'\n"
+    "echo 'bad style in src/main.sh'\n"
+    'sleep 60 & echo $! >> "${COPY_LOG}"; wait\n'
+    "exit 1\n"
+)
+
+
+class FailFastTest(unittest.TestCase):
+    """A scripts/check with a "# Gate: fail-fast" line is stopped at its
+    first failed check, and the commit blocked then."""
+
+    setUp = CopyTest.setUp
+    git = DocsOnlyTest.git
+    write = DocsOnlyTest.write
+    logged = CopyTest.logged
+    worktrees = CopyTest.worktrees
+
+    def gate(self, gate_line: str, during: str) -> subprocess.CompletedProcess:
+        self.write(
+            "scripts/check",
+            "#!/bin/sh\n# Guides: languages/SH\n" + gate_line + during,
+        )
+        self.git("add", "scripts/check")
+        return subprocess.run(
+            [HOOK],
+            cwd=self.repo,
+            capture_output=True,
+            text=True,
+            check=False,
+            env={**os.environ, "COPY_LOG": self.log},
+        )
+
+    def test_stops_at_the_first_failed_check(self) -> None:
+        for gate_line in ("# Gate: fail-fast\n", "# Gate: copy fail-fast\n"):
+            with self.subTest(gate_line=gate_line):
+                started = time.monotonic()
+                result = self.gate(gate_line, FAIL_THEN_WAIT)
+                self.assertLess(time.monotonic() - started, 30)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("bad style in src/main.sh", result.stderr)
+                self.assertIn("stopped at its first failed check", result.stderr)
+                self.assertTrue(stops(int(self.logged()[-1])))
+                self.assertEqual(len(self.worktrees()), 1)
+
+    def test_a_check_stopped_for_a_failure_is_refused_whatever_it_exits_with(
+        self,
+    ) -> None:
+        result = self.gate(
+            "# Gate: fail-fast\n",
+            "trap 'exit 0' TERM\n" + FAIL_THEN_WAIT.replace("exit 1", "exit 0"),
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("stopped at its first failed check", result.stderr)
+
+    def test_without_the_line_every_check_runs(self) -> None:
+        result = self.gate(
+            "",
+            "echo '==> lint failed (0 s):'\nsleep 3\n"
+            'echo finished >> "${COPY_LOG}"\nexit 1\n',
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(self.logged(), ["finished"])
+        self.assertNotIn("stopped at its first failed check", result.stderr)
+
+    def test_a_passing_check_passes(self) -> None:
+        result = self.gate("# Gate: fail-fast\n", "echo '[t] ok: lint (0 s)'\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+
+class HeartbeatTest(unittest.TestCase):
+    """While scripts/check runs, the gate touches a heartbeat in the
+    checkout, so a watch on the checkout sees the commit is going."""
+
+    setUp = CopyTest.setUp
+    git = DocsOnlyTest.git
+    write = DocsOnlyTest.write
+    logged = CopyTest.logged
+    gate = FailFastTest.gate
+
+    WAIT_FOR_BEAT = (
+        'beat="${VIBES_GATE_CHECKOUT:-${PWD}}/.vibes/commit-gate/heartbeat"\n'
+        "tries=0\n"
+        'while [ ! -e "${beat}" ] && [ "${tries}" -lt 100 ]; do\n'
+        "  sleep 0.1; tries=$((tries + 1))\n"
+        "done\n"
+        '[ -e "${beat}" ] && echo beat >> "${COPY_LOG}"\n'
+        "true\n"
+    )
+
+    def test_beats_while_the_check_runs(self) -> None:
+        for gate_line in ("", "# Gate: copy\n"):
+            with self.subTest(gate_line=gate_line):
+                shutil.rmtree(os.path.join(self.repo, ".vibes"), ignore_errors=True)
+                result = self.gate(gate_line, self.WAIT_FOR_BEAT)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.logged()[-1], "beat")
+
+
+class KeptLogsTest(unittest.TestCase):
+    """check.log keeps the last run's output, and check.log.1 to .5 the
+    five runs before it."""
+
+    setUp = CopyTest.setUp
+    git = DocsOnlyTest.git
+    write = DocsOnlyTest.write
+    gate = FailFastTest.gate
+
+    def test_keeps_the_five_runs_before_the_last(self) -> None:
+        count = os.path.join(self.repo, ".git", "count")
+        for _ in range(7):
+            self.gate(
+                "",
+                f'n=$(($(cat "{count}" 2>/dev/null || echo 0) + 1))\n'
+                f'echo "$n" > "{count}"; echo "run $n"; exit 1\n',
+            )
+        folder = os.path.join(self.repo, ".vibes", "commit-gate")
+        kept = {}
+        for name in sorted(os.listdir(folder)):
+            if name.startswith("check.log"):
+                with open(os.path.join(folder, name), encoding="utf-8") as stream:
+                    kept[name] = stream.read()
+        self.assertEqual(
+            kept,
+            {
+                "check.log": "run 7\n",
+                "check.log.1": "run 6\n",
+                "check.log.2": "run 5\n",
+                "check.log.3": "run 4\n",
+                "check.log.4": "run 3\n",
+                "check.log.5": "run 2\n",
+            },
+        )
+
+
+class FailedChecksShownTest(unittest.TestCase):
+    """A failed run shows the first and last lines of each failed check's
+    output, rather than only the run's last lines."""
+
+    setUp = CopyTest.setUp
+    git = DocsOnlyTest.git
+    write = DocsOnlyTest.write
+    gate = FailFastTest.gate
+
+    def test_shows_the_ends_of_each_failed_check(self) -> None:
+        result = self.gate(
+            "",
+            "echo 'early noise'\n"
+            "echo '[2026-12-13 10:00:00] ==> format failed (3 s):'\n"
+            'i=1; while [ "$i" -le 400 ]; do echo "diff $i"; i=$((i + 1)); done\n'
+            "echo '[2026-12-13 10:00:04] ok: types (1 s)'\n"
+            "echo '==> duplication failed: it ended with status 1'\n"
+            "echo 'copied block in src/a.sh'\n"
+            "echo 'Failed: format duplication'\n"
+            "exit 1\n",
+        )
+        self.assertEqual(result.returncode, 1)
+        shown = result.stderr.splitlines()
+        self.assertNotIn("early noise", shown)
+        self.assertIn("[2026-12-13 10:00:00] ==> format failed (3 s):", shown)
+        self.assertIn("diff 1", shown)
+        self.assertIn("diff 149", shown)
+        self.assertNotIn("diff 150", shown)
+        self.assertNotIn("diff 351", shown)
+        self.assertIn("diff 352", shown)
+        self.assertIn("[2026-12-13 10:00:04] ok: types (1 s)", shown)
+        self.assertIn(
+            "... 202 lines left out; all are in .vibes/commit-gate/check.log",
+            shown,
+        )
+        self.assertIn("copied block in src/a.sh", shown)
+        self.assertIn("Failed: format duplication", shown)
+
+
 class RunsLogTest(unittest.TestCase):
     """Each run of scripts/check adds a line to .vibes/commit-gate/runs.log:
     when it ended, the branch, where and how it checked, its seconds and its

@@ -17,6 +17,25 @@ guides behave, and says so under **Changed**.
   its own: one for each processor, at most 8, or as many as
   `VIBES_RULES_BITE_JOBS` says. Each breach keeps its log, and its lines
   are printed whole, in the order of the breaches' names.
+- **A gate can stop at its first failed check.** A `# Gate: fail-fast`
+  line in `scripts/check`, or `# Gate: copy fail-fast`, has the gate stop
+  the run as soon as a check prints its `==> <name> failed (` line, and
+  block the commit then. One Solibre commit waited 67 minutes for a
+  clang-tidy and a test run after a format check had failed in 3 seconds.
+  Add it only when every such line means the run will fail: a run it
+  stops is always blocked.
+- **A commit's long gate counts as progress.** While its checks run, the
+  gate touches `.vibes/commit-gate/heartbeat` in the checkout every 2
+  seconds, so `bin/watch-agent` no longer reports `NO PROGRESS` for a
+  builder whose commit is an hour into a slow gate, and nobody stops it.
+- **The gate keeps its last six runs' output.** `check.log` holds the
+  last, and `check.log.1` to `check.log.5` the five before it, so a slow
+  run's step times survive the next commit.
+- **A failed gate shows each failed check, not just the run's end.** It
+  prints the first 150 and last 50 lines of each failed check's output,
+  saying how many it left out, rather than the run's last 60 lines, which
+  could be all formatter diff and miss the check that failed first. The
+  whole output stays in `check.log`.
 
 ## [0.10.1] - 2026-12-10
 

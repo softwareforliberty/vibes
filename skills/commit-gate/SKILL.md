@@ -50,8 +50,11 @@ whose code is thrown away, and files git ignores.
    that starts using a new language or tool midway, such as a C++ project
    that adds a Python script or a Dockerfile, can't commit those files
    until the gate checks them too.
-5. It runs `scripts/check` and blocks the commit if it fails, showing the end
-   of its output and keeping all of it in `.vibes/commit-gate/check.log`.
+5. It runs `scripts/check` and blocks the commit if it fails, showing the
+   first 150 and last 50 lines of each failed check's output, from its
+   `==> <name> failed` line, or the run's last 60 lines when no line
+   names one. It keeps all of it in `.vibes/commit-gate/check.log`, and
+   the five runs before in `check.log.1` to `check.log.5`, newest first.
    Each run adds a line to `.vibes/commit-gate/runs.log`, with when it
    ended, the branch, whether it checked a copy or the checkout, full or
    static, its seconds and whether it passed.
@@ -654,6 +657,32 @@ the same `VIBES_GATE_CHECKOUT`, just before it removes the copy.
 `bin/remove-worktree` in each worktree the skills remove, such as the
 audit's and the slow tests'. Its failure is reported, but never blocks the
 commit.
+
+## Stopping at the first failure
+
+By default the gate waits for `scripts/check` to end, so a format check
+that fails in seconds is reported only once every check after it has run,
+which on a slow project can be an hour. A `# Gate: fail-fast` line in
+`scripts/check` has the gate stop it, and everything it started, as soon
+as its output has a failed check's line, as the `check` function in
+[Step 2](#step-2-write-scriptscheck) prints it, such as
+`[2026-12-13 10:00:00] ==> lint failed (3 s):`, and block the commit then.
+It looks every 2 seconds. A run stopped that way is always blocked,
+whatever it exits with, and the checks after the failure don't run, so the
+next run may find more. It goes with `copy` on one line, as in
+`# Gate: copy fail-fast`.
+
+Add the line only when every such line means `scripts/check` will fail.
+A script that prints the lines of steps inside a check whether the check
+passes or not, such as a boot it retries, might print one for a step whose
+check still passes, and the gate would then refuse a commit that should go
+through. Leave the line out when the checks are quick enough to wait for:
+one run that names every failure is then worth more.
+
+While `scripts/check` runs, in the checkout or a copy, the gate touches
+`.vibes/commit-gate/heartbeat` in the checkout every 2 seconds, so a watch
+on the checkout, such as the vibe skill's, sees a long commit is still
+going.
 
 ## Rules for every commit
 

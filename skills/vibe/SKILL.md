@@ -123,7 +123,9 @@ one you start:
    ```
 
    It prints nothing and keeps running for as long as files change under
-   those paths, outside `.git`. It ends, and so reports, only once nothing
+   those paths, outside `.git`. The commit gate touches
+   `.vibes/commit-gate/heartbeat` in the checkout every 2 seconds while
+   its checks run, so a commit waiting on a long gate counts as progress. It ends, and so reports, only once nothing
    has changed for the minutes given: three times one run of the
    project's gate, the `wall` of `.vibes/capacity.json`'s `single` run
    when there is one, and at least 30 minutes. Never use a timer that

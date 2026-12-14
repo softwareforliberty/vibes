@@ -921,8 +921,10 @@ Once it exists, the gate:
 - blocks a commit with a file no guide covers, until a `# No guide:` line
   lists it, so a file is never quietly left unchecked
 - runs `scripts/check` before each commit, and blocks the commit if it fails,
-  showing the end of its output and keeping all of it in
-  `.vibes/commit-gate/check.log`; for a commit of documents only, such as
+  showing the first and last lines of each failed check's output and
+  keeping all of it in `.vibes/commit-gate/check.log`, and the five runs
+  before in `check.log.1` to `.5`; a `# Gate: fail-fast` line stops it at
+  the first failed check; for a commit of documents only, such as
   a spec or a license file, it runs `scripts/check --static`, without the
   tests
 - adds a line for each run to `.vibes/commit-gate/runs.log`, with when it

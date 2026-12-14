@@ -268,7 +268,8 @@ exception to one, to make it pass on the base's findings.
   type costs seconds, not a whole run. Read `scripts/check` once, and the
   seconds each check took in the last gate run's log,
   `.vibes/commit-gate/check.log` here or in the main checkout, such as
-  `ok: secrets (1 s)`. Before each commit, run each check that took a
+  `ok: secrets (1 s)`, or in an earlier run's, `check.log.1` to
+  `check.log.5`, when the last stopped at its first failed check. Before each commit, run each check that took a
   few seconds, other than the tests, with `scripts/check --only <name>`,
   quietly, and always the type checks. Drop one whose `--only` run takes
   far longer than its check, as when it starts a container first. When
