@@ -5,7 +5,7 @@
 # with no mode to see its tests. It runs the test it's changing with
 # scripts/test-one, the gate runs scripts/check on each commit,
 # `scripts/check --only <name>` stays open for the gate's quick checks
-# before a commit, and --all (or --static) for the end of a batch.
+# before a commit, and --all and --static for whoever runs them.
 # Every other agent, and the main agent, may run the gate as they like.
 
 set -euo pipefail
@@ -103,9 +103,9 @@ main() {
     [[ -x "${root}/scripts/test-one" ]] || continue
     refuse "don't run scripts/check to see your tests: run only the ones" \
       "you're changing, with scripts/test-one <test>... (with no test, it" \
-      "lists what it can run). The gate runs scripts/check on every" \
-      "commit, and you run scripts/check --all once, when your batch is" \
-      "done."
+      "lists what it can run), and one of the gate's checks with" \
+      "scripts/check --only <name>. The gate runs scripts/check on every" \
+      "commit, and the main agent runs the slow tests."
   done < <(bare_checks "${command}" "${cwd}")
 }
 

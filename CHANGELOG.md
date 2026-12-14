@@ -14,6 +14,10 @@ guides behave, and says so under **Changed**.
   refused it as a run of the whole gate, though the builder is told to
   run the gate's quick checks that way before each commit. A Solibre
   builder rebuilt those checks by hand instead.
+- **The test-one hook no longer sends builders to the slow tests.**
+  Its refusal told a builder to run `scripts/check --all` when its batch
+  was done, though since 0.7.0 the main agent runs them once per build:
+  about 43 minutes a run on Solibre.
 
 ## [0.10.2] - 2026-12-14
 
