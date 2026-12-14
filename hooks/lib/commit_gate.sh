@@ -27,7 +27,9 @@
 #
 # While scripts/check runs, the gate touches .vibes/commit-gate/heartbeat in
 # the checkout every few seconds, so a watch on the checkout, such as
-# bin/watch-agent's, sees the commit is still going.
+# bin/watch-agent's, sees the commit is still going. It stops once the run
+# has taken twice as long as the slowest in runs.log, so that a stuck
+# check goes quiet and the watch reports it.
 
 # shellcheck source=hooks/lib/guides.sh
 source "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/guides.sh"
@@ -52,8 +54,12 @@ readonly GATE_LOGS_KEPT=5
 # print, to show each failed check's lines.
 readonly GATE_FAILED_RE='^(\[[^]]*\] )?==> .+ failed \('
 readonly GATE_REPORTED_RE='==> .+ failed( |:|$)'
-# Touched while scripts/check runs, to show the commit is still going.
+# Touched while scripts/check runs, to show the commit is still going, for
+# twice as long as the slowest run in runs.log, within these bounds, in
+# seconds.
 readonly GATE_HEARTBEAT=".vibes/commit-gate/heartbeat"
+readonly GATE_HEARTBEAT_LEAST=1800
+readonly GATE_HEARTBEAT_MOST=14400
 # A line for each run, and the most lines it keeps; the oldest go first.
 readonly GATE_RUNS_LOG=".vibes/commit-gate/runs.log"
 readonly GATE_RUNS_KEEP=500
@@ -247,20 +253,40 @@ gate::staged() {
   git ls-files --stage | git hash-object --stdin
 }
 
-# Watches the running check: touches the heartbeat each time, and stops the
-# check, and everything it started, as soon as what's staged differs from
-# the fingerprint given, when there is one, or, with fail-fast, its output
-# has a failed check's line. The gate then refuses the commit, as
-# gate::check_staged_unchanged says, or as the check's failure does,
-# without waiting for the check's end.
+# Prints how many seconds the heartbeat beats for: twice the slowest run
+# in runs.log, from GATE_HEARTBEAT_LEAST to GATE_HEARTBEAT_MOST. A check
+# that runs longer is likely stuck, and its watch should see it go quiet.
+gate::heartbeat_seconds() {
+  local slowest=0
+  if [[ -f "${GATE_RUNS_LOG}" ]]; then
+    slowest="$(awk '
+      { seconds = $(NF - 1); sub(/s$/, "", seconds)
+        if (seconds + 0 > most) most = seconds + 0 }
+      END { print most + 0 }
+    ' "${GATE_RUNS_LOG}")" || slowest=0
+  fi
+  slowest=$((slowest * 2))
+  ((slowest >= GATE_HEARTBEAT_LEAST)) || slowest="${GATE_HEARTBEAT_LEAST}"
+  ((slowest <= GATE_HEARTBEAT_MOST)) || slowest="${GATE_HEARTBEAT_MOST}"
+  printf '%s\n' "${slowest}"
+}
+
+# Watches the running check: touches the heartbeat, for as long as the
+# seconds given, and stops the check, and everything it started, as soon
+# as what's staged differs from the fingerprint given, when there is one,
+# or, with fail-fast, its output has a failed check's line. The gate then
+# refuses the commit, as gate::check_staged_unchanged says, or as the
+# check's failure does, without waiting for the check's end.
 # Arguments:
 #   The check's process group, the fingerprint from gate::staged or "",
-#   and 1 for fail-fast or 0.
+#   1 for fail-fast or 0, and the seconds the heartbeat beats for.
 gate::watch_check() {
-  local group="$1" staged="$2" fail_fast="$3"
-  local heartbeat="${PWD}/${GATE_HEARTBEAT}"
+  local group="$1" staged="$2" fail_fast="$3" beats="$4"
+  local heartbeat="${PWD}/${GATE_HEARTBEAT}" began="${SECONDS}"
   while sleep "${GATE_WATCH_SECONDS}"; do
-    touch -- "${heartbeat}" 2>/dev/null || true
+    if ((SECONDS - began < beats)); then
+      touch -- "${heartbeat}" 2>/dev/null || true
+    fi
     if [[ -n "${staged}" && "$(gate::staged)" != "${staged}" ]]; then
       kill -TERM -- "-${group}" 2>/dev/null || true
       return 0
@@ -329,6 +355,7 @@ gate::check_watched() {
   "${run[@]}" "$@" </dev/null >"${GATE_OUTPUT_FILE}" 2>&1 &
   GATE_CHECK_GROUP=$!
   gate::watch_check "${GATE_CHECK_GROUP}" "${staged}" "${fail_fast}" \
+    "$(gate::heartbeat_seconds)" \
     </dev/null >/dev/null 2>&1 &
   GATE_WATCH_GROUP=$!
   set +m

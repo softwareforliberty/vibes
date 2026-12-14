@@ -830,6 +830,71 @@ class HeartbeatTest(unittest.TestCase):
                 self.assertEqual(self.logged()[-1], "beat")
 
 
+LIBRARY = os.path.join(ROOT, "hooks", "lib", "commit_gate.sh")
+
+
+def library(script: str, cwd: str, *args: str) -> str:
+    """Runs a bash script with the gate's library sourced, in cwd, and
+    returns what it printed."""
+    return subprocess.run(
+        ["bash", "-c", f'source "{LIBRARY}"; {script}', "bash", *args],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+
+
+class HeartbeatLimitTest(unittest.TestCase):
+    """The heartbeat beats for twice the slowest run in runs.log, from 30
+    minutes to 4 hours, so a stuck check goes quiet and its watch speaks."""
+
+    def setUp(self) -> None:
+        self.repo = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.repo)
+        os.makedirs(os.path.join(self.repo, ".vibes", "commit-gate"))
+
+    def seconds(self, *runs: int) -> int:
+        if runs:
+            with open(
+                os.path.join(self.repo, ".vibes", "commit-gate", "runs.log"),
+                "w",
+                encoding="utf-8",
+            ) as stream:
+                for run in runs:
+                    stream.write(f"2026-12-14 10:00 vibe/a copy full {run}s passed\n")
+        return int(library("gate::heartbeat_seconds", self.repo))
+
+    def test_twice_the_slowest_run(self) -> None:
+        self.assertEqual(self.seconds(600, 1412, 900), 2824)
+
+    def test_at_least_half_an_hour(self) -> None:
+        self.assertEqual(self.seconds(), 1800)
+        self.assertEqual(self.seconds(60), 1800)
+
+    def test_at_most_four_hours(self) -> None:
+        self.assertEqual(self.seconds(20000), 14400)
+
+    def beats(self, seconds: int) -> bool:
+        """Whether a watch that beats for the seconds given touches the
+        heartbeat in its first 5 seconds."""
+        library(
+            'GATE_OUTPUT_FILE=/dev/null; gate::watch_check 999999 "" 0 "$1" &'
+            " sleep 5; kill $!",
+            self.repo,
+            str(seconds),
+        )
+        return os.path.exists(
+            os.path.join(self.repo, ".vibes", "commit-gate", "heartbeat")
+        )
+
+    def test_beats_within_its_time(self) -> None:
+        self.assertTrue(self.beats(100))
+
+    def test_stops_beating_after_it(self) -> None:
+        self.assertFalse(self.beats(0))
+
+
 class KeptLogsTest(unittest.TestCase):
     """check.log keeps the last run's output, and check.log.1 to .5 the
     five runs before it."""

@@ -41,6 +41,9 @@ guides behave, and says so under **Changed**.
   gate touches `.vibes/commit-gate/heartbeat` in the checkout every 2
   seconds, so `bin/watch-agent` no longer reports `NO PROGRESS` for a
   builder whose commit is an hour into a slow gate, and nobody stops it.
+  It stops once the run has taken twice as long as the slowest in
+  `runs.log`, from 30 minutes to 4 hours, so a stuck check still goes
+  quiet and its watch still reports it.
 - **The gate keeps its last six runs' output.** `check.log` holds the
   last, and `check.log.1` to `check.log.5` the five before it, so a slow
   run's step times survive the next commit.

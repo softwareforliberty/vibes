@@ -682,7 +682,9 @@ one run that names every failure is then worth more.
 While `scripts/check` runs, in the checkout or a copy, the gate touches
 `.vibes/commit-gate/heartbeat` in the checkout every 2 seconds, so a watch
 on the checkout, such as the vibe skill's, sees a long commit is still
-going.
+going. It stops once the run has taken twice as long as the slowest in
+`runs.log`, at least 30 minutes and at most 4 hours, so a check that's
+stuck goes quiet, and the watch reports it.
 
 ## Rules for every commit
 
