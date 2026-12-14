@@ -8,6 +8,8 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-14
+
 ### Added
 
 - **`bin/watch-gate` reports each failed check while the gate runs.**
@@ -1025,7 +1027,8 @@ The first versioned release.
 - **A worked example** of a large, unattended run, in
   [`docs/example/`](docs/example/README.md).
 
-[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.10.2...HEAD
+[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.10.3...HEAD
+[0.10.3]: https://github.com/softwareforliberty/vibes/compare/v0.10.2...v0.10.3
 [0.10.2]: https://github.com/softwareforliberty/vibes/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/softwareforliberty/vibes/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/softwareforliberty/vibes/compare/v0.9.9...v0.10.0
