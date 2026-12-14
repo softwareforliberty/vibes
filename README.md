@@ -70,6 +70,10 @@ while holding it to the standards of careful, experienced developers.
   word: it waits as long as files change in the agent's checkout, and
   speaks only once nothing has for the minutes given. It's in
   `lib/watch_agent/`, and its tests in `tests/watch_agent/`.
+- **`bin/watch-gate`:** waits while a commit's gate runs, and reports the
+  next check that fails as soon as the gate prints it, so a builder can
+  fix it while the gate goes on. It's in `bin/watch-gate`, on the gate's
+  library, and its tests in `tests/watch_gate/`.
 - **`bin/tracker`:** reaches the project's issue tracker through the
   commands it names in `.vibes-tracker`, only as you approved them, as
   [Your issue tracker](#your-issue-tracker) says. It's in `lib/tracker/`,
@@ -924,8 +928,9 @@ Once it exists, the gate:
 - runs `scripts/check` before each commit, and blocks the commit if it fails,
   showing the first and last lines of each failed check's output and
   keeping all of it in `.vibes/commit-gate/check.log`, and the five runs
-  before in `check.log.1` to `.5`; a `# Gate: fail-fast` line stops it at
-  the first failed check; for a commit of documents only, such as
+  before in `check.log.1` to `.5`; while it runs, `bin/watch-gate`
+  reports each failed check as it comes, and a `# Gate: fail-fast` line
+  stops it at the first; for a commit of documents only, such as
   a spec or a license file, it runs `scripts/check --static`, without the
   tests
 - adds a line for each run to `.vibes/commit-gate/runs.log`, with when it

@@ -315,12 +315,35 @@ exception to one, to make it pass on the base's findings.
   report what you were waiting for.
 - **While a commit runs, work on only when the gate checks a copy.** When
   `scripts/check` has a `# Gate: copy` line, the gate checks a copy of
-  what's staged. Run `git commit` in the shell's background mode and start
-  your next entry while it runs: write files and run their tests, but
-  stage nothing and start no other commit until it reports, since the gate
-  stops and refuses a commit whose staged files change. `git rm` and
-  `git mv` stage too, so delete and move files with plain `rm` and `mv`,
-  and stage them with the next commit. If it refuses the commit,
+  what's staged. Run `git commit` in the shell's background mode, and
+  beside it, also in background mode,
+  `"${CLAUDE_PLUGIN_ROOT}/bin/watch-gate"`, which reports the first check
+  that fails as soon as the gate prints it. Start your next entry while
+  they run: write files and run their tests, but stage nothing and start
+  no other commit until the commit reports, since the gate stops and
+  refuses a commit whose staged files change. `git rm` and `git mv` stage
+  too, so delete and move files with plain `rm` and `mv`, and stage them
+  with the next commit.
+  - **When `watch-gate` reports `FAILED <k>`,** the commit will be
+    refused, but the gate goes on, to find any other failure. Fix the one
+    reported now, in the working tree, without staging it: reproduce it
+    with `scripts/test-one` or `scripts/check --only <name>`, fix it and
+    see it pass. Start `watch-gate --seen <k>` in background mode to hear
+    of the next.
+  - **Once you've fixed every failure reported so far,** stage the fixes,
+    and nothing else, at once: the gate then stops within seconds rather
+    than spend longer on a commit it will refuse, and the commit reports
+    it refused. Stop `watch-gate` where the host lets you, and commit
+    again. Work for your next entry can stay unstaged, but if a file you
+    need to fix also holds some, stage nothing: wait for the commit's
+    report, and fix it as below.
+  - **Wait for `watch-gate`, never on the gate's output:** don't read it
+    between your steps or in a loop. `ENDED` means the gate finished
+    without another failure, and `NO GATE` that the gate started none,
+    such as for a commit it had passed already; the commit's own report
+    follows.
+
+  If the commit is refused for a failure you haven't fixed yet,
   set the new work aside with
   `git stash push --keep-index --include-untracked`, fix the refused
   commit and commit it, then run `git stash pop`, resolve any conflict

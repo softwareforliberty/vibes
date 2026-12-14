@@ -905,13 +905,14 @@ class ScanOutputTest(unittest.TestCase):
         self.path = os.path.join(self.dir, "output")
         self.text = b""
 
-    def add(self, text: str) -> tuple[int, int]:
+    def scan(self, text: str) -> list[int]:
         """Adds text to the output and scans what's new since the last
-        scan, returning whether it found a failure and where it got to."""
+        scan, returning where it got to, then where each failed check's
+        line it found starts."""
         self.text += text.encode()
         with open(self.path, "wb") as stream:
             stream.write(self.text)
-        found, scanned = library(
+        scanned, *found = library(
             'gate::scan_output "$1" "$2" "$3"',
             self.dir,
             self.path,
@@ -919,7 +920,13 @@ class ScanOutputTest(unittest.TestCase):
             str(len(self.text)),
         ).split()
         self.scanned = int(scanned)
-        return int(found), self.scanned
+        return [self.scanned, *map(int, found)]
+
+    def add(self, text: str) -> tuple[int, int]:
+        """As scan, returning whether it found a failure and where it got
+        to."""
+        scanned, *found = self.scan(text)
+        return int(bool(found)), scanned
 
     def test_finds_a_failed_checks_line(self) -> None:
         for line in (
@@ -952,6 +959,13 @@ class ScanOutputTest(unittest.TestCase):
 
     def test_counts_bytes_not_characters(self) -> None:
         self.assertEqual(self.add("caf\u00e9\n"), (0, 6))
+
+    def test_says_where_each_failed_checks_line_starts(self) -> None:
+        self.assertEqual(
+            self.scan("ok\n==> a failed (1 s):\nwhy\n==> b failed (2 s):\n"),
+            [47, 3, 27],
+        )
+        self.assertEqual(self.scan("more\n==> c failed (3 s):\n"), [72, 52])
 
 
 class KeptLogsTest(unittest.TestCase):

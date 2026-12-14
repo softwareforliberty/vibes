@@ -8,6 +8,19 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Added
+
+- **`bin/watch-gate` reports each failed check while the gate runs.**
+  While `scripts/check` runs, the gate names its output in
+  `.vibes/commit-gate/live`, and `watch-gate` reports the next check that
+  fails as soon as the gate prints it. A builder whose commit is checked
+  in a copy now runs it beside the commit, fixes each failure while the
+  run goes on to find the rest, then stages its fixes, which stops the
+  run, and commits again. One run then finds every failure, where
+  fail-fast takes a run for each: on Solibre, a 3-second format failure
+  no longer waits 67 minutes to be seen. `# Gate: fail-fast` stays for
+  projects that would rather free the machine at once.
+
 ## [0.10.2] - 2026-12-14
 
 ### Changed

@@ -658,26 +658,41 @@ the same `VIBES_GATE_CHECKOUT`, just before it removes the copy.
 audit's and the slow tests'. Its failure is reported, but never blocks the
 commit.
 
-## Stopping at the first failure
+## Seeing each failure as it comes
 
 By default the gate waits for `scripts/check` to end, so a format check
 that fails in seconds is reported only once every check after it has run,
-which on a slow project can be an hour. A `# Gate: fail-fast` line in
-`scripts/check` has the gate stop it, and everything it started, as soon
-as its output has a failed check's line, as the `check` function in
-[Step 2](#step-2-write-scriptscheck) prints it, such as
-`[2026-12-13 10:00:00] ==> lint failed (3 s):`, and block the commit then.
-It looks every 2 seconds. A run stopped that way is always blocked,
-whatever it exits with, and the checks after the failure don't run, so the
-next run may find more. It goes with `copy` on one line, as in
-`# Gate: copy fail-fast`.
+which on a slow project can be an hour. While it runs, the gate names the
+run's output in `.vibes/commit-gate/live` in the checkout, and
+`bin/watch-gate` reports each check that fails as soon as its line, as
+the `check` function in [Step 2](#step-2-write-scriptscheck) prints it,
+appears, such as `[2026-12-13 10:00:00] ==> lint failed (3 s):`, with the
+check's output. When the gate checks a copy, as
+[Checking a copy](#checking-a-copy) says, the agent that committed can
+fix each failure while the run goes on to find the rest, and once it has
+fixed all it was told of, stage the fixes, which stops the run within
+seconds, and commit again. The builder works this way.
 
-Add the line only when every such line means `scripts/check` will fail.
-A script that prints the lines of steps inside a check whether the check
+## Stopping at the first failure
+
+A `# Gate: fail-fast` line in `scripts/check` has the gate stop it, and
+everything it started, as soon as its output has a failed check's line,
+and block the commit then, without waiting for the agent. It looks every
+2 seconds. A run stopped that way is always blocked, whatever it exits
+with, and the checks after the failure don't run, so the next run may
+find more. It goes with `copy` on one line, as in `# Gate: copy fail-fast`.
+
+Watching each failure as it comes, above, usually serves better: one run
+finds every failure while the agent fixes them, where fail-fast takes a
+run for each. Add the line when the machine matters more, as when several
+builders share it, and a run that will be refused should give up its
+processors at once.
+
+Add it only when every such line means `scripts/check` will fail. A
+script that prints the lines of steps inside a check whether the check
 passes or not, such as a boot it retries, might print one for a step whose
 check still passes, and the gate would then refuse a commit that should go
-through. Leave the line out when the checks are quick enough to wait for:
-one run that names every failure is then worth more.
+through.
 
 While `scripts/check` runs, in the checkout or a copy, the gate touches
 `.vibes/commit-gate/heartbeat` in the checkout every 2 seconds, so a watch

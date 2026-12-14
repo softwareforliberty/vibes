@@ -30,6 +30,11 @@
 # bin/watch-agent's, sees the commit is still going. It stops once the run
 # has taken twice as long as the slowest in runs.log, so that a stuck
 # check goes quiet and the watch reports it.
+#
+# While scripts/check runs, .vibes/commit-gate/live in the checkout names
+# the gate's process and the file the check's output goes to, so that
+# bin/watch-gate can report each failed check as soon as it's printed, and
+# a builder can start fixing it while the run goes on.
 
 # shellcheck source=hooks/lib/guides.sh
 source "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/guides.sh"
@@ -58,6 +63,9 @@ readonly GATE_REPORTED_RE='==> .+ failed( |:|$)'
 # twice as long as the slowest run in runs.log, within these bounds, in
 # seconds.
 readonly GATE_HEARTBEAT=".vibes/commit-gate/heartbeat"
+# Names, while scripts/check runs, the gate's process id, then the file its
+# output goes to, one a line.
+readonly GATE_LIVE=".vibes/commit-gate/live"
 readonly GATE_HEARTBEAT_LEAST=1800
 readonly GATE_HEARTBEAT_MOST=14400
 # A line for each run, and the most lines it keeps; the oldest go first.
@@ -93,6 +101,7 @@ GATE_CHECK_GROUP=""
 GATE_WATCH_GROUP=""
 GATE_OUTPUT_FILE=""
 GATE_STOPPED_FILE=""
+GATE_LIVE_FILE=""
 
 # The variables that point git at a repository, an index or its objects.
 # scripts/check runs without them, so the git commands in a project's tests
@@ -272,10 +281,11 @@ gate::heartbeat_seconds() {
 }
 
 # Reads the output file given, from the byte given to the size given, and
-# prints 1 when a failed check's line is in it, or 0, then the byte to read
-# from next time: after its last whole line, so that a line still being
-# written is read again once it's whole. Only the new part is read, since a
-# long run's output can grow to megabytes.
+# prints the byte to read from next time, after its last whole line, so
+# that a line still being written is read again once it's whole; then the
+# byte each failed check's line it read starts at, if any, all on one
+# line. Only the new part is read, since a long run's output can grow to
+# megabytes.
 gate::scan_output() {
   local file="$1" from="$2" size="$3" whole=0
   # The read ends a line when its last byte is a newline, which $(...)
@@ -286,16 +296,19 @@ gate::scan_output() {
       -v from="${from}" '
         # The pattern comes in the environment, since -v would take its
         # backslashes for escapes.
-        BEGIN { failed = ENVIRON["FAILED"] }
+        BEGIN { failed = ENVIRON["FAILED"]; at = from }
+        function take(line) {
+          if (line ~ failed) starts[++found] = at
+          at += length(line) + 1
+        }
         # A line followed by another is whole.
-        NR > 1 { read += length(last) + 1; if (last ~ failed) found = 1 }
+        NR > 1 { take(last) }
         { last = $0 }
         END {
-          if (NR && whole) {
-            read += length(last) + 1
-            if (last ~ failed) found = 1
-          }
-          print found + 0, from + read
+          if (NR && whole) take(last)
+          printf "%d", at
+          for (i = 1; i <= found; i++) printf " %d", starts[i]
+          print ""
         }
       '
 }
@@ -325,9 +338,10 @@ gate::watch_check() {
     size="$(wc -c <"${GATE_OUTPUT_FILE}")" || continue
     size="${size//[[:space:]]/}"
     ((size > scanned)) || continue
-    read -r found scanned \
+    # found is the rest of the line: where each failed check's line starts.
+    read -r scanned found \
       < <(gate::scan_output "${GATE_OUTPUT_FILE}" "${scanned}" "${size}")
-    if ((found)); then
+    if [[ -n "${found}" ]]; then
       : >"${GATE_STOPPED_FILE}"
       kill -TERM -- "-${group}" 2>/dev/null || true
       return 0
@@ -348,8 +362,10 @@ gate::stop_check() {
   GATE_CHECK_GROUP=""
   [[ -z "${GATE_OUTPUT_FILE}" ]] || rm -f -- "${GATE_OUTPUT_FILE}"
   [[ -z "${GATE_STOPPED_FILE}" ]] || rm -f -- "${GATE_STOPPED_FILE}"
+  [[ -z "${GATE_LIVE_FILE}" ]] || rm -f -- "${GATE_LIVE_FILE}"
   GATE_OUTPUT_FILE=""
   GATE_STOPPED_FILE=""
+  GATE_LIVE_FILE=""
 }
 
 # Returns 0 when scripts/check asks, on a "# Gate: fail-fast" line, to be
@@ -387,6 +403,9 @@ gate::check_watched() {
   GATE_OUTPUT_FILE="$(mktemp "${TMPDIR:-/tmp}/vibes-gate-output-XXXXXX")" \
     || return 1
   GATE_STOPPED_FILE="${GATE_OUTPUT_FILE}.stopped"
+  GATE_LIVE_FILE="${PWD}/${GATE_LIVE}"
+  printf '%s\n%s\n' "${BASHPID}" "${GATE_OUTPUT_FILE}" >"${GATE_LIVE_FILE}" \
+    || GATE_LIVE_FILE=""
   set -m
   "${run[@]}" "$@" </dev/null >"${GATE_OUTPUT_FILE}" 2>&1 &
   GATE_CHECK_GROUP=$!

@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+#
+# Waits while a commit's gate checks it, and reports the next failed check
+# as soon as the gate's output shows it, so that a builder can start fixing
+# it while the gate goes on:
+#
+#   watch-gate [--seen <n>] [<checkout>]
+#
+# The checkout is the current repository's unless named. The gate names
+# its running check's output in .vibes/commit-gate/live there
+# (hooks/lib/commit_gate.sh); watch-gate waits up to a minute for it to
+# appear, so it can start alongside the commit. It counts a failed check's
+# line as the commit-gate skill's check function prints it, such as
+# "[2026-12-13 10:00:00] ==> lint failed (3 s):", and with --seen, skips the
+# first n, those already reported. It prints nothing while it waits, then
+# one of:
+#
+#   FAILED <k>: <the failed check's line>, then the check's lines so far
+#   ENDED       the gate ended without another failed check
+#   NO GATE     no check started within a minute
+#
+# Exits 1 for FAILED, 0 for ENDED, 3 for NO GATE and 2 on misuse. It ends
+# with the gate's process, not its check, so that its end and the commit's
+# own report, which says how the gate ended, come together. VIBES_WATCH_GATE_POLL_SECONDS (2) and
+# VIBES_WATCH_GATE_START_SECONDS (60) change how often it looks and how
+# long it waits for a check to start, for the tests.
+
+set -euo pipefail
+
+LIB="$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/../hooks/lib"
+readonly LIB
+# shellcheck source=hooks/lib/commit_gate.sh
+source "${LIB}/commit_gate.sh"
+
+readonly POLL_SECONDS="${VIBES_WATCH_GATE_POLL_SECONDS:-2}"
+readonly START_SECONDS="${VIBES_WATCH_GATE_START_SECONDS:-60}"
+# The most lines of a failed check printed; the rest are in check.log once
+# the gate ends.
+readonly SHOWN_LINES=200
+
+usage() {
+  printf 'usage: watch-gate [--seen <n>] [<checkout>]\n' >&2
+  exit 2
+}
+
+# Waits for the live file given to appear, for up to START_SECONDS.
+# Returns 1 when it doesn't.
+wait_for_start() {
+  local live="$1" began="${SECONDS}"
+  until [[ -s "${live}" ]]; do
+    ((SECONDS - began < START_SECONDS)) || return 1
+    sleep "${POLL_SECONDS}"
+  done
+}
+
+# Prints the failed check whose line starts at the byte given of the output
+# file given: its lines up to the next failed check's, at most SHOWN_LINES.
+show_failure() {
+  local output="$1" at="$2"
+  tail -c +"$((at + 1))" -- "${output}" \
+    | awk -v failed="${GATE_REPORTED_RE}" -v most="${SHOWN_LINES}" \
+      -v saved="${GATE_LOG}" '
+        NR > 1 && $0 ~ failed { exit }
+        ++shown <= most { print; next }
+        { more++ }
+        END {
+          if (more) {
+            printf "... %d more lines so far; all will be in %s\n", more, saved
+          }
+        }
+      '
+}
+
+# Watches the run the live file given names, and reports the failed check
+# after the number given, or the run's end.
+watch() {
+  local live="$1" seen="$2" pid output scanned=0 size found
+  local -a starts=() new=()
+  # BSD sed takes no --; the path is absolute, so it can't be an option.
+  pid="$(sed -n 1p "${live}")"
+  output="$(sed -n 2p "${live}")"
+  while kill -0 "${pid}" 2>/dev/null; do
+    # The gate removes the output once its check ends, then goes on, such
+    # as to prove the project's boundary rules.
+    if size="$(wc -c <"${output}" 2>/dev/null)" \
+      && size="${size//[[:space:]]/}" \
+      && ((size > scanned)); then
+      # found is the rest of the line: where each failed line starts.
+      read -r scanned found \
+        < <(gate::scan_output "${output}" "${scanned}" "${size}")
+      read -r -a new <<<"${found}"
+      starts+=("${new[@]}")
+      if ((${#starts[@]} > seen)); then
+        # The check's lines follow its failed line in a moment.
+        sleep "${POLL_SECONDS}"
+        printf 'FAILED %d: ' "$((seen + 1))"
+        show_failure "${output}" "${starts[seen]}"
+        return 1
+      fi
+    fi
+    sleep "${POLL_SECONDS}"
+  done
+  printf 'ENDED\n'
+}
+
+main() {
+  local seen=0 checkout="" live
+  while (($# > 0)); do
+    case "$1" in
+      --seen)
+        (($# >= 2)) && [[ "$2" =~ ^[0-9]+$ ]] || usage
+        seen="$2"
+        shift 2
+        ;;
+      -*) usage ;;
+      *)
+        [[ -z "${checkout}" ]] || usage
+        checkout="$1"
+        shift
+        ;;
+    esac
+  done
+  if [[ -z "${checkout}" ]]; then
+    checkout="$(git rev-parse --show-toplevel 2>/dev/null)" || usage
+  fi
+  [[ -d "${checkout}" ]] || usage
+  live="${checkout}/${GATE_LIVE}"
+  if ! wait_for_start "${live}"; then
+    printf 'NO GATE\n'
+    return 3
+  fi
+  watch "${live}" "${seen}"
+}
+
+main "$@"
