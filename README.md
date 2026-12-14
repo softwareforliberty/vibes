@@ -799,8 +799,9 @@ The plugin provides:
 - **The test-one hook,** which keeps the builder's test-first steps fast: in
   a project with `scripts/test-one`, it refuses `scripts/check` with no mode
   from `vibes:builder`, and points it to `scripts/test-one <test>`. The
-  builder still runs `scripts/check --all` when its batch is done, and the
-  gate still runs on every commit; other agents and you are never held.
+  builder may still run one check with `scripts/check --only <name>`, as
+  it does before each commit, and the gate still runs on every commit;
+  other agents and you are never held.
 - **The guide check hook.** The first time an agent, or each subagent, writes a
   kind of file in a conversation without having read its guide, it names the
   guide for it, and warns when the project's gate doesn't check that guide yet.

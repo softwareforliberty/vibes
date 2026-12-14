@@ -79,6 +79,8 @@ class BuilderTest(unittest.TestCase):
         for command in (
             "scripts/check --all",
             "scripts/check --static",
+            "scripts/check --only 'c++ format'",
+            "scripts/check --only=lint",
             "JOBS=2 scripts/check --all 2>&1 | tail",
             "scripts/test-one tests/test_a.py",
             "scripts/check-file src/a.py",

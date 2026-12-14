@@ -3,8 +3,9 @@
 # PreToolUse hook that keeps the builder's test-first steps fast: in a
 # project with scripts/test-one, vibes' builder may not run scripts/check
 # with no mode to see its tests. It runs the test it's changing with
-# scripts/test-one, the gate runs scripts/check on each commit, and
-# `scripts/check --all` (or --static) stays open for the end of a batch.
+# scripts/test-one, the gate runs scripts/check on each commit,
+# `scripts/check --only <name>` stays open for the gate's quick checks
+# before a commit, and --all (or --static) for the end of a batch.
 # Every other agent, and the main agent, may run the gate as they like.
 
 set -euo pipefail
@@ -69,7 +70,7 @@ bare_checks() {
     has_mode=""
     for word in "${words[@]:i+1}"; do
       case "${word}" in
-        --all | --static) has_mode=1 ;;
+        --all | --static | --only | --only=*) has_mode=1 ;;
         *) ;;
       esac
     done

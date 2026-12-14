@@ -8,6 +8,13 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Builders may run `scripts/check --only <name>`.** The test-one hook
+  refused it as a run of the whole gate, though the builder is told to
+  run the gate's quick checks that way before each commit. A Solibre
+  builder rebuilt those checks by hand instead.
+
 ## [0.10.2] - 2026-12-14
 
 ### Changed
