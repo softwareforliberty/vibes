@@ -9,8 +9,10 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # The date and time that lib/timing prints around a step.
@@ -401,6 +403,37 @@ class ParallelTest(Project):
                 result = self.bite(env={"VIBES_RULES_BITE_JOBS": jobs})
                 self.assertEqual(result.returncode, 2)
                 self.assertIn("VIBES_RULES_BITE_JOBS", result.stderr)
+
+
+class JobsTest(unittest.TestCase):
+    """How many breaches are proved at once."""
+
+    def jobs(self, processors: int, proving: int, named: str = "") -> int:
+        sys.path.insert(0, os.path.join(ROOT, "lib"))
+        self.addCleanup(sys.path.remove, os.path.join(ROOT, "lib"))
+        from rules_bite import cli
+
+        environ = {k: v for k, v in os.environ.items() if k != "VIBES_RULES_BITE_JOBS"}
+        if named:
+            environ["VIBES_RULES_BITE_JOBS"] = named
+        with (
+            mock.patch.dict(os.environ, environ, clear=True),
+            mock.patch.object(cli.os, "cpu_count", return_value=processors),
+        ):
+            return cli.jobs(proving)
+
+    def test_one_for_each_processor(self) -> None:
+        self.assertEqual(self.jobs(processors=2, proving=70), 2)
+
+    def test_at_most_four_on_a_large_machine(self) -> None:
+        self.assertEqual(self.jobs(processors=16, proving=70), 4)
+
+    def test_never_more_than_there_are_to_prove(self) -> None:
+        self.assertEqual(self.jobs(processors=16, proving=3), 3)
+        self.assertEqual(self.jobs(processors=16, proving=0), 1)
+
+    def test_the_variable_names_any_number(self) -> None:
+        self.assertEqual(self.jobs(processors=2, proving=70, named="12"), 12)
 
 
 class OneCheckTest(Project):

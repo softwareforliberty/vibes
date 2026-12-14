@@ -27,8 +27,9 @@ guides behave, and says so under **Changed**.
   `scripts/check` proves every breach again, and each used to wait for
   the one before: about 70 breaches took 228 seconds on Solibre, mostly
   start-up. It now proves several at once, each in a throwaway copy of
-  its own: one for each processor, at most 8, or as many as
-  `VIBES_RULES_BITE_JOBS` says. Each breach keeps its log, and its lines
+  its own: one for each processor, at most 4, or as many as
+  `VIBES_RULES_BITE_JOBS` says. The limit keeps it from crowding out
+  another builder's gate, which `bin/capacity` didn't plan for. Each breach keeps its log, and its lines
   are printed whole, in the order of the breaches' names.
 - **A gate can stop at its first failed check.** A `# Gate: fail-fast`
   line in `scripts/check`, or `# Gate: copy fail-fast`, has the gate stop

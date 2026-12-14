@@ -642,7 +642,7 @@ working there, such as running `scripts/test-one` at the same time.
 throwaway copies, whatever the gate's mode, so proving a rule again can
 use what the checkout already built rather than starting cold. It proves
 several breaches at once, each in a copy of its own, all standing for
-the same checkout: one for each processor, at most 8, or as many as
+the same checkout: one for each processor, at most 4, or as many as
 `VIBES_RULES_BITE_JOBS` says, which `1` sets to one at a time. Each copy
 holds a breach, code broken on purpose, so anything shared must keep
 nothing built from it that a later run would take for the real code:

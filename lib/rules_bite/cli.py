@@ -46,7 +46,7 @@ as a script without it does. VIBES_GATE_CHECKOUT names the checkout, as
 in the gate's copy, unless it's already set, so a project's checks can
 use what the checkout has already built. Several breaches are proved
 at once, each in a worktree of its own: as many as the machine has
-processors, at most 8, or as VIBES_RULES_BITE_JOBS says. One line is
+processors, at most 4, or as VIBES_RULES_BITE_JOBS says. One line is
 printed for each breach, in the order of their names:
 
     BITES <patch>       the check failed, saying what the patch expects
@@ -101,8 +101,10 @@ NEW_FILE = re.compile(r"^diff --git a/(\S+) b/\S+\nnew file mode ", re.MULTILINE
 # What --only and a script without it exit with on a usage error.
 USAGE_ERROR = 2
 TIMEOUT = 3600
-# How many breaches are proved at once, at most, unless the variable says.
-MOST_JOBS = 8
+# How many breaches are proved at once, at most, unless the variable says:
+# a gate that bin/capacity didn't count runs them, perhaps beside another
+# builder's.
+MOST_JOBS = 4
 JOBS_VARIABLE = "VIBES_RULES_BITE_JOBS"
 USAGE = "usage: rules-bite [--staged | --changed <base>]"
 # Quotes a tool may print curly or straight, depending on the locale, as
