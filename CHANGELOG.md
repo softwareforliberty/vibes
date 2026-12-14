@@ -36,7 +36,8 @@ guides behave, and says so under **Changed**.
   block the commit then. One Solibre commit waited 67 minutes for a
   clang-tidy and a test run after a format check had failed in 3 seconds.
   Add it only when every such line means the run will fail: a run it
-  stops is always blocked.
+  stops is always blocked. It reads only the output added since its
+  last look.
 - **A commit's long gate counts as progress.** While its checks run, the
   gate touches `.vibes/commit-gate/heartbeat` in the checkout every 2
   seconds, so `bin/watch-agent` no longer reports `NO PROGRESS` for a

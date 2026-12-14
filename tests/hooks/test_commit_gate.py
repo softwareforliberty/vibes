@@ -895,6 +895,65 @@ class HeartbeatLimitTest(unittest.TestCase):
         self.assertFalse(self.beats(0))
 
 
+class ScanOutputTest(unittest.TestCase):
+    """Fail-fast reads only the output added since its last look, and only
+    whole lines."""
+
+    def setUp(self) -> None:
+        self.dir = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.dir)
+        self.path = os.path.join(self.dir, "output")
+        self.text = b""
+
+    def add(self, text: str) -> tuple[int, int]:
+        """Adds text to the output and scans what's new since the last
+        scan, returning whether it found a failure and where it got to."""
+        self.text += text.encode()
+        with open(self.path, "wb") as stream:
+            stream.write(self.text)
+        found, scanned = library(
+            'gate::scan_output "$1" "$2" "$3"',
+            self.dir,
+            self.path,
+            str(getattr(self, "scanned", 0)),
+            str(len(self.text)),
+        ).split()
+        self.scanned = int(scanned)
+        return int(found), self.scanned
+
+    def test_finds_a_failed_checks_line(self) -> None:
+        for line in (
+            "[2026-12-14 10:00:00] ==> lint failed (3 s):\n",
+            "==> c++ format failed (3 s):\n",
+        ):
+            with self.subTest(line=line):
+                self.scanned = 0
+                self.text = b""
+                self.assertEqual(self.add("[t] ok: types (1 s)\n" + line)[0], 1)
+
+    def test_other_lines_are_not_failures(self) -> None:
+        for line in (
+            "[t] ok: lint (3 s)\n",
+            "  the test said: ==> lint failed (3 s):\n",
+            "==> duplication failed: it ended with status 1\n",
+        ):
+            with self.subTest(line=line):
+                self.scanned = 0
+                self.text = b""
+                self.assertEqual(self.add(line)[0], 0)
+
+    def test_reads_on_from_where_it_got_to(self) -> None:
+        self.assertEqual(self.add("[t] ok: types (1 s)\n"), (0, 20))
+        self.assertEqual(self.add("[t] ==> lint failed (3 s):\n")[0], 1)
+
+    def test_a_line_still_being_written_is_read_again_once_whole(self) -> None:
+        self.assertEqual(self.add("[t] ok: a (1 s)\n==> lint fai"), (0, 16))
+        self.assertEqual(self.add("led (3 s):\n"), (1, 39))
+
+    def test_counts_bytes_not_characters(self) -> None:
+        self.assertEqual(self.add("caf\u00e9\n"), (0, 6))
+
+
 class KeptLogsTest(unittest.TestCase):
     """check.log keeps the last run's output, and check.log.1 to .5 the
     five runs before it."""

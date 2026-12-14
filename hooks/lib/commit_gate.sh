@@ -271,6 +271,35 @@ gate::heartbeat_seconds() {
   printf '%s\n' "${slowest}"
 }
 
+# Reads the output file given, from the byte given to the size given, and
+# prints 1 when a failed check's line is in it, or 0, then the byte to read
+# from next time: after its last whole line, so that a line still being
+# written is read again once it's whole. Only the new part is read, since a
+# long run's output can grow to megabytes.
+gate::scan_output() {
+  local file="$1" from="$2" size="$3" whole=0
+  # The read ends a line when its last byte is a newline, which $(...)
+  # strips.
+  [[ -n "$(tail -c +"${size}" -- "${file}" | head -c 1)" ]] || whole=1
+  tail -c +"$((from + 1))" -- "${file}" | head -c "$((size - from))" \
+    | FAILED="${GATE_FAILED_RE}" LC_ALL=C awk -v whole="${whole}" \
+      -v from="${from}" '
+        # The pattern comes in the environment, since -v would take its
+        # backslashes for escapes.
+        BEGIN { failed = ENVIRON["FAILED"] }
+        # A line followed by another is whole.
+        NR > 1 { read += length(last) + 1; if (last ~ failed) found = 1 }
+        { last = $0 }
+        END {
+          if (NR && whole) {
+            read += length(last) + 1
+            if (last ~ failed) found = 1
+          }
+          print found + 0, from + read
+        }
+      '
+}
+
 # Watches the running check: touches the heartbeat, for as long as the
 # seconds given, and stops the check, and everything it started, as soon
 # as what's staged differs from the fingerprint given, when there is one,
@@ -283,6 +312,7 @@ gate::heartbeat_seconds() {
 gate::watch_check() {
   local group="$1" staged="$2" fail_fast="$3" beats="$4"
   local heartbeat="${PWD}/${GATE_HEARTBEAT}" began="${SECONDS}"
+  local scanned=0 size found
   while sleep "${GATE_WATCH_SECONDS}"; do
     if ((SECONDS - began < beats)); then
       touch -- "${heartbeat}" 2>/dev/null || true
@@ -291,7 +321,13 @@ gate::watch_check() {
       kill -TERM -- "-${group}" 2>/dev/null || true
       return 0
     fi
-    if ((fail_fast)) && grep -qE -- "${GATE_FAILED_RE}" "${GATE_OUTPUT_FILE}"; then
+    ((fail_fast)) || continue
+    size="$(wc -c <"${GATE_OUTPUT_FILE}")" || continue
+    size="${size//[[:space:]]/}"
+    ((size > scanned)) || continue
+    read -r found scanned \
+      < <(gate::scan_output "${GATE_OUTPUT_FILE}" "${scanned}" "${size}")
+    if ((found)); then
       : >"${GATE_STOPPED_FILE}"
       kill -TERM -- "-${group}" 2>/dev/null || true
       return 0
