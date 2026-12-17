@@ -146,11 +146,12 @@ class WatchGateTest(unittest.TestCase):
         )
 
     def test_ends_with_the_gate_not_its_check(self) -> None:
+        # The check's output goes when it ends; the live file stays while
+        # the gate goes on, such as to prove the boundary rules.
         self.start_gate()
         watcher = self.watch()
         self.say("[t] ok: format (0 s)\n")
         time.sleep(0.3)
-        os.remove(self.live)
         os.remove(self.output)
         time.sleep(0.3)
         self.assertIsNone(watcher.poll())
