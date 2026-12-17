@@ -468,6 +468,95 @@ class LooseningTest(unittest.TestCase):
         self.assertEqual(self.decision(), "")
 
 
+class WatchReminderTest(unittest.TestCase):
+    """A commit run in the background, whose gate checks a copy inside
+    git, reminds the agent to start watch-gate beside it."""
+
+    def setUp(self) -> None:
+        self.repo = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.repo)
+        self.git("init", "-q", "-b", "main")
+        self.write(
+            "scripts/check",
+            LOOSENING_CHECK.replace("set -euo", "# Gate: copy\nset -euo"),
+        )
+        os.chmod(os.path.join(self.repo, "scripts", "check"), 0o755)
+        self.git("add", ".")
+        self.git(
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "commit",
+            "-q",
+            "--no-verify",
+            "-m",
+            "Add the checks",
+        )
+        self.write(".git/hooks/pre-commit", "# vibes-commit-gate\n")
+        self.write("notes.md", "notes\n")
+        self.git("add", "notes.md")
+
+    git = DocsOnlyTest.git
+    write = DocsOnlyTest.write
+
+    def note(self, *, background: bool = True, cwd: str = "") -> str:
+        """The note the hook gives the agent for a commit, or "" for none."""
+        event = {
+            "tool_name": "Bash",
+            "cwd": cwd or self.repo,
+            "tool_input": {
+                "command": f"git -C {self.repo} commit -m 'Add the notes'",
+                "run_in_background": background,
+            },
+        }
+        result = subprocess.run(
+            [os.path.join(ROOT, "hooks", "claude_commit_gate")],
+            input=json.dumps(event),
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        if not result.stdout.strip():
+            return ""
+        return json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+
+    def test_a_background_commit_is_reminded(self) -> None:
+        note = self.note()
+        self.assertIn(f'"{os.path.join(ROOT, "bin", "watch-gate")}" in', note)
+        self.assertIn("background mode now", note)
+
+    def test_another_checkout_is_named(self) -> None:
+        other = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, other)
+        self.assertIn(f'watch-gate" "{self.repo}" in', self.note(cwd=other))
+
+    def test_no_reminder(self) -> None:
+        self.assertEqual(self.note(background=False), "")
+        os.remove(os.path.join(self.repo, ".git", "hooks", "pre-commit"))
+        # Without the git hook, the gate runs, and passes, before the
+        # commit starts.
+        self.assertEqual(self.note(), "")
+
+    def test_no_reminder_when_the_gate_checks_the_checkout(self) -> None:
+        self.write("scripts/check", LOOSENING_CHECK + ": more\n")
+        self.git("add", "scripts/check")
+        self.assertEqual(self.note(), "")
+
+    def test_follows_a_loosening_note(self) -> None:
+        self.write(
+            "scripts/check",
+            LOOSENING_CHECK.replace("set -euo", "# Gate: copy\nset -euo").replace(
+                ": test unit\n", ""
+            ),
+        )
+        self.git("add", "scripts/check")
+        note = self.note()
+        self.assertIn("`: test unit`", note)
+        self.assertIn("\n\nvibes: the gate checks a copy", note)
+
+
 class ChangedWhileCheckingTest(unittest.TestCase):
     """A file that changes while scripts/check runs, as when an agent goes
     on editing during a slow gate, refuses the commit."""

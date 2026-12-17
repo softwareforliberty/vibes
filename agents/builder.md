@@ -322,7 +322,8 @@ exception to one, to make it pass on the base's findings.
   what's staged. Run `git commit` in the shell's background mode, and
   beside it, also in background mode,
   `"${CLAUDE_PLUGIN_ROOT}/bin/watch-gate"`, which reports the first check
-  that fails as soon as the gate prints it. Start your next entry while
+  that fails as soon as the gate prints it: the commit hook reminds you,
+  with its path. Start your next entry while
   they run: write files and run their tests, but stage nothing and start
   no other commit until the commit reports, since the gate stops and
   refuses a commit whose staged files change. `git rm` and `git mv` stage

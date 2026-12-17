@@ -73,8 +73,10 @@ while holding it to the standards of careful, experienced developers.
   `lib/watch_agent/`, and its tests in `tests/watch_agent/`.
 - **`bin/watch-gate`:** waits while a commit's gate runs, and reports the
   next check that fails as soon as the gate prints it, so a builder can
-  fix it while the gate goes on. It's in `bin/watch-gate`, on the gate's
-  library, and its tests in `tests/watch_gate/`.
+  fix it while the gate goes on; the commit hook reminds an agent to
+  start it beside a commit run in the background. It's in
+  `bin/watch-gate`, on the gate's library, and its tests in
+  `tests/watch_gate/`.
 - **`bin/tracker`:** reaches the project's issue tracker through the
   commands it names in `.vibes-tracker`, only as you approved them, as
   [Your issue tracker](#your-issue-tracker) says. It's in `lib/tracker/`,

@@ -696,7 +696,9 @@ check's output. When the gate checks a copy, as
 [Checking a copy](#checking-a-copy) says, the agent that committed can
 fix each failure while the run goes on to find the rest, and once it has
 fixed all it was told of, stage the fixes, which stops the run within
-seconds, and commit again. The builder works this way.
+seconds, and commit again. The builder works this way, and when an
+agent runs a commit in the background, Claude Code's commit hook reminds
+it to start `watch-gate` beside it.
 
 ## Stopping at the first failure
 
