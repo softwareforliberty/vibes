@@ -8,6 +8,52 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+## [0.10.4] - 2026-12-17
+
+### Changed
+
+- **The gate proves again only the rules a `scripts/check` edit reaches.**
+  A commit that changed `scripts/check` had `rules-bite` prove every
+  breach again: about 115 seconds a commit on Solibre, where a vibe adds
+  a check in most commits. `rules-bite --staged` now reads both versions
+  of the script and proves only the breaches whose checks the change
+  reaches, through each check's line and the functions and variables it
+  uses. A change to what every check runs, or one it can't read, still
+  proves them all. Over Solibre's last 40 commits to `scripts/check`, it
+  proves 1,652 breaches where the gate proved 3,342. The vibe's last
+  `rules-bite --changed` still proves every breach when the branch
+  changed `scripts/check`, which catches what the reading misses. Write
+  each check's name in quotes on its `check` line, as the commit-gate
+  skill now says, for the gate to map it.
+- **The note about a gate change says "changes", not "loosens".** A
+  removed or changed line of `scripts/check` may tighten the gate, such
+  as making cppcheck fail on any finding, so the note says the commit
+  changes the gate and may loosen it. It counts an unstaged edit only
+  when the command stages it, such as with `git add` or a path given to
+  `git commit`, so it no longer reports edits the commit leaves out.
+- **Stash by name.** The gate's advice, the builder's and the
+  atomic-commits skill's now name the stash and bring it back by that
+  name. Every worktree of a repository shares one stash, so a bare
+  `git stash pop` could take another worktree's entry.
+- **Three lessons from Solibre's source-layout vibe.** A comparison that
+  takes seconds or minutes runs right after the batch that changes what
+  it compares, not at the finish. A timed audit step that failed while a
+  gate, `rules-bite` or a build ran is run again alone before it counts.
+  The builder commits moved files on their own before editing them.
+
+### Fixed
+
+- **Making a breach patch no longer stops a running gate.** `git add -N`
+  for a new file changed the fingerprint a copy-mode gate watches, so it
+  stopped as if what's staged had changed: 111 seconds lost on Solibre,
+  and a whole run late in a long one. Intent-to-add entries never reach
+  the commit, and now don't count.
+- **The gate stays live while it proves the rules.**
+  `.vibes/commit-gate/live` and the heartbeat ended with `scripts/check`,
+  though the gate goes on to run `rules-bite`, for up to about 2.5
+  minutes on Solibre, so a watch took the gate for ended or stuck. Both
+  now last until the whole gate ends.
+
 ## [0.10.3] - 2026-12-14
 
 ### Added
@@ -1027,7 +1073,8 @@ The first versioned release.
 - **A worked example** of a large, unattended run, in
   [`docs/example/`](docs/example/README.md).
 
-[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.10.3...HEAD
+[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.10.4...HEAD
+[0.10.4]: https://github.com/softwareforliberty/vibes/compare/v0.10.3...v0.10.4
 [0.10.3]: https://github.com/softwareforliberty/vibes/compare/v0.10.2...v0.10.3
 [0.10.2]: https://github.com/softwareforliberty/vibes/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/softwareforliberty/vibes/compare/v0.10.0...v0.10.1
