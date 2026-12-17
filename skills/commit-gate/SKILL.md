@@ -700,6 +700,13 @@ seconds, and commit again. The builder works this way, and when an
 agent runs a commit in the background, Claude Code's commit hook reminds
 it to start `watch-gate` beside it.
 
+`watch-gate` hears of a failure only from that line, which the `check`
+function prints once a check ends. A check that runs in batches, such as
+a linter run on one group of files after another, would be reported only
+once its last batch ends, which can be many minutes after the first one
+failed. Have such a check print a line of the same form as soon as a batch
+fails, followed by that batch's output, and go on with the rest.
+
 ## Stopping at the first failure
 
 A `# Gate: fail-fast` line in `scripts/check` has the gate stop it, and
@@ -728,6 +735,13 @@ on the checkout, such as the vibe skill's, sees a long commit is still
 going. It stops once the run has taken twice as long as the slowest in
 `runs.log`, at least 30 minutes and at most 4 hours, so a check that's
 stuck goes quiet, and the watch reports it.
+
+That heartbeat covers only the gate. A check run outside it, such as
+`scripts/check --only <name>`, may change nothing in the checkout for
+many minutes while its work runs somewhere else, such as in a container,
+and the watch would report the agent stuck. When a step can run that
+long out of sight, have `scripts/check` touch a file in the checkout,
+such as one in an ignored `build/` folder, every minute while it runs.
 
 ## Rules for every commit
 
