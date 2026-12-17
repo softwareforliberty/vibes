@@ -795,7 +795,7 @@ The plugin provides:
   `vibes:retrospective` and the reviewers, such as `vibes:security-reviewer` and
   `vibes:project-docs-reviewer`.
 - **The commit gate hook,** which runs before every `git commit` the agent
-  makes, and tells the agent when one loosens the gate.
+  makes, and tells the agent when one may loosen the gate.
 - **The check-file hook,** which formats and lints each file an agent
   writes, as soon as it's written, in projects with `scripts/check-file`.
   It also checks the files a shell command changes, except a command that
@@ -971,14 +971,17 @@ Once it exists, the gate:
   staged files and mode, as when you retry after git refused the commit's
   message: git runs the gate before it reads the message
 - in an agent's session, also blocks `git commit -a` and `--no-verify`
-- in an agent's session, tells the agent when a commit loosens the gate
-  itself, so its report says so: one that deletes `scripts/check` or
+- in an agent's session, tells the agent when a commit may loosen the
+  gate itself, so its report says so: one that deletes `scripts/check` or
   `scripts/check-file`, makes either not executable, removes or changes a
   line so that a word of it is lost, such as a check, an option or a
   guide, or lets a failure pass, such as with `|| true` or an early
   `exit`. It never asks you or refuses the commit, so an unattended run
-  keeps going. Extending the gate keeps every word, and rewrapping a
-  command across lines keeps them too, so neither is mentioned
+  keeps going. A removed line may tighten the gate instead, so the note
+  says the commit changes the gate, not that it loosens it. Only what the
+  commit takes counts: an unstaged edit only when the command stages it.
+  Extending the gate keeps every word, and rewrapping a command across
+  lines keeps them too, so neither is mentioned
 
 `scripts/check` runs its static checks first, and stops before the tests
 if any fail, since the tests are the slow part. It runs only the fast

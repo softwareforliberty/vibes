@@ -283,8 +283,8 @@ LOOSENING_CHECK_FILE = """#!/usr/bin/env bash
 
 
 class LooseningTest(unittest.TestCase):
-    """The Claude Code hook lets a commit that loosens the gate through
-    without asking anyone, and tells the agent what it loosened, so the
+    """The Claude Code hook lets a commit that may loosen the gate through
+    without asking anyone, and tells the agent what it changed, so the
     agent can say so in its report. One that extends the gate passes
     without a word."""
 
@@ -348,8 +348,16 @@ class LooseningTest(unittest.TestCase):
     def test_dropping_a_check_is_noted(self) -> None:
         self.edit(": test unit\n", "")
         reason = self.decision()
-        self.assertIn("loosens the commit gate", reason)
+        self.assertIn("changes the commit gate", reason)
         self.assertIn("scripts/check: removes or changes `: test unit`", reason)
+
+    def test_a_removed_line_is_not_called_a_loosening(self) -> None:
+        # It may tighten the gate instead, as when a line that let a
+        # failure pass goes.
+        self.edit(": test unit\n", "")
+        reason = self.decision()
+        self.assertNotIn("loosens", reason)
+        self.assertIn("may tighten the gate rather than loosen it", reason)
 
     def test_dropping_an_option_or_a_guide_is_noted(self) -> None:
         for old, new in (
@@ -372,7 +380,7 @@ class LooseningTest(unittest.TestCase):
         ):
             with self.subTest(new=new):
                 self.edit(old, new)
-                self.assertIn("loosens the commit gate", self.decision())
+                self.assertIn("changes the commit gate", self.decision())
                 self.git("checkout", "HEAD", "--", "scripts/check")
 
     def test_the_note_asks_for_a_report(self) -> None:
@@ -414,6 +422,34 @@ class LooseningTest(unittest.TestCase):
         self.assertIn(
             "`: test unit`", self.decision("git add scripts/check && git commit -m x")
         )
+
+    def test_unstaged_edits_count_only_when_the_command_stages_them(
+        self,
+    ) -> None:
+        # As when a builder goes on editing scripts/check while a commit of
+        # something else, checked in a copy, runs.
+        self.write(".git/hooks/pre-commit", "# vibes-commit-gate\n")
+        self.write("scripts/check", LOOSENING_CHECK.replace(": test unit\n", ""))
+        self.write("notes.md", "notes\n")
+        self.git("add", "notes.md")
+        for command in (
+            "git commit -m 'Add the notes'",
+            "git commit -q -m \"$(cat <<'EOF'\nAdd the notes\n\nIt's done.\nEOF\n)\"",
+            "git status && git commit --author 'A <a@example.com>' -m x",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(self.decision(command), "")
+        # The hook refuses -a and --all before it gets this far.
+        for command in (
+            "git commit -m x scripts/check",
+            "git commit -m x -- scripts/check",
+            "git commit -i -m x scripts",
+            "git add -A && git commit -m x",
+            "git stage scripts && git commit -m x",
+            "git commit -m 'unbalanced",
+        ):
+            with self.subTest(command=command):
+                self.assertIn("`: test unit`", self.decision(command))
 
     def test_spike_branches_are_left_alone(self) -> None:
         self.git("checkout", "-q", "-b", "spike/x")

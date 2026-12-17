@@ -1,11 +1,16 @@
-"""Finds changes that would loosen a repository's commit gate.
+"""Finds changes that may loosen a repository's commit gate.
 
-    python3 -I -S gate_loosening.py <directory>
+    python3 -I -S gate_loosening.py [--command] <directory>
 
 Compares scripts/check and scripts/check-file at HEAD with the index and
-the working tree, and prints one line for each loosening: the file deleted,
-its executable bit dropped, a line removed whose words no added line in the
-same file keeps, or a line added that can end the checks early. A line
+the working tree, and prints one line for each change that may loosen the
+gate: the file deleted, its executable bit dropped, a line removed whose
+words no added line in the same file keeps, or a line added that can end
+the checks early. With --command, it reads the shell command that commits
+on stdin, and compares the working tree only when the command may stage
+what's there, such as with git add, or a path given to git commit: other
+unstaged edits aren't part of the commit. A command it can't read counts
+as staging. A line
 ending in a backslash is joined to the next, so rewrapping a command
 doesn't count. Extending
 the gate keeps every word, such as adding a guide to the "# Guides:" line
@@ -22,6 +27,8 @@ spike branch, where the gate doesn't run.
 
 import difflib
 import os
+import re
+import shlex
 import subprocess
 import sys
 from collections import Counter
@@ -46,6 +53,74 @@ IGNORES_FAILURE = (
 # First words of an added line that can end the checks early or stop a
 # failure from ending them.
 ENDS_EARLY = ("exit", "return")
+# git's commands that can stage the working tree's changes.
+STAGES = frozenset(
+    {
+        "add",
+        "am",
+        "apply",
+        "checkout",
+        "cherry-pick",
+        "merge",
+        "mv",
+        "pull",
+        "read-tree",
+        "rebase",
+        "reset",
+        "restore",
+        "revert",
+        "rm",
+        "stage",
+        "stash",
+        "switch",
+        "update-index",
+    }
+)
+# git's options that come before the command and take a value.
+GIT_VALUE_OPTIONS = frozenset(
+    {
+        "-C",
+        "-c",
+        "--git-dir",
+        "--work-tree",
+        "--namespace",
+        "--exec-path",
+        "--config-env",
+        "--super-prefix",
+    }
+)
+# git commit's options that stage what's in the working tree.
+COMMIT_STAGES = frozenset(
+    {"-a", "--all", "-i", "--include", "-o", "--only", "-p", "--patch"}
+)
+COMMIT_STAGES_SHORT = "aiop"
+# git commit's options that take the next word as their value.
+COMMIT_VALUES = frozenset(
+    {
+        "-m",
+        "--message",
+        "-F",
+        "--file",
+        "-c",
+        "--reedit-message",
+        "-C",
+        "--reuse-message",
+        "--fixup",
+        "--squash",
+        "--author",
+        "--date",
+        "-t",
+        "--template",
+        "--cleanup",
+        "--trailer",
+    }
+)
+COMMIT_VALUES_SHORT = "mFcCt"
+SEPARATORS = frozenset({";", "&", "&&", "|", "||", "\n", "(", ")"})
+# A heredoc's body, which is text, not shell.
+HEREDOC = re.compile(
+    r"<<-?[ \t]*(['\"]?)(\w+)\1[^\n]*\n.*?\n[ \t]*\2[ \t]*(?:\n|$)", re.DOTALL
+)
 
 
 def git(directory, *args):
@@ -108,7 +183,9 @@ def loosened(old, new):
         if tag in ("insert", "replace"):
             added += [c for c in map(counts, new_lines[j1:j2]) if c]
             found += [
-                f"adds `{line.strip()}`" for line in new_lines[j1:j2] if escapes(line)
+                f"adds `{line.strip()}`, which can let a failure pass"
+                for line in new_lines[j1:j2]
+                if escapes(line)
             ]
     for line in gone:
         words = counts(line)
@@ -117,7 +194,71 @@ def loosened(old, new):
     return found
 
 
-def loosenings(directory):
+def words_of(command):
+    """The command's words, each separator one of its own, with heredoc
+    bodies cut out; None when the shell's quoting can't be read.
+    """
+    lexer = shlex.shlex(
+        HEREDOC.sub("\n", command), posix=True, punctuation_chars=";&|()"
+    )
+    lexer.whitespace = " \t"
+    lexer.whitespace_split = True
+    try:
+        return list(lexer)
+    except ValueError:
+        return None
+
+
+def commit_stages(words):
+    """Whether a git commit with these words after it stages what's in the
+    working tree: with an option that does, or a path.
+    """
+    i = 0
+    while i < len(words) and words[i] not in SEPARATORS:
+        word = words[i]
+        i += 1
+        if word == "--" or word in COMMIT_STAGES or word == "--pathspec-from-file":
+            return True
+        if word in COMMIT_VALUES:
+            i += 1
+        elif word.startswith("--"):
+            continue
+        elif word.startswith("-") and len(word) > 1:
+            for char in word[1:]:
+                if char in COMMIT_STAGES_SHORT:
+                    return True
+                if char in COMMIT_VALUES_SHORT:
+                    if word.endswith(char):
+                        i += 1
+                    break
+        else:
+            return True
+    return False
+
+
+def stages(command):
+    """Whether the shell command may stage what's in the working tree
+    before it commits.
+    """
+    words = words_of(command)
+    if words is None:
+        return True
+    for i, word in enumerate(words):
+        if word != "git" and not word.endswith("/git"):
+            continue
+        j = i + 1
+        while j < len(words) and words[j].startswith("-"):
+            j += 2 if words[j] in GIT_VALUE_OPTIONS else 1
+        if j >= len(words):
+            continue
+        if words[j] in STAGES or (
+            words[j] == "commit" and commit_stages(words[j + 1 :])
+        ):
+            return True
+    return False
+
+
+def loosenings(directory, *, working_tree=True):
     root = git(directory, "rev-parse", "--show-toplevel")
     if root is None:
         return []
@@ -134,16 +275,18 @@ def loosenings(directory):
         old = git(root, "show", f"HEAD:{path}") or ""
         staged = git(root, "ls-files", "--stage", "--", path) or ""
         full = os.path.join(root, path)
-        if not staged or not os.path.isfile(full):
+        if not staged or (working_tree and not os.path.isfile(full)):
             found.append(f"{path}: deleted")
             continue
         if executable and (
-            staged.split()[0] != "100755" or not os.access(full, os.X_OK)
+            staged.split()[0] != "100755"
+            or (working_tree and not os.access(full, os.X_OK))
         ):
             found.append(f"{path}: no longer executable, which turns the gate off")
         versions = [git(root, "show", f":{path}") or ""]
-        with open(full, encoding="utf-8", errors="replace") as stream:
-            versions.append(stream.read())
+        if working_tree:
+            with open(full, encoding="utf-8", errors="replace") as stream:
+                versions.append(stream.read())
         lost = []
         for new in versions:
             lost += [item for item in loosened(old, new) if item not in lost]
@@ -163,10 +306,15 @@ def loosenings(directory):
 
 
 def main():
-    if len(sys.argv) != 2:
-        print("usage: gate_loosening.py <directory>", file=sys.stderr)
+    args = sys.argv[1:]
+    from_command = args[:1] == ["--command"]
+    if from_command:
+        args = args[1:]
+    if len(args) != 1:
+        print("usage: gate_loosening.py [--command] <directory>", file=sys.stderr)
         return 2
-    for line in loosenings(sys.argv[1]):
+    working_tree = stages(sys.stdin.read()) if from_command else True
+    for line in loosenings(args[0], working_tree=working_tree):
         print(line)
     return 0
 

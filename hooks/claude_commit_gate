@@ -176,13 +176,16 @@ hooks_resolve() {
   done
 }
 
-# Prints each way the commits in these directories would loosen the gate.
-# Without python3, any change to the gate's scripts counts.
+# Prints each way the commits that the command given makes, in the
+# directories given after it, may loosen the gate. Without python3, any
+# change to the gate's scripts counts.
 loosenings() {
-  local dir path
+  local command="$1" dir path
+  shift
   for dir in "$@"; do
     if command -v python3 >/dev/null; then
-      python3 -I -S "${LIB}/gate_loosening.py" "${dir}" || true
+      python3 -I -S "${LIB}/gate_loosening.py" --command "${dir}" \
+        <<<"${command}" || true
       continue
     fi
     for path in scripts/check scripts/check-file; do
@@ -291,12 +294,14 @@ main() {
 
   # Bash 3.2 treats an empty array as unset, which set -u rejects.
   ((${#dirs[@]} > 0)) || exit 0
-  found_loose="$(loosenings "${dirs[@]}")"
+  found_loose="$(loosenings "${raw}" "${dirs[@]}")"
   [[ -n "${found_loose}" ]] || exit 0
   found_loose="- ${found_loose//$'\n'/$'\n'- }"
-  hook::pre_tool_context "vibes: this commit loosens the commit gate, or \
-changes what vibes runs as the user:"$'\n'"${found_loose}"$'\n'"It isn't \
-refused. Say in your report what you changed in the gate and why."
+  hook::pre_tool_context "vibes: this commit changes the commit gate in a way \
+that may loosen it, or changes what vibes runs as the user:"$'\n'"\
+${found_loose}"$'\n'"It isn't refused. A line removed or changed may \
+tighten the gate rather than loosen it. Say in your report what you changed \
+in the gate and why."
 }
 
 main "$@"

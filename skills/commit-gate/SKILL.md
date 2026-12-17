@@ -79,14 +79,18 @@ whose code is thrown away, and files git ignores.
    reaches a fix.
 8. In Claude Code it also blocks `git commit -a`, `--all`, `--no-verify` and
    `-n`. Each change is staged deliberately, and the gate is never bypassed.
-9. In Claude Code it tells the agent about a commit that loosens the gate
-   itself: one that deletes `scripts/check` or `scripts/check-file`, makes
+9. In Claude Code it tells the agent about a commit that may loosen the
+   gate itself: one that deletes `scripts/check` or `scripts/check-file`, makes
    either not executable, removes or changes a line of either so that a
    word of it is lost, such as a check, an option or a guide, or lets a
    failure pass, such as with `|| true`, `set +e` or an early `exit`.
-   The agent says so in its report. It never asks the user or refuses the
-   commit, so an unattended run keeps going. Extending the gate keeps
-   every word, and so does rewrapping a command, so neither is mentioned.
+   The agent says so in its report. A removed line may tighten the gate
+   instead, so the note says the commit changes the gate. It counts only
+   what the commit takes: an unstaged edit only when the command stages
+   it, such as with `git add` or a path. It never asks the user or
+   refuses the commit, so an unattended run keeps going. Extending the
+   gate keeps every word, and so does rewrapping a command, so neither is
+   mentioned.
 
 ## Step 1: find the guides
 
