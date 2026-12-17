@@ -8,6 +8,21 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+## [0.10.5] - 2026-12-17
+
+### Fixed
+
+- **The gate removes the copies that killed gates leave behind.** A gate
+  killed outright, as with `SIGKILL`, runs no trap, so its copy and its
+  worktree registration stayed in the repository: Solibre had two, about
+  64 MB. Each copy is now a worktree locked with its gate's process id,
+  which also keeps `git worktree prune` off it while the gate runs, and
+  each copy-mode gate first removes the copies whose gates have gone. An
+  unlocked copy, as earlier versions made, goes once it's a day old,
+  since a gate on 0.10.4 may still run in a session not yet restarted.
+  `scripts/check-cleanup` doesn't run in a removed copy, since it acts
+  for the checkout, which may have a gate running by then.
+
 ## [0.10.4] - 2026-12-17
 
 ### Changed
@@ -1073,7 +1088,8 @@ The first versioned release.
 - **A worked example** of a large, unattended run, in
   [`docs/example/`](docs/example/README.md).
 
-[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.10.4...HEAD
+[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.10.5...HEAD
+[0.10.5]: https://github.com/softwareforliberty/vibes/compare/v0.10.4...v0.10.5
 [0.10.4]: https://github.com/softwareforliberty/vibes/compare/v0.10.3...v0.10.4
 [0.10.3]: https://github.com/softwareforliberty/vibes/compare/v0.10.2...v0.10.3
 [0.10.2]: https://github.com/softwareforliberty/vibes/compare/v0.10.1...v0.10.2
