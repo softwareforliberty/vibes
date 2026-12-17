@@ -48,9 +48,10 @@ can: `scripts/test-one` with its Test line, `scripts/check --only` with its
 check, and the whole `scripts/check` otherwise, or when --only exits 2,
 as a script without it does. VIBES_GATE_CHECKOUT names the checkout, as
 in the gate's copy, unless it's already set, so a project's checks can
-use what the checkout has already built. Several breaches are proved
-at once, each in a worktree of its own: as many as the machine has
-processors, at most 4, or as VIBES_RULES_BITE_JOBS says. One line is
+use what the checkout has already built, and VIBES_RULES_BITE is 1, so
+they can tell a copy holding a breach from the gate's. Several breaches
+are proved at once, each in a worktree of its own: as many as the
+machine has processors, at most 4, or as VIBES_RULES_BITE_JOBS says. One line is
 printed for each breach, in the order of their names:
 
     BITES <patch>       the check failed, saying what the patch expects
@@ -510,6 +511,8 @@ def main(argv: Sequence[str]) -> int:
         # The checks and the cleanup stand for the checkout, as in the
         # gate's copy.
         os.environ.setdefault("VIBES_GATE_CHECKOUT", str(root))
+        # So the checks can tell a copy holding a breach from the gate's.
+        os.environ["VIBES_RULES_BITE"] = "1"
         if mode == "staged":
             before = (
                 git("rev-parse", f"{commit}^", cwd=root)

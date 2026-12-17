@@ -539,6 +539,21 @@ class OneCheckTest(Project):
         with open(log, encoding="utf-8") as stream:
             self.assertEqual(stream.read().split(), [self.repo])
 
+    def test_its_copies_say_they_are_rules_bite_s(self) -> None:
+        # So a check that keeps state for the gate's own copy can tell a
+        # copy holding a breach from it.
+        log = os.path.join(self.repo, ".git", "cleanup.log")
+        self.write(
+            "scripts/check-cleanup",
+            '#!/bin/sh\necho "${VIBES_RULES_BITE:-}" >> "${CLEANUP_LOG}"\n',
+            executable=True,
+        )
+        self.git("add", ".")
+        self.git("commit", "-qm", "Add the cleanup")
+        self.bite(env={"CLEANUP_LOG": log, "VIBES_RULES_BITE": ""})
+        with open(log, encoding="utf-8") as stream:
+            self.assertEqual(stream.read().split(), ["1"])
+
 
 class FitTest(Project):
     """A breach must still fit the code it was written against."""

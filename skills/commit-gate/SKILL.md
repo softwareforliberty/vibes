@@ -653,7 +653,10 @@ shares with the checkout must stay correct while the agent goes on
 working there, such as running `scripts/test-one` at the same time.
 `bin/rules-bite` sets it too, for the checks and the cleanup in its own
 throwaway copies, whatever the gate's mode, so proving a rule again can
-use what the checkout already built rather than starting cold. It proves
+use what the checkout already built rather than starting cold. There it
+also sets `VIBES_RULES_BITE` to `1`, so a check that keeps state for the
+gate's copy, such as a mark of what its last run built, can leave that
+state alone in a copy holding a breach. It proves
 several breaches at once, each in a copy of its own, all standing for
 the same checkout: one for each processor, at most 4, or as many as
 `VIBES_RULES_BITE_JOBS` says, which `1` sets to one at a time. Each copy

@@ -51,8 +51,9 @@ while holding it to the standards of careful, experienced developers.
   proves again only the breaches a commit or a branch could have
   affected, and checks the rest still fit the code. It proves several
   at once, each in a copy of its own: one for each processor, at most 4,
-  or as `VIBES_RULES_BITE_JOBS` says. It's in `lib/rules_bite/`, and its
-  tests in `tests/rules_bite/`.
+  or as `VIBES_RULES_BITE_JOBS` says. In each, `VIBES_RULES_BITE` is
+  `1`, so the project's checks can tell it from the gate's copy. It's in
+  `lib/rules_bite/`, and its tests in `tests/rules_bite/`.
 - **`bin/check-all`:** runs `scripts/check --all`, unless the same files
   already passed, as the workflows do alongside each review round of a
   task's rebuild and at the finish. With `--passed`, it only says whether
