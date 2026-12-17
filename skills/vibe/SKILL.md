@@ -842,6 +842,14 @@ result with the target, and runs it once, briefly, to show it works,
 without holding the code to the target. Mark the entry
 `Measured at the finish: Q<n>`.
 
+**A comparison that takes seconds or minutes runs right after the batch
+that changes what it compares,** not at the finish: an acceptance check
+such as comparing what the build installs with what it should. Give it
+an entry at the end of that batch, and of each later batch that changes
+the same thing. On Solibre, one left to the last batch let a fault from
+the first go unseen for about 3 hours and 10 commits, until the audit
+found it and had to run again.
+
 A batch is a group of entries that belong together, such as one
 feature's. Make the batches as few and as large as one builder can finish
 in a fresh context, because each new builder reads the skills, the guides,
@@ -997,6 +1005,14 @@ a fixer's work, start it as that fixer finishes, alongside the next
 round's reviewers, who run no gate and lose nothing to it. When a
 round's findings are ready while the audit still runs, start the fixer
 anyway, and say in the progress line that the two slow each other.
+
+**A timed step can fail under another run's load,** however many
+builders the machine can run: a speed check with a limit, or a boot that
+waits a fixed time. On Solibre, a text area check took 120 ms against a
+100 ms limit beside a gate, and 61 ms alone, and a smoke boot missed its
+5 s wait. When one fails while a gate, `rules-bite` or a build ran, run
+that step again alone, or the audit when its steps can't run alone,
+before you count it as a failure or call it flaky.
 
 **A failure already on the base doesn't hold up the task.** The builder
 first runs each failed check at the commit the branch started from,

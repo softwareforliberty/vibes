@@ -85,6 +85,10 @@ Build each entry in your batch, in the plan's order:
 - **Red, green, refactor, commit,** as the test-driven development skill
   says: a failing test for one behavior, the least code that passes it,
   then a clean-up with the tests still passing, then an atomic commit.
+- **Move files in a commit of their own,** before the entry edits them:
+  a commit of moves alone, with `git mv`, then the edits. A file moved and
+  edited in one commit can lose its history in `git log --follow`: on
+  Solibre, 43 of the files one commit moved did.
 - **See every new test fail before writing its code.** Write the entry's
   tests, run them, and check each fails for the reason you expect, before
   you write or change any code for the entry. Never write an entry's tests
