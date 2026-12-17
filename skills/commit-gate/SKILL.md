@@ -671,6 +671,14 @@ the same `VIBES_GATE_CHECKOUT`, just before it removes the copy.
 audit's and the slow tests'. Its failure is reported, but never blocks the
 commit.
 
+A gate killed outright, as with `SIGKILL`, can't remove its copy. Each
+copy is a git worktree locked with the gate's process id, so the next
+copy-mode gate in the repository removes the copies whose gates have gone,
+and their registrations. It doesn't run `scripts/check-cleanup` in them,
+since that acts for the checkout, which may have a gate running by then,
+so what such a copy's checks started stays until the project's own
+cleanup finds it.
+
 ## Seeing each failure as it comes
 
 By default the gate waits for `scripts/check` to end, so a format check

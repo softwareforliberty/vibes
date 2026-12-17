@@ -75,6 +75,13 @@ readonly GATE_RUNS_LOG=".vibes/commit-gate/runs.log"
 readonly GATE_RUNS_KEEP=500
 # Run in a copy before it's removed, when the project has it.
 readonly GATE_CLEANUP_SCRIPT="scripts/check-cleanup"
+# A copy is locked with this reason, then the gate's process id, so git
+# worktree prune leaves it alone while the gate runs, and the next gate can
+# tell when it no longer does.
+readonly GATE_COPY_LOCK="vibes gate"
+# How old, in minutes, an unlocked copy, as vibes made before 0.10.5, is
+# before a gate removes it: no gate runs that long.
+readonly GATE_UNLOCKED_COPY_MINUTES=1440
 # Applies each breach that proved a boundary rule, and checks the rule
 # still catches it.
 GATE_RULES_BITE="$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")"
@@ -548,8 +555,8 @@ gate::make_copy() {
   GATE_COPY="$(mktemp -d "${TMPDIR:-/tmp}/vibes-gate-XXXXXX")" || return 1
   # git worktree add wants a path that isn't there yet.
   rmdir -- "${GATE_COPY}"
-  env -u GIT_INDEX_FILE -u GIT_WORK_TREE -u GIT_PREFIX \
-    git worktree add --detach --no-checkout --quiet -- "${GATE_COPY}" \
+  gate::worktree_git worktree add --detach --no-checkout --quiet \
+    --lock --reason "${GATE_COPY_LOCK} ${BASHPID}" -- "${GATE_COPY}" \
     "${base}" || return 1
   gate::in_copy git read-tree --reset -u "${tree}"
 }
@@ -571,13 +578,79 @@ gate::cleanup_copy() {
 gate::remove_copy() {
   [[ -n "${GATE_COPY}" ]] || return 0
   [[ ! -d "${GATE_COPY}" ]] || gate::cleanup_copy
-  env -u GIT_INDEX_FILE -u GIT_WORK_TREE -u GIT_PREFIX \
-    git -C "${GATE_ROOT}" worktree remove --force -- "${GATE_COPY}" \
-    >/dev/null 2>&1 || true
+  # Twice, since the copy is locked.
+  gate::worktree_git -C "${GATE_ROOT}" worktree remove --force --force \
+    -- "${GATE_COPY}" >/dev/null 2>&1 || true
   rm -rf -- "${GATE_COPY:?}"
-  env -u GIT_INDEX_FILE -u GIT_WORK_TREE -u GIT_PREFIX \
-    git -C "${GATE_ROOT}" worktree prune >/dev/null 2>&1 || true
+  gate::worktree_git -C "${GATE_ROOT}" worktree prune >/dev/null 2>&1 || true
   GATE_COPY=""
+}
+
+# Runs git without the variables git sets for a hook, which would point a
+# worktree command at the commit's index.
+gate::worktree_git() {
+  env -u GIT_INDEX_FILE -u GIT_WORK_TREE -u GIT_PREFIX git "$@"
+}
+
+# Returns 0 when the worktree given, with 1 when it's locked and the lock's
+# reason, is a copy that a gate left behind: locked for a gate whose process
+# has gone, or unlocked, as vibes made before 0.10.5, and a day old.
+gate::left_copy() {
+  local path="$1" locked="$2" reason="$3" pattern
+  [[ "${path}" == /* && "${path##*/}" == vibes-gate-* ]] || return 1
+  if ((locked)); then
+    pattern="^${GATE_COPY_LOCK} ([0-9]+)$"
+    [[ "${reason}" =~ ${pattern} ]] || return 1
+    # ps, not kill -0, which fails on another user's process.
+    ! ps -p "${BASH_REMATCH[1]}" >/dev/null 2>&1
+    return
+  fi
+  [[ ! -e "${path}" ]] \
+    || [[ -n "$(find "${path}" -maxdepth 0 \
+      -mmin "+${GATE_UNLOCKED_COPY_MINUTES}" 2>/dev/null)" ]]
+}
+
+# Removes each copy a gate left behind, and its registration: a gate killed
+# outright, as with SIGKILL, runs no trap to remove its own. The project's
+# scripts/check-cleanup doesn't run in it, since it acts for the checkout,
+# which may have a gate running now.
+gate::remove_left_copies() {
+  local line path="" locked=0 reason=""
+  local -a left=()
+  while IFS= read -r line; do
+    case "${line}" in
+      "worktree "*)
+        path="${line#worktree }"
+        locked=0
+        reason=""
+        ;;
+      locked)
+        locked=1
+        ;;
+      "locked "*)
+        locked=1
+        reason="${line#locked }"
+        ;;
+      "")
+        if [[ -n "${path}" ]] \
+          && gate::left_copy "${path}" "${locked}" "${reason}"; then
+          left+=("${path}")
+        fi
+        path=""
+        ;;
+      *) ;;
+    esac
+  done < <(
+    gate::worktree_git worktree list --porcelain
+    printf '\n'
+  )
+  ((${#left[@]} > 0)) || return 0
+  for path in "${left[@]}"; do
+    gate::err "removing a copy a stopped gate left behind: ${path}"
+    gate::worktree_git worktree unlock -- "${path}" >/dev/null 2>&1 || true
+    rm -rf -- "${path:?}"
+  done
+  gate::worktree_git worktree prune >/dev/null 2>&1 || true
 }
 
 # Makes .vibes/commit-gate, where the gate keeps its logs, with .vibes
@@ -710,6 +783,7 @@ gate::check_in_copy() {
 gate::copy_checks() {
   local before status=0
   before="$(git write-tree)" || return 1
+  gate::remove_left_copies
   if ! gate::make_copy; then
     gate::err "couldn't make a copy of what's staged to check."
     gate::remove_copy

@@ -950,7 +950,9 @@ Once it exists, the gate:
   rather than refusing at the end of a long run. `VIBES_GATE_CHECKOUT` names the checkout the copy stands for,
   and the project's `scripts/check-cleanup`, when it has one, runs in the
   copy before it's removed, to remove what the checks started there, such
-  as a container. The commit-gate skill says when a project should opt in
+  as a container. The next copy-mode gate removes a copy whose gate was
+  killed outright, as with `SIGKILL`, and couldn't remove it itself. The
+  commit-gate skill says when a project should opt in
 - blocks a commit whose subject is longer than 50 characters
 - blocks a commit whose message typos finds misspelled, in a project with
   a `_typos.toml`

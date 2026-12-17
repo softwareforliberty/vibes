@@ -756,6 +756,106 @@ class CopyTest(unittest.TestCase):
         self.assertIn("shared by every worktree", result.stderr)
 
 
+class LeftCopyTest(unittest.TestCase):
+    """A gate killed outright, as with SIGKILL, can't remove its copy: the
+    next copy-mode gate in the repository removes it, and leaves every
+    copy whose gate still runs."""
+
+    setUp = CopyTest.setUp
+    git = DocsOnlyTest.git
+    write = DocsOnlyTest.write
+    logged = CopyTest.logged
+    gate = CopyTest.gate
+
+    def left_copy(self, reason: str | None, *, days_old: int = 0) -> str:
+        """Registers a copy as a gate leaves one, locked with the reason
+        given, or unlocked as before 0.10.5, and returns its path."""
+        path = tempfile.mkdtemp(prefix="vibes-gate-")
+        self.addCleanup(shutil.rmtree, path, True)
+        os.rmdir(path)
+        lock = ["--lock", "--reason", reason] if reason is not None else []
+        self.git("worktree", "add", "--detach", *lock, path, "HEAD")
+        if days_old:
+            then = time.time() - days_old * 86400
+            os.utime(path, (then, then))
+        return os.path.realpath(path)
+
+    def registered(self) -> str:
+        return subprocess.run(
+            ["git", "-C", self.repo, "worktree", "list", "--porcelain"],
+            text=True,
+            capture_output=True,
+            check=True,
+        ).stdout
+
+    def dead_pid(self) -> int:
+        process = subprocess.Popen(["true"])
+        process.wait()
+        return process.pid
+
+    def test_the_copy_is_locked_for_its_gate(self) -> None:
+        result = self.gate(
+            'git -C "${VIBES_GATE_CHECKOUT}" worktree list --porcelain >> "${COPY_LOG}"'
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(
+            any(re.fullmatch(r"locked vibes gate \d+", line) for line in self.logged()),
+            self.logged(),
+        )
+        self.assertNotIn("vibes-gate-", self.registered())
+
+    def test_a_dead_gates_copy_goes(self) -> None:
+        path = self.left_copy(f"vibes gate {self.dead_pid()}")
+        result = self.gate("true")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn(path, self.registered())
+        self.assertFalse(os.path.exists(path))
+
+    def test_a_dead_gates_copy_already_deleted_is_unregistered(self) -> None:
+        path = self.left_copy(f"vibes gate {self.dead_pid()}")
+        shutil.rmtree(path)
+        result = self.gate("true")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn(path, self.registered())
+
+    def test_a_running_gates_copy_stays(self) -> None:
+        with subprocess.Popen(["sleep", "60"]) as running:
+            try:
+                path = self.left_copy(f"vibes gate {running.pid}")
+                result = self.gate("true")
+            finally:
+                running.kill()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(path, self.registered())
+        self.assertTrue(os.path.isdir(path))
+
+    def test_an_unlocked_copy_goes_once_a_day_old(self) -> None:
+        # One an earlier vibes left has no lock to say whose it is; its
+        # gate may still run in a session not yet restarted.
+        old = self.left_copy(None, days_old=2)
+        new = self.left_copy(None)
+        result = self.gate("true")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn(old, self.registered())
+        self.assertFalse(os.path.exists(old))
+        self.assertIn(new, self.registered())
+
+    def test_other_worktrees_stay(self) -> None:
+        path = tempfile.mkdtemp(prefix="vibes-gate-")
+        self.addCleanup(shutil.rmtree, path, True)
+        os.rmdir(path)
+        self.git(
+            "worktree", "add", "--detach", "--lock", "--reason", "mine", path, "HEAD"
+        )
+        other = os.path.join(self.repo, ".git", "elsewhere")
+        self.git("worktree", "add", "--detach", other, "HEAD")
+        os.utime(other, (time.time() - 3 * 86400,) * 2)
+        result = self.gate("true")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(os.path.realpath(path), self.registered())
+        self.assertIn(os.path.realpath(other), self.registered())
+
+
 class FullOutputTest(unittest.TestCase):
     """A failed scripts/check shows its last lines, and keeps all of them in
     .vibes/commit-gate/check.log."""
