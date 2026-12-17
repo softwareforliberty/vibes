@@ -257,9 +257,15 @@ gate::check_staged_unchanged() {
 
 # Prints a fingerprint of what's staged. Unlike git write-tree, it only
 # reads the index, so taking it while the agent works never holds the
-# index's lock.
+# index's lock. It leaves out intent-to-add entries, as git add -N makes
+# to diff a new file, such as for a breach patch: they never reach the
+# commit. With no commit yet, they count.
 gate::staged() {
-  git ls-files --stage | git hash-object --stdin
+  if git rev-parse --quiet --verify HEAD >/dev/null; then
+    git diff-index --cached --ita-invisible-in-index HEAD
+  else
+    git ls-files --stage
+  fi | git hash-object --stdin
 }
 
 # Prints how many seconds the heartbeat beats for: twice the slowest run

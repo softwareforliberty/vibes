@@ -570,6 +570,16 @@ class CopyTest(unittest.TestCase):
         self.assertIn("what's staged changed while the gate", result.stderr)
         self.assertIn("  scripts/other.sh", result.stderr)
 
+    def test_an_intent_to_add_entry_while_checking_passes(self) -> None:
+        # As a builder makes a breach patch of a new file: the entry never
+        # reaches the commit, and lasts long enough for the watch to see.
+        result = self.gate(
+            'cd "${VIBES_GATE_CHECKOUT}" && echo x > scripts/new.sh'
+            " && git add -N scripts/new.sh && sleep 5"
+            " && git rm -q --cached scripts/new.sh"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_a_change_to_what_is_staged_stops_the_check_at_once(self) -> None:
         started = time.monotonic()
         result = self.gate(
