@@ -317,6 +317,14 @@ exception to one, to make it pass on the base's findings.
   your command returns: if that process dies, nothing tells you, and you
   wait forever. Any other wait gets a deadline, and when it passes,
   report what you were waiting for.
+- **Keep track of the checks you start.** Never filter a check's
+  progress or time lines out of its output, such as with `grep -v`:
+  they show it's still working. Never judge whether a check is still
+  running from the host's processes, such as with `ps`: its work may run
+  in a container, which the host doesn't list. Its report when it ends
+  is the only sure sign. Before you commit, wait for each check you
+  started in the background to report, or stop it: one running beside
+  the gate shares the processors with it, and both take longer.
 - **While a commit runs, work on only when the gate checks a copy.** When
   `scripts/check` has a `# Gate: copy` line, the gate checks a copy of
   what's staged. Run `git commit` in the shell's background mode, and
