@@ -186,6 +186,15 @@ without `--only`. Skip whatever only the other checks need, such as
 building an image or starting a container for a check that reads files on
 the host: that's most of what `--only` saves.
 
+Write each check's name in quotes on its `check` line, or on a wrapper's
+named like `host_check`, not in a variable, and give the files a check
+reads a variable of their own, set just before it. On a commit that
+changes `scripts/check`, the gate reads which checks the change reaches,
+through their lines and the functions and variables they use, and proves
+again only those checks' boundary rules. A change to what every check
+runs, such as the `check` function or the option parsing, proves them
+all.
+
 ### Spelling
 
 [typos](https://github.com/crate-ci/typos) (MIT or Apache-2.0) checks

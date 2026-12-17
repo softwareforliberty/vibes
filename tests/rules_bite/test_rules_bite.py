@@ -679,6 +679,90 @@ class ChangedTest(Project):
         self.assertIn("BITES", self.bite("--staged").stdout)
 
 
+# A check with two rules, as the commit-gate skill writes one, each run
+# alone with --only.
+CHECK_TWO = """#!/bin/sh
+# Guides: languages/SH
+echo "args:$*" >> "${ARGS_LOG}"
+only=''
+[ "${1-}" = --only ] && only="$2"
+check() {
+  [ -z "${only}" ] || [ "$1" = "${only}" ] || return 0
+  name="$1"
+  shift
+  if "$@"; then
+    return 0
+  fi
+  echo "==> ${name} failed (0 s):"
+  exit 1
+}
+check 'edge entry points' sh -c '! grep -rn core/internal src/edge'
+check 'core size' sh -c '! grep -rn huge src/core'
+"""
+
+SIZE_BREACH = """Rule: the core stays small
+Fails with: ==> core size failed (
+
+diff --git a/src/core/huge.sh b/src/core/huge.sh
+new file mode 100644
+--- /dev/null
++++ b/src/core/huge.sh
+@@ -0,0 +1 @@
++huge
+"""
+
+
+class OneRuleChangedTest(Project):
+    """--staged, the gate's mode, proves again only the breaches whose
+    checks a change to scripts/check could change; --changed, the vibe's
+    last check, still proves every breach."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.write("scripts/check", CHECK_TWO, executable=True)
+        self.breach(
+            "Rule: an edge uses only the core's entry points\n"
+            "Fails with: ==> edge entry points failed (\n"
+        )
+        self.write("scripts/breaches/core-size.patch", SIZE_BREACH)
+        self.git("add", ".")
+        self.git("commit", "-qm", "Add the size rule")
+        self.git("switch", "-q", "-c", "task")
+        self.write(
+            "scripts/check",
+            CHECK_TWO.replace("grep -rn huge", "grep -rnw huge"),
+            executable=True,
+        )
+        self.git("add", "scripts/check")
+
+    def test_staged_proves_only_the_changed_check(self) -> None:
+        result = self.bite("--staged")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout.splitlines()[-2:],
+            [
+                "BITES scripts/breaches/core-size.patch",
+                "UNCHANGED scripts/breaches/edge-entry-points.patch",
+            ],
+        )
+
+    def test_staged_proves_every_breach_when_the_script_changes(self) -> None:
+        self.write(
+            "scripts/check",
+            CHECK_TWO.replace("only=''", "only=''\nset -u"),
+            executable=True,
+        )
+        self.git("add", "scripts/check")
+        result = self.bite("--staged")
+        self.assertEqual(result.stdout.count("BITES"), 2, result.stdout)
+
+    def test_changed_still_proves_every_breach(self) -> None:
+        self.git("commit", "-qm", "Match a whole word")
+        result = self.bite("--changed", "main")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.count("BITES"), 2, result.stdout)
+
+
 class GateTest(Project):
     """The commit gate, run by git's own pre-commit hook, which sets
     GIT_INDEX_FILE."""

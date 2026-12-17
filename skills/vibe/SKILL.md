@@ -1036,7 +1036,9 @@ until someone fixes the base.
    proves again only the breaches whose rules the branch's commits could
    have changed: every one when `scripts/check` or `scripts/check-file`
    changed, and otherwise those whose own patch, or a file their `Reads:`
-   line names, changed. It checks every breach still fits the code, which
+   line names, changed. Each commit's gate proved only the breaches whose
+   checks its change to `scripts/check` could reach, so this run, proving
+   them all, catches any it missed. It checks every breach still fits the code, which
    takes seconds, so a branch that moved code away from a rule shows as
    `STALE`. Have anything else fixed through the gate.
 4. **Write a wizard for what only the user can set up:** if

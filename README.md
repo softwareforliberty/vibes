@@ -962,10 +962,13 @@ Once it exists, the gate:
   kept in `scripts/breaches/<rule>.patch`, starting with the rule, the
   text its failure prints and the files it reads. `bin/rules-bite` proves
   again the breaches the commit affects: all of them when it changes
-  `scripts/check` or `scripts/check-file`, and otherwise those whose
-  patch or files it changes, each in a throwaway copy, running only that
-  rule's check where it can, then `scripts/check-cleanup`, when the
-  project has one, before it removes the copy
+  `scripts/check-file`; when it changes `scripts/check`, those whose check
+  the change could reach, through the check's line and the functions and
+  variables it uses, or all of them when it changes what every check runs;
+  and those whose patch or files it changes. It proves each in a throwaway
+  copy, running only that rule's check where it can, then
+  `scripts/check-cleanup`, when the project has one, before it removes the
+  copy
 - runs no checks on `spike/*` branches, apart from the subject's length
 - doesn't check again the very commit it just passed, with the same parent,
   staged files and mode, as when you retry after git refused the commit's

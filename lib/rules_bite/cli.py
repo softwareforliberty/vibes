@@ -27,9 +27,13 @@ test a line, as test-one takes it, spaces and all.
 With no option, rules-bite proves every breach again. With --staged, the
 gate's mode, it proves again only the breaches that what's staged affects,
 and with --changed <base>, the vibe's, those that the branch's commits
-since it left <base> affect: all of them when scripts/check or
-scripts/check-file changed, and otherwise each breach whose own patch, or
-a file its Reads line names, changed.
+since it left <base> affect: each breach whose own patch, or a file its
+Reads line names, changed, and all of them when scripts/check-file
+changed. A change to scripts/check counts for every breach with
+--changed, and with --staged only for those whose check it could change,
+as check_change reads it, so that a commit adding one check doesn't prove
+every other again. The vibe's --changed then proves them all once, which
+catches a change check_change missed.
 
 Every breach must also still fit the code, whether it's proved again or
 not: its patch must apply, and a folder it adds a file to must exist, if
@@ -87,11 +91,14 @@ from check_cleanup import clean_up
 from timing import timed
 from unsigned_git import unsigned
 
+from rules_bite.check_change import CheckChange, changed_checks
+
 BREACHES = Path("scripts") / "breaches"
 CHECK = Path("scripts") / "check"
 TEST_ONE = Path("scripts") / "test-one"
-# A change to these can change any rule, so every breach is proved again.
-EVERY_RULE = frozenset({"scripts/check", "scripts/check-file"})
+# A change to scripts/check-file can change any rule, so every breach is
+# proved again; one to scripts/check, the rules of the checks it changes.
+CHECK_FILE = Path("scripts") / "check-file"
 LOGS = Path(".vibes") / "rules-bite"
 HEADER = re.compile(r"^(Rule|Fails with|Reads|Check|Test):\s*(.*?)\s*$")
 # The line the commit-gate skill's check function prints for a failed check.
@@ -150,8 +157,16 @@ class Breach:
             narrow = []
         return [*narrow, [str(CHECK)]]
 
-    def depends_on(self, changed: frozenset[str]) -> bool:
-        if changed & EVERY_RULE or self.path in changed:
+    def depends_on(
+        self, changed: frozenset[str], checks: CheckChange | None = None
+    ) -> bool:
+        """Whether changing the paths given could change the breach's
+        verdict. checks says which checks the change to scripts/check
+        changes; without it, a change to scripts/check counts.
+        """
+        if self.path in changed or str(CHECK_FILE) in changed:
+            return True
+        if str(CHECK) in changed and (checks is None or checks.affects(self.check)):
             return True
         return any(
             fnmatchcase(path, pattern) for path in changed for pattern in self.reads
@@ -231,6 +246,20 @@ def changed_files(root: Path, before: str, commit: str) -> frozenset[str]:
     else:
         listed = git("ls-tree", "-r", "--name-only", commit, cwd=root)
     return frozenset(listed.splitlines())
+
+
+def checks_changed(root: Path, before: str, commit: str) -> CheckChange | None:
+    """Which checks the commit's change to scripts/check changes, or None
+    when either commit has none to compare.
+    """
+    versions = []
+    for revision in (before, commit):
+        if not revision or not succeeds(
+            "cat-file", "-e", f"{revision}:{CHECK}", cwd=root
+        ):
+            return None
+        versions.append(git("show", f"{revision}:{CHECK}", cwd=root))
+    return changed_checks(*versions)
 
 
 def misfit(root: Path, commit: str, breach: Breach, patch: Path) -> str:
@@ -498,8 +527,13 @@ def main(argv: Sequence[str]) -> int:
             proving = frozenset(breach.path for breach in breaches)
         else:
             changed = changed_files(root, before, commit)
+            checks = (
+                checks_changed(root, before, commit)
+                if mode == "staged" and str(CHECK) in changed
+                else None
+            )
             proving = frozenset(
-                breach.path for breach in breaches if breach.depends_on(changed)
+                breach.path for breach in breaches if breach.depends_on(changed, checks)
             )
         failed = judge(root, commit, breaches, proving)
     except (RuntimeError, ValueError, OSError) as error:
