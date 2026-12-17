@@ -436,6 +436,12 @@ class LooseningTest(unittest.TestCase):
             "git commit -m 'Add the notes'",
             "git commit -q -m \"$(cat <<'EOF'\nAdd the notes\n\nIt's done.\nEOF\n)\"",
             "git status && git commit --author 'A <a@example.com>' -m x",
+            # As when a builder sets its edits aside and puts the staged
+            # files back before it commits.
+            "cp scripts/check /tmp/x && git checkout -- scripts/check "
+            "&& git commit -m x",
+            "git restore scripts/check && git commit -m x",
+            "git restore -W scripts/check; git commit -m x",
         ):
             with self.subTest(command=command):
                 self.assertEqual(self.decision(command), "")
@@ -446,6 +452,11 @@ class LooseningTest(unittest.TestCase):
             "git commit -i -m x scripts",
             "git add -A && git commit -m x",
             "git stage scripts && git commit -m x",
+            "git checkout HEAD -- scripts/check && git commit -m x",
+            "git checkout -p -- scripts/check && git commit -m x",
+            "git checkout main && git commit -m x",
+            "git restore --staged scripts/check && git commit -m x",
+            "git restore -SW scripts/check && git commit -m x",
             "git commit -m 'unbalanced",
         ):
             with self.subTest(command=command):

@@ -3,23 +3,24 @@
     python3 -I -S gate_loosening.py [--command] <directory>
 
 Compares scripts/check and scripts/check-file at HEAD with the index and
-the working tree, and prints one line for each change that may loosen the
-gate: the file deleted, its executable bit dropped, a line removed whose
-words no added line in the same file keeps, or a line added that can end
-the checks early. With --command, it reads the shell command that commits
-on stdin, and compares the working tree only when the command may stage
-what's there, such as with git add, or a path given to git commit: other
-unstaged edits aren't part of the commit. A command it can't read counts
-as staging. A line
-ending in a backslash is joined to the next, so rewrapping a command
-doesn't count. Extending
-the gate keeps every word, such as adding a guide to the "# Guides:" line
-or a file to a lint command, so it passes; dropping a check, an option or a
-guide doesn't. A changed line that gains a way to ignore a failure, such as
+the working tree, and prints one line for each change that may loosen
+the gate: the file deleted, its executable bit dropped, a line removed
+whose words no added line in the same file keeps, or a line added that
+can end the checks early. With --command, it reads the shell command
+that commits on stdin, and compares the working tree only when the
+command may stage what's there, such as with git add, or a path given to
+git commit: other unstaged edits aren't part of the commit. `git
+checkout -- <paths>` and `git restore` without --staged don't count:
+they only put staged files back in the working tree. A command it can't
+read counts as staging. A line ending in a backslash is joined to the
+next, so rewrapping a command doesn't count. Extending the gate keeps
+every word, such as adding a guide to the "# Guides:" line or a file to
+a lint command, so it passes; dropping a check, an option or a guide
+doesn't. A changed line that gains a way to ignore a failure, such as
 "|| true" or "--exit-zero", doesn't keep the old one. Blank lines and
-comments other than the "# Guides:" line don't count. Any staged change to
-.vibes-tracker, the issue tracker's commands, counts too: they run as the
-user.
+comments other than the "# Guides:" line don't count. Any staged change
+to .vibes-tracker, the issue tracker's commands, counts too: they run as
+the user.
 
 Prints nothing for a file HEAD doesn't have, outside a repository, and on a
 spike branch, where the gate doesn't run.
@@ -209,6 +210,33 @@ def words_of(command):
         return None
 
 
+def options(words):
+    """The options at the start of a git command's words, up to its first
+    other word or separator, "--" included.
+    """
+    found = []
+    for word in words:
+        if word in SEPARATORS or not word.startswith("-"):
+            break
+        found.append(word)
+        if word == "--":
+            break
+    return found
+
+
+def restores(command, words):
+    """Whether a git checkout or restore with these words after it only
+    puts staged files back in the working tree, staging nothing.
+    """
+    given = options(words)
+    if command == "checkout":
+        return given[-1:] == ["--"] and "-p" not in given and "--patch" not in given
+    return not any(
+        word == "--staged" or (not word.startswith("--") and "S" in word)
+        for word in given
+    )
+
+
 def commit_stages(words):
     """Whether a git commit with these words after it stages what's in the
     working tree: with an option that does, or a path.
@@ -251,9 +279,10 @@ def stages(command):
             j += 2 if words[j] in GIT_VALUE_OPTIONS else 1
         if j >= len(words):
             continue
-        if words[j] in STAGES or (
-            words[j] == "commit" and commit_stages(words[j + 1 :])
-        ):
+        rest = words[j + 1 :]
+        if words[j] in ("checkout", "restore") and restores(words[j], rest):
+            continue
+        if words[j] in STAGES or (words[j] == "commit" and commit_stages(rest)):
             return True
     return False
 
