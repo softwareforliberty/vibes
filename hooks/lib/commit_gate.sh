@@ -25,16 +25,18 @@
 # function prints it, such as "[2026-12-13 10:00:00] ==> lint failed (3 s):",
 # and the commit is blocked then, rather than when every check has run.
 #
-# While scripts/check runs, the gate touches .vibes/commit-gate/heartbeat in
-# the checkout every few seconds, so a watch on the checkout, such as
-# bin/watch-agent's, sees the commit is still going. It stops once the run
-# has taken twice as long as the slowest in runs.log, so that a stuck
-# check goes quiet and the watch reports it.
+# While the gate runs scripts/check and then proves the boundary rules, it
+# touches .vibes/commit-gate/heartbeat in the checkout every few seconds,
+# so a watch on the checkout, such as bin/watch-agent's, sees the commit is
+# still going. It stops once the run has taken twice as long as the
+# slowest in runs.log, so that a stuck check goes quiet and the watch
+# reports it.
 #
-# While scripts/check runs, .vibes/commit-gate/live in the checkout names
-# the gate's process and the file the check's output goes to, so that
-# bin/watch-gate can report each failed check as soon as it's printed, and
-# a builder can start fixing it while the run goes on.
+# For as long, .vibes/commit-gate/live in the checkout names the gate's
+# process and the file the check's output goes to, so that bin/watch-gate
+# can report each failed check as soon as it's printed, and a builder can
+# start fixing it while the run goes on. The output file goes once
+# scripts/check ends; the live file once the whole gate does.
 
 # shellcheck source=hooks/lib/guides.sh
 source "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/guides.sh"
@@ -59,11 +61,11 @@ readonly GATE_LOGS_KEPT=5
 # print, to show each failed check's lines.
 readonly GATE_FAILED_RE='^(\[[^]]*\] )?==> .+ failed \('
 readonly GATE_REPORTED_RE='==> .+ failed( |:|$)'
-# Touched while scripts/check runs, to show the commit is still going, for
+# Touched while the gate runs, to show the commit is still going, for
 # twice as long as the slowest run in runs.log, within these bounds, in
 # seconds.
 readonly GATE_HEARTBEAT=".vibes/commit-gate/heartbeat"
-# Names, while scripts/check runs, the gate's process id, then the file its
+# Names, while the gate runs, its process id, then the file scripts/check's
 # output goes to, one a line.
 readonly GATE_LIVE=".vibes/commit-gate/live"
 readonly GATE_HEARTBEAT_LEAST=1800
@@ -94,11 +96,13 @@ GATE_ROOT=""
 # stop as soon as either says the commit will be refused, rather than at
 # the end of a long run.
 readonly GATE_WATCH_SECONDS=2
-# The process groups of the running check and of its watcher, the file the
-# check's output goes to, and the one the watcher makes when it stops the
-# check for a failure, so the EXIT trap can stop them and remove both.
+# The process groups of the running check, of its watcher and of the
+# heartbeat, the file the check's output goes to, and the one the watcher
+# makes when it stops the check for a failure, so the EXIT trap can stop
+# them and remove both.
 GATE_CHECK_GROUP=""
 GATE_WATCH_GROUP=""
+GATE_BEAT_GROUP=""
 GATE_OUTPUT_FILE=""
 GATE_STOPPED_FILE=""
 GATE_LIVE_FILE=""
@@ -319,23 +323,55 @@ gate::scan_output() {
       '
 }
 
-# Watches the running check: touches the heartbeat, for as long as the
-# seconds given, and stops the check, and everything it started, as soon
-# as what's staged differs from the fingerprint given, when there is one,
-# or, with fail-fast, its output has a failed check's line. The gate then
-# refuses the commit, as gate::check_staged_unchanged says, or as the
+# Touches the heartbeat every few seconds, for the seconds given.
+gate::beat() {
+  local beats="$1" heartbeat="${PWD}/${GATE_HEARTBEAT}" began="${SECONDS}"
+  while sleep "${GATE_WATCH_SECONDS}" && ((SECONDS - began < beats)); do
+    touch -- "${heartbeat}" 2>/dev/null || true
+  done
+}
+
+# Starts the run's heartbeat, makes the file the check's output goes to and
+# writes the live file naming it, for gate::end_run to undo.
+gate::begin_run() {
+  # Only the heartbeat needs it here, and it isn't worth refusing for.
+  gate::log_folder || true
+  GATE_OUTPUT_FILE="$(mktemp "${TMPDIR:-/tmp}/vibes-gate-output-XXXXXX")" \
+    || return 1
+  GATE_STOPPED_FILE="${GATE_OUTPUT_FILE}.stopped"
+  GATE_LIVE_FILE="${PWD}/${GATE_LIVE}"
+  printf '%s\n%s\n' "${BASHPID}" "${GATE_OUTPUT_FILE}" >"${GATE_LIVE_FILE}" \
+    || GATE_LIVE_FILE=""
+  set -m
+  gate::beat "$(gate::heartbeat_seconds)" </dev/null >/dev/null 2>&1 &
+  GATE_BEAT_GROUP=$!
+  set +m
+}
+
+# Stops the heartbeat and removes the live file. Safe to run more than
+# once.
+gate::end_run() {
+  if [[ -n "${GATE_BEAT_GROUP}" ]]; then
+    kill -TERM -- "-${GATE_BEAT_GROUP}" 2>/dev/null || true
+    wait "${GATE_BEAT_GROUP}" 2>/dev/null || true
+  fi
+  GATE_BEAT_GROUP=""
+  [[ -z "${GATE_LIVE_FILE}" ]] || rm -f -- "${GATE_LIVE_FILE}"
+  GATE_LIVE_FILE=""
+}
+
+# Watches the running check, and stops it, and everything it started, as
+# soon as what's staged differs from the fingerprint given, when there is
+# one, or, with fail-fast, its output has a failed check's line. The gate
+# then refuses the commit, as gate::check_staged_unchanged says, or as the
 # check's failure does, without waiting for the check's end.
 # Arguments:
 #   The check's process group, the fingerprint from gate::staged or "",
-#   1 for fail-fast or 0, and the seconds the heartbeat beats for.
+#   and 1 for fail-fast or 0.
 gate::watch_check() {
-  local group="$1" staged="$2" fail_fast="$3" beats="$4"
-  local heartbeat="${PWD}/${GATE_HEARTBEAT}" began="${SECONDS}"
+  local group="$1" staged="$2" fail_fast="$3"
   local scanned=0 size found
   while sleep "${GATE_WATCH_SECONDS}"; do
-    if ((SECONDS - began < beats)); then
-      touch -- "${heartbeat}" 2>/dev/null || true
-    fi
     if [[ -n "${staged}" && "$(gate::staged)" != "${staged}" ]]; then
       kill -TERM -- "-${group}" 2>/dev/null || true
       return 0
@@ -368,10 +404,8 @@ gate::stop_check() {
   GATE_CHECK_GROUP=""
   [[ -z "${GATE_OUTPUT_FILE}" ]] || rm -f -- "${GATE_OUTPUT_FILE}"
   [[ -z "${GATE_STOPPED_FILE}" ]] || rm -f -- "${GATE_STOPPED_FILE}"
-  [[ -z "${GATE_LIVE_FILE}" ]] || rm -f -- "${GATE_LIVE_FILE}"
   GATE_OUTPUT_FILE=""
   GATE_STOPPED_FILE=""
-  GATE_LIVE_FILE=""
 }
 
 # Returns 0 when scripts/check asks, on a "# Gate: fail-fast" line, to be
@@ -404,19 +438,11 @@ gate::check_watched() {
     run=(gate::in_copy "./${GATE_CHECK_SCRIPT}")
   fi
   ! gate::fail_fast || fail_fast=1
-  # Only the heartbeat needs it here, and it isn't worth refusing for.
-  gate::log_folder || true
-  GATE_OUTPUT_FILE="$(mktemp "${TMPDIR:-/tmp}/vibes-gate-output-XXXXXX")" \
-    || return 1
-  GATE_STOPPED_FILE="${GATE_OUTPUT_FILE}.stopped"
-  GATE_LIVE_FILE="${PWD}/${GATE_LIVE}"
-  printf '%s\n%s\n' "${BASHPID}" "${GATE_OUTPUT_FILE}" >"${GATE_LIVE_FILE}" \
-    || GATE_LIVE_FILE=""
+  gate::begin_run || return 1
   set -m
   "${run[@]}" "$@" </dev/null >"${GATE_OUTPUT_FILE}" 2>&1 &
   GATE_CHECK_GROUP=$!
   gate::watch_check "${GATE_CHECK_GROUP}" "${staged}" "${fail_fast}" \
-    "$(gate::heartbeat_seconds)" \
     </dev/null >/dev/null 2>&1 &
   GATE_WATCH_GROUP=$!
   set +m
@@ -631,11 +657,21 @@ gate::report_failure() {
 # Runs scripts/check, with the arguments given, in the checkout, then the
 # breaches. Returns 1 when either fails or a file changed meanwhile.
 gate::check_in_checkout() {
+  local status=0
+  trap 'gate::stop_check; gate::end_run' EXIT
+  trap 'exit 1' HUP INT TERM
+  gate::checkout_checks "$@" || status=$?
+  gate::end_run
+  trap - EXIT HUP INT TERM
+  return "${status}"
+}
+
+# The checks gate::check_in_checkout runs, which stops what they leave
+# running.
+gate::checkout_checks() {
   local before status=0
   gate::log_folder || true
   before="$(gate::snapshot)"
-  trap 'gate::stop_check' EXIT
-  trap 'exit 1' HUP INT TERM
   gate::check_watched checkout "$@" || status=$?
   gate::finish_check "${status}" || return 1
   gate::check_breaches || return 1
@@ -646,10 +682,21 @@ gate::check_in_checkout() {
 # then the breaches. Returns 1 when either fails or what's staged changed
 # meanwhile, stopping the check as soon as it does.
 gate::check_in_copy() {
+  local status=0
+  trap 'gate::stop_check; gate::remove_copy; gate::end_run' EXIT
+  trap 'exit 1' HUP INT TERM
+  gate::copy_checks "$@" || status=$?
+  gate::remove_copy
+  gate::end_run
+  trap - EXIT HUP INT TERM
+  return "${status}"
+}
+
+# The checks gate::check_in_copy runs, which stops what they leave running
+# and removes the copy.
+gate::copy_checks() {
   local before status=0
   before="$(git write-tree)" || return 1
-  trap 'gate::stop_check; gate::remove_copy' EXIT
-  trap 'exit 1' HUP INT TERM
   if ! gate::make_copy; then
     gate::err "couldn't make a copy of what's staged to check."
     gate::remove_copy
@@ -674,7 +721,6 @@ gate::finish_check() {
   gate::save_output || true
   ((status == 0)) || gate::report_failure "${GATE_OUTPUT_FILE}"
   gate::stop_check
-  trap - EXIT HUP INT TERM
   ((status == 0))
 }
 

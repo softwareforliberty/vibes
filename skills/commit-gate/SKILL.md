@@ -662,8 +662,9 @@ commit.
 
 By default the gate waits for `scripts/check` to end, so a format check
 that fails in seconds is reported only once every check after it has run,
-which on a slow project can be an hour. While it runs, the gate names the
-run's output in `.vibes/commit-gate/live` in the checkout, and
+which on a slow project can be an hour. While it runs, until it has also
+proved the boundary rules, the gate names the run's output in
+`.vibes/commit-gate/live` in the checkout, and
 `bin/watch-gate` reports each check that fails as soon as its line, as
 the `check` function in [Step 2](#step-2-write-scriptscheck) prints it,
 appears, such as `[2026-12-13 10:00:00] ==> lint failed (3 s):`, with the
@@ -694,7 +695,8 @@ passes or not, such as a boot it retries, might print one for a step whose
 check still passes, and the gate would then refuse a commit that should go
 through.
 
-While `scripts/check` runs, in the checkout or a copy, the gate touches
+While the gate runs, in the checkout or a copy, from the start of
+`scripts/check` to the end of proving the boundary rules, it touches
 `.vibes/commit-gate/heartbeat` in the checkout every 2 seconds, so a watch
 on the checkout, such as the vibe skill's, sees a long commit is still
 going. It stops once the run has taken twice as long as the slowest in

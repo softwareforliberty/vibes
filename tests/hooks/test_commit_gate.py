@@ -840,6 +840,63 @@ class HeartbeatTest(unittest.TestCase):
                 self.assertEqual(self.logged()[-1], "beat")
 
 
+BREACH = """Rule: no file is named breach.txt
+Fails with: ==> no breach failed (
+diff --git a/breach.txt b/breach.txt
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/breach.txt
+@@ -0,0 +1 @@
++x
+"""
+
+
+class ProvingRulesTest(unittest.TestCase):
+    """The live file and the heartbeat last while bin/rules-bite proves
+    the boundary rules after the checks, so a watch doesn't take the gate
+    for ended."""
+
+    setUp = CopyTest.setUp
+    git = DocsOnlyTest.git
+    write = DocsOnlyTest.write
+    logged = CopyTest.logged
+    gate = FailFastTest.gate
+
+    # Run by the breach's proof only: records whether the live file is
+    # there, and whether the heartbeat comes back once removed.
+    WHILE_PROVING = (
+        "if [ -e breach.txt ]; then\n"
+        '  folder="${VIBES_GATE_CHECKOUT}/.vibes/commit-gate"\n'
+        '  [ -s "${folder}/live" ] && echo live >> "${COPY_LOG}"\n'
+        '  rm -f "${folder}/heartbeat"\n'
+        "  tries=0\n"
+        '  while [ ! -e "${folder}/heartbeat" ] && [ "${tries}" -lt 100 ]; do\n'
+        "    sleep 0.1; tries=$((tries + 1))\n"
+        "  done\n"
+        '  [ -e "${folder}/heartbeat" ] && echo beat >> "${COPY_LOG}"\n'
+        "  echo '==> no breach failed (0 s):'\n"
+        "  exit 1\n"
+        "fi\n"
+    )
+
+    def test_live_and_beating_while_proving(self) -> None:
+        for gate_line in ("", "# Gate: copy\n"):
+            with self.subTest(gate_line=gate_line):
+                if os.path.exists(self.log):
+                    os.remove(self.log)
+                self.write("scripts/breaches/no-breach.patch", BREACH)
+                self.git("add", "scripts/breaches")
+                result = self.gate(gate_line, self.WHILE_PROVING)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.logged(), ["live", "beat"])
+                self.assertFalse(
+                    os.path.exists(
+                        os.path.join(self.repo, ".vibes", "commit-gate", "live")
+                    )
+                )
+
+
 LIBRARY = os.path.join(ROOT, "hooks", "lib", "commit_gate.sh")
 
 
@@ -886,11 +943,10 @@ class HeartbeatLimitTest(unittest.TestCase):
         self.assertEqual(self.seconds(20000), 14400)
 
     def beats(self, seconds: int) -> bool:
-        """Whether a watch that beats for the seconds given touches the
-        heartbeat in its first 5 seconds."""
+        """Whether a heartbeat that beats for the seconds given touches it
+        in its first 5 seconds."""
         library(
-            'GATE_OUTPUT_FILE=/dev/null; gate::watch_check 999999 "" 0 "$1" &'
-            " sleep 5; kill $!",
+            'gate::beat "$1" & sleep 5; kill $! 2>/dev/null || true',
             self.repo,
             str(seconds),
         )
