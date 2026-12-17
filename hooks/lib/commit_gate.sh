@@ -473,15 +473,28 @@ gate::copy_mode() {
 # the commit doesn't take them.
 gate::check_clean() {
   if ! git diff --quiet; then
-    gate::err "unstaged changes would not be checked. Stash them first:"
-    gate::err "  git stash push --keep-index --include-untracked"
+    gate::err "unstaged changes would not be checked. Stash them first."
+    gate::stash_advice
     return 1
   fi
   if [[ -n "$(git ls-files --others --exclude-standard)" ]]; then
-    gate::err "untracked files would not be checked. Stage or stash them:"
-    gate::err "  git stash push --keep-index --include-untracked"
+    gate::err "untracked files would not be checked. Stage or stash them."
+    gate::stash_advice
     return 1
   fi
+}
+
+# Says how to stash what the commit leaves out, and bring it back, by a
+# name: every worktree of a repository shares one stash, so a bare
+# git stash pop can take another worktree's entry.
+gate::stash_advice() {
+  local pop="git stash pop \"\$(git stash list --format=%gd"
+  pop+=" --fixed-strings --grep=': <name>')\""
+  gate::err "  git stash push --keep-index --include-untracked -m \"<name>\""
+  gate::err "with a name no other stash has. After the commit, bring it back"
+  gate::err "by that name, never with a bare git stash pop: the stash is"
+  gate::err "shared by every worktree of the repository."
+  gate::err "  ${pop}"
 }
 
 # Runs a command with commit and tag signing off for git in it, by git's

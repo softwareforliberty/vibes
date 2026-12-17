@@ -344,10 +344,19 @@ exception to one, to make it pass on the base's findings.
     follows.
 
   If the commit is refused for a failure you haven't fixed yet,
-  set the new work aside with
-  `git stash push --keep-index --include-untracked`, fix the refused
-  commit and commit it, then run `git stash pop`, resolve any conflict
-  where the fix and the new work changed the same lines, and go on.
+  set the new work aside in a stash with a name no other has, such as
+  your entry's, with
+  `git stash push --keep-index --include-untracked -m "<name>"`, fix the
+  refused commit and commit it, then bring the work back by that name:
+
+  ```sh
+  git stash pop "$(git stash list --format=%gd --fixed-strings --grep=': <name>')"
+  ```
+
+  Never run a bare `git stash pop`: every worktree of the repository
+  shares one stash, so it could take another builder's work. Resolve any
+  conflict where the fix and the new work changed the same lines, and go
+  on.
   Without that line, the gate checks the working tree itself, so change
   no file while a commit runs: when a slow gate outlasts the shell's time
   limit and your commit carries on in the background, wait for it to

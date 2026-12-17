@@ -80,12 +80,14 @@ code that makes it pass, and a refactor gets its own commit.
    exactly the staged change:
 
    ```sh
-   git stash push --keep-index --include-untracked
+   git stash push --keep-index --include-untracked -m "<name>"
    ```
 
-   Skip this when there's nothing unstaged or untracked, or when the
-   project's gate checks a copy of what's staged: its `scripts/check` has
-   a `# Gate: copy` line.
+   Give the stash a name no other has. Every worktree of a repository
+   shares one stash, so another worktree's entry may land on top of yours
+   before you bring it back. Skip this when there's nothing unstaged or
+   untracked, or when the project's gate checks a copy of what's staged:
+   its `scripts/check` has a `# Gate: copy` line.
 
 5. **Check that the staged change is green on its own.** Run the project's
    tests and linters. If the project has a commit gate (see the
@@ -93,10 +95,12 @@ code that makes it pass, and a refactor gets its own commit.
    you commit, and it refuses to commit while anything is unstaged or
    untracked, unless it checks a copy.
 
-6. **Commit with a clear message** (see below), then bring the rest back:
+6. **Commit with a clear message** (see below), then bring the rest back
+   by its name, never with a bare `git stash pop`, which takes whichever
+   entry is on top:
 
    ```sh
-   git stash pop
+   git stash pop "$(git stash list --format=%gd --fixed-strings --grep=': <name>')"
    ```
 
    If the checks or a formatter changed files, the pop can conflict. Resolve

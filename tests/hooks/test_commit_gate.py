@@ -695,6 +695,30 @@ class CopyTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("unstaged changes would not be checked", result.stderr)
 
+    def test_the_advice_to_stash_names_the_stash(self) -> None:
+        # Every worktree of a repository shares its stash, so a bare pop
+        # can take another's entry.
+        self.gate("true")
+        self.write("scripts/build.sh", "false\n")
+        self.git("add", "scripts/build.sh")
+        self.write("scripts/build.sh", "false\nfalse\n")
+        self.write("scripts/check", "#!/bin/sh\n# Guides: languages/SH\n")
+        self.git("add", "scripts/check")
+        result = subprocess.run(
+            [HOOK], cwd=self.repo, capture_output=True, text=True, check=False
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(
+            '  git stash push --keep-index --include-untracked -m "<name>"',
+            result.stderr,
+        )
+        self.assertIn(
+            '  git stash pop "$(git stash list --format=%gd --fixed-strings'
+            " --grep=': <name>')\"",
+            result.stderr,
+        )
+        self.assertIn("shared by every worktree", result.stderr)
+
 
 class FullOutputTest(unittest.TestCase):
     """A failed scripts/check shows its last lines, and keeps all of them in
