@@ -8,6 +8,39 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+## [0.10.6] - 2026-12-17
+
+### Added
+
+- **A commit run in the background is reminded to start `watch-gate`.**
+  When the gate checks a copy inside git, Claude Code's commit hook tells
+  the agent to start `bin/watch-gate` beside the commit, with its path,
+  so each failure is fixed while the gate goes on. Builders in Solibre
+  had been running the commit alone and waiting.
+- **`VIBES_RULES_BITE` is `1` in rules-bite's copies,** beside
+  `VIBES_GATE_CHECKOUT`, so a project's checks can tell a copy holding a
+  breach from the gate's, and leave state they keep for the gate alone.
+
+### Changed
+
+- **Builders keep track of the checks they start:** they never filter a
+  check's progress lines out of its output, never judge from the host's
+  processes whether a check runs, since its work may be in a container,
+  and wait for or stop their own background checks before committing.
+- **The commit-gate skill advises reporting early:** a check run in
+  batches prints a failed line as soon as a batch fails, so `watch-gate`
+  hears of it at once, and a step that runs out of sight for minutes
+  touches a file in the checkout, so the stall watch sees it working.
+
+### Fixed
+
+- **Restoring files before a commit no longer counts as staging them.**
+  The loosening note listed an unstaged edit to `scripts/check` that the
+  command set aside with `git checkout -- scripts/check` before
+  committing. That and `git restore` without `--staged` only put staged
+  files back in the working tree.
+- **A `watch-gate` test no longer fails the gate on a busy machine.**
+
 ## [0.10.5] - 2026-12-17
 
 ### Fixed
@@ -1088,7 +1121,8 @@ The first versioned release.
 - **A worked example** of a large, unattended run, in
   [`docs/example/`](docs/example/README.md).
 
-[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.10.5...HEAD
+[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.10.6...HEAD
+[0.10.6]: https://github.com/softwareforliberty/vibes/compare/v0.10.5...v0.10.6
 [0.10.5]: https://github.com/softwareforliberty/vibes/compare/v0.10.4...v0.10.5
 [0.10.4]: https://github.com/softwareforliberty/vibes/compare/v0.10.3...v0.10.4
 [0.10.3]: https://github.com/softwareforliberty/vibes/compare/v0.10.2...v0.10.3
