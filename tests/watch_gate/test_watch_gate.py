@@ -14,10 +14,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCRIPT = os.path.join(ROOT, "bin", "watch-gate")
-FAST = {
-    "VIBES_WATCH_GATE_POLL_SECONDS": "0.05",
-    "VIBES_WATCH_GATE_START_SECONDS": "1",
-}
+FAST = {"VIBES_WATCH_GATE_POLL_SECONDS": "0.05"}
 FAILED_LINT = "[2026-12-14 10:00:00] ==> lint failed (0 s):\n"
 FAILED_TYPES = "[2026-12-14 10:00:01] ==> types failed (1 s):\n"
 
@@ -54,14 +51,18 @@ class WatchGateTest(unittest.TestCase):
         with open(self.output, "a", encoding="utf-8") as stream:
             stream.write(text)
 
-    def watch(self, *args: str) -> subprocess.Popen[str]:
+    def watch(self, *args: str, start_seconds: str = "1") -> subprocess.Popen[str]:
         return subprocess.Popen(
             [SCRIPT, *args],
             cwd=self.repo,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
-            env={**os.environ, **FAST},
+            env={
+                **os.environ,
+                **FAST,
+                "VIBES_WATCH_GATE_START_SECONDS": start_seconds,
+            },
         )
 
     def result(self, watcher: subprocess.Popen[str]) -> tuple[int, str]:
@@ -110,7 +111,9 @@ class WatchGateTest(unittest.TestCase):
         self.assertEqual(out, "FAILED 2: " + FAILED_TYPES + "wrong type in b.py\n")
 
     def test_starts_before_the_gate_does(self) -> None:
-        watcher = self.watch()
+        # Long enough that a busy machine, such as while the gate runs
+        # these tests, starts the stand-in gate in time.
+        watcher = self.watch(start_seconds="30")
         time.sleep(0.3)
         self.start_gate()
         self.say(FAILED_LINT)
