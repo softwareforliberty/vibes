@@ -118,9 +118,11 @@ In later rounds, read your own earlier findings and `responses.md`, which says
 what was done about each. Check that each finding marked fixed really is fixed.
 When a finding was rejected with a reason, accept the reason unless it's wrong,
 and say why if it is. Don't raise a finding again once it's resolved, and don't
-hunt for new minor issues in work you already approved. In the spike and
-rebuild phases, the brief also names the changes since the round you last
-reviewed: read that patch instead of all of `diff.patch` again.
+hunt for new minor issues in work you already approved. The brief also
+names the changes since the round you last reviewed: in a spec or design
+round, a diff of the documents, to read with the parts it touches rather
+than each whole document again; in the spike and rebuild phases, a patch,
+to read instead of all of `diff.patch` again.
 
 ## Severity
 

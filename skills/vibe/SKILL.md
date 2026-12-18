@@ -571,12 +571,19 @@ apply to it.
    git rev-parse HEAD > .vibes/<name>/review/spike-1/head.txt
    ```
 
+   In the spec and design phases, copy the documents under review into
+   the round directory instead, as they are when it starts, such as
+   `spec.md`, so later rounds can see what changed.
+
    From round 2 on, copy the previous round's findings files and
-   `responses.md` into the new directory, without reading them. In the
-   spike and rebuild phases, later rounds review only what changed: for
-   each round `<k>` that a reviewer in this round last reviewed, save the
-   changes since then, for example in `rebuild-3/` for reviewers last run
-   in round 2:
+   `responses.md` into the new directory, without reading them. Later
+   rounds review only what changed. In the spec and design phases, for
+   each round `<k>` a reviewer last reviewed, save
+   `diff -u .vibes/<name>/review/spec-<k>/spec.md <spec directory>/spec.md`
+   as `changes-since-<k>.diff`, and the same for the design. In the spike
+   and rebuild phases, for each round `<k>` that a reviewer in this round
+   last reviewed, save the changes since then, for example in `rebuild-3/`
+   for reviewers last run in round 2:
 
    ```sh
    since="$(cat .vibes/<name>/review/rebuild-2/head.txt)"
@@ -598,9 +605,10 @@ apply to it.
    Phase: <spec, design, spike or rebuild>
    Guides: <guides>
    Round: <n>
-   Changes: <from round 2, in the spike and rebuild phases: the absolute
-     paths of changes-since-<k>.patch and changed-files-since-<k>.txt for
-     the round <k> this reviewer last reviewed>
+   Changes: <from round 2: the absolute paths of changes-since-<k>.diff in
+     the spec and design phases, or of changes-since-<k>.patch and
+     changed-files-since-<k>.txt in the spike and rebuild phases, for the
+     round <k> this reviewer last reviewed>
    Project docs: <for the project docs reviewer: what project-docs printed>
    Glossary: <for the spec reviewer in spec rounds: the glossary's path,
      the draft copy in Phase 1, once it exists>

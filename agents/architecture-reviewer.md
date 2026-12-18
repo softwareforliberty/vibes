@@ -141,8 +141,11 @@ When a finding was rejected with a reason, accept the reason unless it's wrong,
 and say why if it is. Don't raise a finding again once it's resolved, and don't
 hunt for new minor issues in code you already approved.
 
-In the spike and rebuild phases, the brief also names the changes since the
-round you last reviewed: a patch, and the list of files it touches. The
+In a design round, the brief also names the changes to the design since
+the round you last reviewed, as a diff: read it with the parts of the
+design it touches, rather than the whole design again. In the spike and
+rebuild phases, the brief also names the changes since the round you last
+reviewed: a patch, and the list of files it touches. The
 patch may leave out the files added since, whose whole text is new: read
 those once, in full. Read all of that patch, and each of those files in
 full, instead of the whole of `diff.patch` and every changed file again.

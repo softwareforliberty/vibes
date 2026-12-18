@@ -37,8 +37,14 @@ The brief from the main agent gives you:
 - **In rebuild rounds, the rebuild plan:** the path of
   `rebuild-plan.md`.
 
-You may run the project's build, its tests and the program itself, to check
-what it does. Never change a file other than your findings file, and never
+In the spike phase you may run the project's build, its tests and the
+program itself, to check what it does: no gate ran on the spike. In the
+rebuild phase, every commit passed the gate, its fast tests included, and
+the slow tests run beside the round, their log in `check-all.log`: a
+requirement's evidence is the test that checks it, read, not run again.
+Run `scripts/test-one` on one test, or the program, only for a
+requirement no test shows, and never `scripts/check`, with or without a
+mode. Never change a file other than your findings file, and never
 change git state. The plugin's hooks block Bash commands that would, such
 as `rm`, `git add` or a redirection into any other file.
 
@@ -130,13 +136,16 @@ In later rounds, read your own earlier findings and `responses.md`, which says
 what was done about each. Check that each finding marked fixed really is fixed,
 and recheck every requirement the change since the last round could affect.
 When a finding was rejected with a reason, accept the reason unless it's wrong,
-and say why if it is.
+and say why if it is. Don't raise a finding again once it's resolved, and
+don't hunt for new minor issues in what you already approved.
 
-In the spike and rebuild phases, the brief also names the changes since the
-round you last reviewed: a patch, and the list of files it touches. The
+The brief also names the changes since the round you last reviewed, in
+every phase: for a spec or design round, a diff of the documents since
+then, to read with the parts of the documents it touches rather than
+each whole document again; in the spike and rebuild phases, a patch, and the list of files it touches. The
 patch may leave out the files added since, whose whole text is new: read
 those once, in full. Read those instead of the whole of `diff.patch` again,
-and run the tests again. Carry your earlier verdict on each requirement the
+and in the spike phase run the tests again. Carry your earlier verdict on each requirement the
 changes can't affect into your coverage list, and check the rest afresh.
 
 ## Severity
