@@ -312,7 +312,8 @@ from C, which asks the operating system to synchronize every hart.
 - **Test every routine from C.** A C test harness calls the routine through
   its prototype, which also checks the calling convention.
 - **Compare against a reference.** Write the same function in plain C and
-  check that both give the same results, on random inputs and on edge cases:
+  check that both give the same results, on random inputs from a fixed seed,
+  which a failure prints so it can be run again, and on edge cases:
   zero length, maximum values, unaligned buffers.
 - **Check that callee-saved registers survive.** A small wrapper fills every
   callee-saved register with a known value, calls the routine, and checks the
