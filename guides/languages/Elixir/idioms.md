@@ -120,7 +120,9 @@ style guide.
 - Test with **ExUnit**, and run tests with `async: true` unless they share
   global state.
 - Write examples in `@doc` as doctests, so documentation can't drift from
-  the code.
+  the code. A doctest documents behavior an ExUnit test has already
+  driven, test-first; it isn't the test that drives it, and pasting what
+  `iex` printed into one tests nothing that was ever seen to fail.
 - Test a `GenServer` through its public API, not by sending it raw
   messages.
 

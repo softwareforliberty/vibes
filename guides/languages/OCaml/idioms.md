@@ -142,7 +142,10 @@ style guide.
   property tests. A property such as "decoding an encoded value gives it
   back" checks thousands of inputs.
 - Use expect tests (`ppx_expect` or dune's cram tests) for output-heavy
-  code, so a reviewer sees the expected output in the diff.
+  code, so a reviewer sees the expected output in the diff. Write the
+  expected output by hand, before the code, and see the test fail on it;
+  never `dune promote` output you haven't checked line by line, which
+  makes whatever the code prints the test, and skips red.
 
 ## Sources
 

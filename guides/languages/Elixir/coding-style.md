@@ -128,7 +128,8 @@ to look:
   `@doc`. Mark an internal module with `@moduledoc false` so it's left out
   of the documentation on purpose, not by accident.
 - Write examples in docs as doctests, so they're checked by the test
-  suite:
+  suite. They document behavior an ExUnit test has already driven, rather
+  than drive it:
 
   ```elixir
   @doc """

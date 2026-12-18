@@ -140,9 +140,16 @@ style guide.
 
 ## REPL-driven development
 
-- Build and test code by evaluating it in a running REPL as you write it.
-- Keep exploratory code in `(comment ...)` blocks, and move anything worth
-  keeping into tests.
+- Use a running REPL to explore and to run the code you're writing, but
+  write the code test-first, as the test-driven development skill says:
+  the `deftest` and the stub it calls first, seen failing on its
+  assertion, then the code that passes it, each evaluated in the REPL as
+  you go. Code worked out at the REPL before its test is a spike: keep
+  what it taught you, not the code, and write the code again from its
+  test.
+- Keep exploratory code in `(comment ...)` blocks, and never move it into
+  the code or turn its results into tests: a test written to match what
+  the code already does was never seen to fail.
 - Make namespaces safe to reload: no side effects at load time, and `defonce`
   for state that must survive a reload.
 
