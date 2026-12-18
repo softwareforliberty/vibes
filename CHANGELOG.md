@@ -8,6 +8,67 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-18
+
+### Added
+
+- **A project can name its own scripts in `.vibes-entry-points`,** at the
+  repository's root: the gate, file-check, test-one, audit and cleanup
+  scripts, and with `gate-tree` the files and folders the gate is made
+  of. A job without a line keeps its name, such as `scripts/check`, and a
+  wrong line is an error naming it, never a quiet fallback. Every part of
+  vibes finds the scripts through `bin/entry-point`: the gate, its hooks,
+  rules-bite, check-all, remove-worktree, capacity and pr-scan. A change
+  to the file or the gate's files gets the loosening note, re-proves
+  every breach, and is a core gate change in an untrusted pull request.
+- **Heavy runs queue across worktrees.** The gate, `check-all` and the
+  audit each take one of the slots `bin/heavy-slot` keeps in the shared
+  git folder, as many as `bin/capacity` says the machine fits, and wait
+  while all are taken, rather than slow each other down.
+- **`# Gate: copy keep`** keeps a gate's copy between commits, brought up
+  to what's staged by rewriting only the files that differ, so builds and
+  caches stay warm.
+- **`scripts/check --slow`**, the slow tests only: `check-all` runs it on
+  a tree the gate already passed in full, which it now records, and runs
+  `--all` for a script without it.
+- **Hooks:** a staging guard refuses staging, or a second commit, while
+  a commit's gate runs; a wait guard refuses vibes' agents a foreground
+  sleep of 30 s or more, or a polling loop.
+
+### Changed
+
+- **Test-driven development is stricter about red.** A test's first run
+  compiles and runs against a stub that only returns, its unused
+  parameters marked unused; red is a failed assertion, never a failed
+  build. Builders write one test for one aspect at a time, report each
+  red line, and the main agent checks them after each batch. The
+  infrastructure guides start from the smallest config that builds.
+- **`scripts/test-one` exits 3 when the tests didn't build, load or
+  collect,** never 1, which is red alone; every language guide's script
+  follows it, and catches runs that ran nothing.
+- **A commit's first gate run goes to its end,** finding every failure;
+  the builder fixes each in the working tree and stages them once the
+  commit reports. rules-bite proves the breaches beside the checks,
+  stopping when they fail.
+- **Less repeated work:** builders don't pre-run what the gate runs;
+  check-all, `/vibes:pr` and the audit don't repeat slow tests that
+  passed; reviewers read each added file once, leave what the gate
+  enforces to it, and each overlap has one owner; the spec reviewer
+  reads tests rather than rerunning them; fix-mode builders read only the
+  guides they need; the rebuild plan's rules have their own file; the
+  main agent writes its routine commit messages.
+- **The gate's heartbeat beats every 30 s,** and watch-agent skips
+  nested worktrees.
+
+### Fixed
+
+- The file check took snapshots for background commands that found
+  nothing; a change to `scripts/check-file` re-proved every breach even
+  when the gate doesn't run it; rules-bite read the commit's tree once
+  per breach; the `watch-gate` reminder missed a named gate; and guides
+  had tests that pass with nothing run, in Zig, Go, JavaScript, .NET,
+  COBOL, Erlang and CMake.
+
 ## [0.10.6] - 2026-12-17
 
 ### Added
@@ -1121,7 +1182,8 @@ The first versioned release.
 - **A worked example** of a large, unattended run, in
   [`docs/example/`](docs/example/README.md).
 
-[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.10.6...HEAD
+[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/softwareforliberty/vibes/compare/v0.10.6...v0.11.0
 [0.10.6]: https://github.com/softwareforliberty/vibes/compare/v0.10.5...v0.10.6
 [0.10.5]: https://github.com/softwareforliberty/vibes/compare/v0.10.4...v0.10.5
 [0.10.4]: https://github.com/softwareforliberty/vibes/compare/v0.10.3...v0.10.4
