@@ -110,6 +110,8 @@ readonly GATE_FULL_TREES_KEPT=500
 # They're globals so that the EXIT trap can remove the copy.
 GATE_COPY=""
 GATE_ROOT=""
+# 1 while GATE_COPY is the checkout's kept copy, which outlives the run.
+GATE_COPY_KEPT=0
 # How often, in seconds, the gate looks in on a running check: at what's
 # staged, when it runs in a copy, and at its output, with fail-fast, to
 # stop as soon as either says the commit will be refused, rather than at
@@ -449,6 +451,85 @@ gate::fail_fast() {
   guides::covered fail-fast "$(guides::declared "${GATE_CHECK_SCRIPT}" 'Gate')"
 }
 
+# Returns 0 when scripts/check asks, on a "# Gate: copy keep" line, for the
+# copy to be kept between commits, so what its checks build stays warm.
+gate::keep_mode() {
+  guides::covered keep "$(guides::declared "${GATE_CHECK_SCRIPT}" 'Gate')"
+}
+
+# Prints the path of the checkout's kept copy: one for each checkout.
+gate::kept_path() {
+  local key
+  key="$(git hash-object --stdin <<<"${PWD}")" || return 1
+  printf '%s/vibes-gate-keep-%s\n' "${TMPDIR:-/tmp}" "${key:0:12}"
+}
+
+# Prints the lock reason of the worktree at the path given, and returns 1
+# when it isn't a locked worktree.
+gate::lock_reason() {
+  local want line path="" reason="" locked=0
+  want="$(realpath -- "$1" 2>/dev/null)" || return 1
+  while IFS= read -r line; do
+    case "${line}" in
+      "worktree "*)
+        path="$(realpath -- "${line#worktree }" 2>/dev/null || true)"
+        locked=0
+        reason=""
+        ;;
+      locked) locked=1 ;;
+      "locked "*)
+        locked=1
+        reason="${line#locked }"
+        ;;
+      "")
+        if [[ "${path}" == "${want}" ]] && ((locked)); then
+          printf '%s\n' "${reason}"
+          return 0
+        fi
+        ;;
+      *) ;;
+    esac
+  done < <(
+    gate::worktree_git worktree list --porcelain
+    printf '\n'
+  )
+  return 1
+}
+
+# Brings the checkout's kept copy up to the tree given, on the base given,
+# rewriting only the files that differ, so their neighbors keep their
+# times and what the checks built from them stays warm; makes it the
+# first time. Sets GATE_COPY to it. Returns 1, for a copy of its own, when
+# another gate is using it.
+gate::use_kept_copy() {
+  local base="$1" tree="$2" kept reason old
+  kept="$(gate::kept_path)" || return 1
+  if reason="$(gate::lock_reason "${kept}")"; then
+    # gate::remove_left_copies has removed one a dead gate locked.
+    [[ "${reason}" != "${GATE_COPY_LOCK} "* ]] || return 1
+  fi
+  GATE_COPY="${kept}"
+  GATE_COPY_KEPT=1
+  if [[ -d "${kept}" ]] && gate::in_copy git rev-parse --git-dir >/dev/null 2>&1 \
+    && gate::worktree_git worktree lock --reason "${GATE_COPY_LOCK} ${BASHPID}" \
+      -- "${kept}" >/dev/null 2>&1 \
+    && gate::in_copy git checkout -q -- . \
+    && gate::in_copy git clean -fdq \
+    && old="$(gate::in_copy git write-tree)" \
+    && gate::in_copy git read-tree -m -u "${old}" "${tree}" \
+    && gate::in_copy git update-ref --no-deref HEAD "${base}"; then
+    return 0
+  fi
+  # The first time, or one that can't be brought up to date: start again.
+  gate::worktree_git worktree unlock -- "${kept}" >/dev/null 2>&1 || true
+  rm -rf -- "${kept:?}"
+  gate::worktree_git worktree prune >/dev/null 2>&1 || true
+  gate::worktree_git worktree add --detach --no-checkout --quiet \
+    --lock --reason "${GATE_COPY_LOCK} ${BASHPID}" -- "${kept}" \
+    "${base}" >/dev/null 2>&1 || return 1
+  gate::in_copy git read-tree --reset -u "${tree}"
+}
+
 # Returns 0 when the watcher stopped the check for a failed check's line.
 gate::stopped_early() {
   [[ -n "${GATE_STOPPED_FILE}" && -e "${GATE_STOPPED_FILE}" ]]
@@ -600,6 +681,10 @@ gate::make_copy() {
     )" || return 1
   fi
   GATE_ROOT="${PWD}"
+  if gate::keep_mode && gate::use_kept_copy "${base}" "${tree}"; then
+    return 0
+  fi
+  GATE_COPY_KEPT=0
   GATE_COPY="$(mktemp -d "${TMPDIR:-/tmp}/vibes-gate-XXXXXX")" || return 1
   # git worktree add wants a path that isn't there yet.
   rmdir -- "${GATE_COPY}"
@@ -628,6 +713,14 @@ gate::cleanup_copy() {
 # as by the EXIT trap after the gate removed the copy itself.
 gate::remove_copy() {
   [[ -n "${GATE_COPY}" ]] || return 0
+  if ((GATE_COPY_KEPT)); then
+    # Kept for the next commit, and what its checks started with it: only
+    # its lock goes, so the next gate can use it.
+    gate::worktree_git worktree unlock -- "${GATE_COPY}" >/dev/null 2>&1 || true
+    GATE_COPY=""
+    GATE_COPY_KEPT=0
+    return 0
+  fi
   [[ ! -d "${GATE_COPY}" ]] || gate::cleanup_copy
   # Twice, since the copy is locked.
   gate::worktree_git -C "${GATE_ROOT}" worktree remove --force --force \
@@ -656,6 +749,8 @@ gate::left_copy() {
     ! ps -p "${BASH_REMATCH[1]}" >/dev/null 2>&1
     return
   fi
+  # A kept copy, unlocked between commits, is in waiting, not left.
+  [[ "${path##*/}" != vibes-gate-keep-* ]] || return 1
   [[ ! -e "${path}" ]] \
     || [[ -n "$(find "${path}" -maxdepth 0 \
       -mmin "+${GATE_UNLOCKED_COPY_MINUTES}" 2>/dev/null)" ]]

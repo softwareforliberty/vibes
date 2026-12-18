@@ -1157,6 +1157,93 @@ class HeavySlotGateTest(unittest.TestCase):
         self.assertIn("waits for one of 1 slots", result.stderr)
 
 
+class KeptCopyTest(unittest.TestCase):
+    """With "# Gate: copy keep", the gate keeps its copy between commits,
+    brought up to what's staged, so what the checks built stays warm."""
+
+    setUp = CopyTest.setUp
+    git = DocsOnlyTest.git
+    write = DocsOnlyTest.write
+    logged = CopyTest.logged
+
+    # Logs the copy's folder, whether its ignored build output was already
+    # there, and the staged build script it sees.
+    CHECK = (
+        "#!/bin/sh\n# Guides: languages/SH\n# Gate: copy keep\n"
+        'echo "$(pwd -P)" >> "${COPY_LOG}"\n'
+        'if [ -e out/built ]; then echo warm >> "${COPY_LOG}"; '
+        'else echo cold >> "${COPY_LOG}"; fi\n'
+        "mkdir -p out && touch out/built\n"
+        'cat scripts/build.sh >> "${COPY_LOG}"\n'
+    )
+
+    def gate(self) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [HOOK],
+            cwd=self.repo,
+            capture_output=True,
+            text=True,
+            check=False,
+            env={**os.environ, "COPY_LOG": self.log},
+        )
+
+    def kept(self) -> list[str]:
+        listed = subprocess.run(
+            ["git", "-C", self.repo, "worktree", "list", "--porcelain"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        return [
+            line.removeprefix("worktree ")
+            for line in listed.splitlines()
+            if "vibes-gate-keep-" in line and line.startswith("worktree ")
+        ]
+
+    def stage_keep_gate(self) -> None:
+        self.write(".gitignore", "out/\n")
+        self.write("scripts/check", self.CHECK)
+        os.chmod(os.path.join(self.repo, "scripts", "check"), 0o755)
+        self.git("add", ".gitignore", "scripts/check")
+
+    def test_keeps_the_copy_warm_between_commits(self) -> None:
+        self.stage_keep_gate()
+        first = self.gate()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.write("scripts/build.sh", "true\nfalse\n")
+        self.git("add", "scripts/build.sh")
+        second = self.gate()
+        self.assertEqual(second.returncode, 0, second.stderr)
+        log = self.logged()
+        self.assertEqual(log[0], log[4])
+        self.assertIn("vibes-gate-keep-", log[0])
+        self.assertEqual(log[1:4], ["cold", "true", "true"])
+        self.assertEqual(log[5:], ["warm", "true", "false"])
+        self.assertEqual(len(self.kept()), 1)
+        self.addCleanup(shutil.rmtree, self.kept()[0], True)
+
+    def test_another_gate_s_copy_is_left_alone(self) -> None:
+        self.stage_keep_gate()
+        self.assertEqual(self.gate().returncode, 0)
+        kept = self.kept()[0]
+        self.addCleanup(shutil.rmtree, kept, True)
+        busy = subprocess.Popen(["sleep", "60"])
+        self.addCleanup(busy.wait)
+        self.addCleanup(busy.kill)
+        self.git("worktree", "lock", "--reason", f"vibes gate {busy.pid}", kept)
+        self.write("scripts/build.sh", "true\nfalse\n")
+        self.git("add", "scripts/build.sh")
+        result = self.gate()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("vibes-gate-keep-", self.logged()[-4])
+        self.assertEqual(self.kept(), [kept])
+
+    def test_without_keep_the_copy_goes(self) -> None:
+        result = CopyTest.gate(self, "true")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.kept(), [])
+
+
 class LeftCopyTest(unittest.TestCase):
     """A gate killed outright, as with SIGKILL, can't remove its copy: the
     next copy-mode gate in the repository removes it, and leaves every

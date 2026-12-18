@@ -947,7 +947,12 @@ below that mention one don't apply.
    worktree with
    `"${CLAUDE_PLUGIN_ROOT}/bin/remove-worktree" .vibes/<name>/check-all`,
    which runs the project's `scripts/check-cleanup` in it first, so the
-   containers and volumes its checks started go with it. On `FAILED`,
+   containers and volumes its checks started go with it. When
+   `scripts/check` has a `# Gate: copy keep` line, keep that worktree
+   instead, and the audit's, for the next round: move it to the next
+   round's head with `git -C .vibes/<name>/check-all checkout -q --detach
+   <head>`, which rewrites only the files that differ, so what its checks
+   built stays warm, and remove both only at the finish. On `FAILED`,
    give the log to the round's fixer with its findings. If that fixer has
    started, or the round needs none, give it to a fresh `vibes:builder` in
    `fix` mode once no other fixer is running, since two on the branch

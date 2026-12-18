@@ -742,7 +742,21 @@ checkout, out of the copy, so the gate doesn't refuse them, unless
 the checkout, so it then checks the checkout. Add the line when the checks need
 nothing but the tracked files and tools outside the checkout. A copy has none
 of the checkout's ignored files, such as `node_modules/`, a build folder or
-`.vibes/`, so a check that needs them would start cold or fail. The agent can
+`.vibes/`, so a check that needs them would start cold or fail.
+
+`# Gate: copy keep` keeps the copy between commits instead, one for each
+checkout, in the temporary folder, and brings it up to what's staged by
+rewriting only the files that differ. What its checks build stays there,
+ignored files included, so incremental builds and tools' caches stay
+warm, and its unchanged files keep their times. Add `keep` when a cold
+build costs minutes and the project's build notices a changed or deleted
+source on its own, as make, CMake and cargo do: a build that trusts what's
+already built could pass on a stale object. The checks' containers or
+volumes, named after `VIBES_GATE_CHECKOUT`, stay with it, so
+`scripts/check-cleanup` doesn't run between commits. A gate that finds the
+kept copy in use by another gate checks a throwaway copy of its own, and
+one killed while using it leaves it for the next gate to remove and make
+again. The agent can
 only go on while the gate runs inside git, so install the git hooks, as Step 6
 says: without them, Claude Code's own hook runs the gate before the commit
 starts, and the agent waits.
