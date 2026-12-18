@@ -39,8 +39,11 @@ it test-first.
    lint tools of each language, see that language's `tools.md` in
    [`guides/`](../../guides/), for example the
    [Python tools](../../guides/languages/Python/tools.md).
-2. **Run the existing suite once** and confirm it passes. If it doesn't, stop
-   and report it: you can't tell your failures from existing ones.
+2. **Start from green.** When the project has a commit gate, the last
+   commit passed it, so the suite was green: there's nothing to run.
+   Otherwise run the existing suite once and confirm it passes. If it
+   doesn't, stop and report it: you can't tell your failures from existing
+   ones.
 3. **Write a test list.** Break the task into small behaviors, one line each,
    ordered from simplest to hardest. Edge cases and error cases are entries
    too. Add to the list as you discover more; don't try to finish it up front.
@@ -107,8 +110,10 @@ run. Never run `scripts/check` to see one test.
   force the general version.
 - Don't add behavior no test asks for. If you think of something else the
   code should do, add it to the test list instead.
-- Run the test, then the rest of the relevant suite. Everything must pass
-  before you move on.
+- Run the test, then the other tests your change could break, by name, with
+  `scripts/test-one` where the project has it. Everything you run must pass
+  before you move on. The gate runs the whole fast suite when you commit,
+  so don't run it yourself first.
 
 ### 3. Refactor: clean up while green
 
@@ -121,9 +126,11 @@ run. Never run `scripts/check` to see one test.
 
 ### 4. Commit at green
 
-Commit whenever the tests are green and the change is a complete step, usually
-after green or after a refactor. Each commit holds a test together with the
-code that makes it pass. Never commit with failing tests. See the
+Commit at green, once a piece of behavior is complete: its tests and the
+code that makes them pass, refactored, in one commit. In the vibe workflow
+that's one entry of the rebuild plan. A refactor of code that's already
+committed, with behavior unchanged, gets a commit of its own. Never commit
+with failing tests. See the
 [atomic commits](../atomic-commits/SKILL.md) skill for how to shape each
 commit. If the project has a [commit gate](../commit-gate/SKILL.md), it runs
 the linters and the fast tests on every commit and blocks any commit that
@@ -135,7 +142,8 @@ fails; `scripts/check --all` runs the slow tests too.
    behavior, not the bug: `test_total_includes_shipping`, not
    `test_bug_123`.
 2. Confirm it fails the way the bug report describes.
-3. Fix the code until the test passes, then run the full suite.
+3. Fix the code until the test passes, then run the other tests the fix
+   could break, by name. The gate runs the rest when you commit.
 4. Commit the test and the fix together, so the history shows both.
 
 ## Writing good tests

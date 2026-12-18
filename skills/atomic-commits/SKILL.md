@@ -55,8 +55,11 @@ Keep these apart, each in its own commit:
   never on their own and never mixed with unrelated changes.
 
 When following [test-driven development](../test-driven-development/SKILL.md),
-commit at each green step. A behavior commit holds the test together with the
-code that makes it pass, and a refactor gets its own commit.
+commit at green, once a piece of behavior is complete: its tests and the code
+that makes them pass, with the refactoring done along the way, in one commit.
+In the vibe workflow that's one entry of the rebuild plan. A refactor of code
+that's already committed, with behavior unchanged, gets a commit of its own,
+before the behavior change that needs it.
 
 ## Workflow
 
@@ -181,8 +184,8 @@ commits instead.
   similar. Ignore them in `.gitignore`.
 - **Editor and OS files:** `.DS_Store`, swap files and IDE workspace state.
   Ignore them in your global gitignore.
-- **Failing builds or tests,** unless the project has an explicit
-  work-in-progress convention.
+- **Failing builds or tests,** whatever the project's conventions: every
+  commit is green, so `git bisect` and a revert can trust it.
 
 ## Checklist
 
