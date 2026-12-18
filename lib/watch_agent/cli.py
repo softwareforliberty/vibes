@@ -37,6 +37,10 @@ def _changed_since(paths: Sequence[Path], since: float) -> bool:
 
     A folder's own time changes when an entry is added, removed or
     renamed, so a deleted file counts. Stops at the first change found.
+    A folder below a path that holds a `.git` entry is another checkout,
+    such as the worktree a slow test run or an audit works in: it isn't
+    walked, since its writes aren't the agent's progress, and walking a
+    whole checkout every poll costs more than all the rest.
     """
     stack = [str(path) for path in paths]
     for path in stack:
@@ -53,9 +57,12 @@ def _changed_since(paths: Sequence[Path], since: float) -> bool:
                     if entry.name == ".git":
                         continue
                     try:
+                        is_dir = entry.is_dir(follow_symlinks=False)
+                        if is_dir and os.path.lexists(os.path.join(entry.path, ".git")):
+                            continue
                         if entry.stat(follow_symlinks=False).st_mtime > since:
                             return True
-                        if entry.is_dir(follow_symlinks=False):
+                        if is_dir:
                             stack.append(entry.path)
                     except OSError:
                         continue

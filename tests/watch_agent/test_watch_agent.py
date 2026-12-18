@@ -103,6 +103,15 @@ class WatchAgentTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertLess(took, 2)
 
+    def test_ignores_a_checkout_inside_a_path(self) -> None:
+        # Such as the worktree the slow tests or the audit run in, under
+        # the run directory: their writes aren't the agent's progress.
+        os.makedirs(os.path.join(self.tree, ".vibes", "task", "audit", ".git"))
+        self.keep_writing(".vibes/task/audit/build/out.o", 2.5)
+        result, took = self.watch(self.mark, STALL, self.tree)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertLess(took, 2)
+
     def test_watches_every_path_given(self) -> None:
         run = os.path.join(self.dir, "run")
         os.makedirs(run)
