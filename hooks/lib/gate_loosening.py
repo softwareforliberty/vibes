@@ -1,6 +1,7 @@
 """Finds changes that may loosen a repository's commit gate.
 
     python3 -I -S gate_loosening.py [--command] <directory>
+    python3 -I -S gate_loosening.py --changes-index
 
 Compares scripts/check and scripts/check-file at HEAD with the index and
 the working tree, and prints one line for each change that may loosen
@@ -30,6 +31,10 @@ names is compared too. Any change to the file itself counts, as one to
 
 Prints nothing for a file HEAD doesn't have, outside a repository, and on a
 spike branch, where the gate doesn't run.
+
+With --changes-index, it reads a shell command on stdin, and exits 0 when
+it may change what's staged, by staging or by committing, and 1 when it
+can't, for hooks/claude_gate_staging_guard.
 """
 
 import difflib
@@ -374,6 +379,25 @@ def loosened_file(root, old_path, path, *, working_tree):
     return found
 
 
+def changes_index(command):
+    """Whether the shell command may change what's staged: stage the
+    working tree, as stages() says, or commit, which a hook may see as
+    either.
+    """
+    if stages(command):
+        return True
+    words = words_of(command) or []
+    for i, word in enumerate(words):
+        if word != "git" and not word.endswith("/git"):
+            continue
+        j = i + 1
+        while j < len(words) and words[j].startswith("-"):
+            j += 2 if words[j] in GIT_VALUE_OPTIONS else 1
+        if j < len(words) and words[j] == "commit":
+            return True
+    return False
+
+
 def loosenings(directory, *, working_tree=True):
     root = git(directory, "rev-parse", "--show-toplevel")
     if root is None:
@@ -409,6 +433,8 @@ def loosenings(directory, *, working_tree=True):
 
 def main():
     args = sys.argv[1:]
+    if args == ["--changes-index"]:
+        return 0 if changes_index(sys.stdin.read()) else 1
     from_command = args[:1] == ["--command"]
     if from_command:
         args = args[1:]

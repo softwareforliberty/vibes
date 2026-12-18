@@ -359,12 +359,12 @@ exception to one, to make it pass on the base's findings.
   beside it, also in background mode,
   `"${CLAUDE_PLUGIN_ROOT}/bin/watch-gate"`, which reports the first check
   that fails as soon as the gate prints it: the commit hook reminds you,
-  with its path. Start your next entry while
-  they run: write files and run their tests, but stage nothing and start
-  no other commit until the commit reports, since the gate stops and
-  refuses a commit whose staged files change. `git rm` and `git mv` stage
-  too, so delete and move files with plain `rm` and `mv`, and stage them
-  with the next commit.
+  with its path. Start your next entry while they run: write files and run
+  their tests, but stage nothing and start no other commit until the
+  commit reports, since the gate stops and refuses a commit whose staged
+  files change. A hook refuses staging, and another commit, until a check
+  has failed. `git rm` and `git mv` stage too, so delete and move files
+  with plain `rm` and `mv`, and stage them with the next commit.
   - **When `watch-gate` reports `FAILED <k>`,** the commit will be
     refused, but the gate goes on, to find any other failure. Fix the one
     reported now, in the working tree, without staging it: reproduce it
