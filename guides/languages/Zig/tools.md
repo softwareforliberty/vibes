@@ -242,6 +242,33 @@ zig test --test-no-exec src/core/price.zig  # build one file's tests only
     status=2
   }
   ```
+- The check reads the source, not what's compiled, and Zig compiles only
+  what a test root imports. A test in a new file runs only once a test
+  root imports it: add `_ = @import("<file>.zig");` to its layer's test
+  module, with the file's stub, before its first test, or the filter runs
+  0 tests and passes. A filter is also part of a name, so it runs every
+  test whose name contains it: name a test by enough of its title to be
+  the only one.
+- So the script reads the run's output too. A run of 0 tests isn't a
+  pass: it exits 2, as for a name it can't place. A build error, such as a
+  call to a function with no stub yet, prints `<file>.zig:<line>:<col>:
+  error:` and exits 1, as a failing test does. It hasn't run, so it isn't
+  red: the script exits 3 for it, saying the stub isn't finished. This
+  handling hasn't been run with Zig:
+  ```bash
+  status=0
+  zig build test "${filters[@]}" 2>&1 | tee -- "${log}" || status=$?
+  if grep -qE '\.zig:[0-9]+:[0-9]+: error:' -- "${log}"; then
+    echo "test-one: the tests didn't build, so this isn't red: finish" \
+      "the stub they call" >&2
+    exit 3
+  fi
+  if grep -q 'All 0 tests passed' -- "${log}"; then
+    echo "test-one: no test ran: is its file imported from a test root?" >&2
+    exit 2
+  fi
+  exit "${status}"
+  ```
 - A pass prints nothing; a failure prints in full. `zig test` lists each test.
 - No dependency is fetched if `build.zig.zon` lists none, or they are cached.
 
