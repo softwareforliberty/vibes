@@ -825,7 +825,7 @@ through.
 
 While the gate runs, in the checkout or a copy, from the start of
 `scripts/check` to the end of proving the boundary rules, it touches
-`.vibes/commit-gate/heartbeat` in the checkout every 2 seconds, so a watch
+`.vibes/commit-gate/heartbeat` in the checkout every 30 seconds, so a watch
 on the checkout, such as the vibe skill's, sees a long commit is still
 going. It stops once the run has taken twice as long as the slowest in
 `runs.log`, at least 30 minutes and at most 4 hours, so a check that's

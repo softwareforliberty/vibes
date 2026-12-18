@@ -1256,7 +1256,8 @@ class FailFastTest(unittest.TestCase):
             capture_output=True,
             text=True,
             check=False,
-            env={**os.environ, "COPY_LOG": self.log},
+            # A beat a second, so a removed heartbeat comes back in time.
+            env={**os.environ, "COPY_LOG": self.log, "VIBES_GATE_BEAT_SECONDS": "1"},
         )
 
     def test_stops_at_the_first_failed_check(self) -> None:
@@ -1441,6 +1442,9 @@ class HeartbeatLimitTest(unittest.TestCase):
 
     def test_beats_within_its_time(self) -> None:
         self.assertTrue(self.beats(100))
+
+    def test_beats_every_half_minute_unless_told(self) -> None:
+        self.assertEqual(library('echo "${GATE_BEAT_SECONDS}"', self.repo), "30\n")
 
     def test_stops_beating_after_it(self) -> None:
         self.assertFalse(self.beats(0))

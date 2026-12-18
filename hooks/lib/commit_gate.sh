@@ -29,7 +29,7 @@
 # and the commit is blocked then, rather than when every check has run.
 #
 # While the gate runs scripts/check and then proves the boundary rules, it
-# touches .vibes/commit-gate/heartbeat in the checkout every few seconds,
+# touches .vibes/commit-gate/heartbeat in the checkout every 30 seconds,
 # so a watch on the checkout, such as bin/watch-agent's, sees the commit is
 # still going. It stops once the run has taken twice as long as the
 # slowest in runs.log, so that a stuck check goes quiet and the watch
@@ -108,6 +108,12 @@ GATE_ROOT=""
 # stop as soon as either says the commit will be refused, rather than at
 # the end of a long run.
 readonly GATE_WATCH_SECONDS=2
+# How often, in seconds, the gate touches its heartbeat. A watch looks once
+# a minute, and waits half an hour or more, so a beat every half minute
+# loses nothing. VIBES_GATE_BEAT_SECONDS sets another, as the tests do.
+GATE_BEAT_SECONDS="${VIBES_GATE_BEAT_SECONDS:-30}"
+[[ "${GATE_BEAT_SECONDS}" =~ ^[1-9][0-9]*$ ]] || GATE_BEAT_SECONDS=30
+readonly GATE_BEAT_SECONDS
 # The process groups of the running check, of its watcher and of the
 # heartbeat, the file the check's output goes to, and the one the watcher
 # makes when it stops the check for a failure, so the EXIT trap can stop
@@ -335,11 +341,13 @@ gate::scan_output() {
       '
 }
 
-# Touches the heartbeat every few seconds, for the seconds given.
+# Touches the heartbeat at once, then every GATE_BEAT_SECONDS, for the
+# seconds given.
 gate::beat() {
   local beats="$1" heartbeat="${PWD}/${GATE_HEARTBEAT}" began="${SECONDS}"
-  while sleep "${GATE_WATCH_SECONDS}" && ((SECONDS - began < beats)); do
+  while ((SECONDS - began < beats)); do
     touch -- "${heartbeat}" 2>/dev/null || true
+    sleep "${GATE_BEAT_SECONDS}" || break
   done
 }
 

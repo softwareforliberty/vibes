@@ -133,7 +133,7 @@ one you start:
    It prints nothing and keeps running for as long as files change under
    those paths, outside `.git` and any other checkout inside them, such as
    the worktree the slow tests or the audit run in. The commit gate touches
-   `.vibes/commit-gate/heartbeat` in the checkout every 2 seconds while
+   `.vibes/commit-gate/heartbeat` in the checkout every 30 seconds while
    it runs, boundary rules included, so a commit waiting on a long gate counts as progress,
    until the run has taken twice as long as the project's slowest. It ends, and so reports, only once nothing
    has changed for the minutes given: three times one run of the
