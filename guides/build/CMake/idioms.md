@@ -267,8 +267,10 @@ install(
   ```
 
 - Run tests with `ctest --preset dev`, or `ctest --test-dir build
-  --output-on-failure` without presets. Show the output of failing tests, so
-  CI logs explain the failure.
+  --output-on-failure --no-tests=error` without presets. Show the output of
+  failing tests, so CI logs explain the failure. Without `--no-tests=error`,
+  which the presets' `noTestsAction` sets, a `-R` that matches no test
+  prints `No tests were found!!!` and exits 0, as if a test had passed.
 - Give each test a name that says what it checks: `buf_alloc_rejects_zero`,
   not `test1`.
 - Build test programs as ordinary targets, linked to the library under test
