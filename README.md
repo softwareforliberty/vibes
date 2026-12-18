@@ -1047,7 +1047,7 @@ and tests need the whole project, so they stay in `scripts/check`.
 `scripts/test-one <test>...` runs only the tests it's given, such as a test
 file or a single test function, built and run as the gate runs them. The
 builder runs each red and green step with it, so test-first work takes
-seconds a step, not a full test run; the gate still runs every fast test
+seconds a step, not a full test run; the gate runs the fast tests
 before each commit. A builder that finds a gated project without one
 writes it first, in a commit of its own, and the vibe, debug and optimize
 workflows set it up with the rest of the gate. While it exists, a hook stops

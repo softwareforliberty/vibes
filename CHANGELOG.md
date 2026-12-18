@@ -8,6 +8,16 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Changed
+
+- **A gate may skip what a commit can't affect:** each check and group of
+  tests whose inputs the commit doesn't touch, with the coverage minimum
+  checked in full runs only; `--all` and `--only` still run everything.
+- **Static checks may run beside the tests,** in the background, instead
+  of all finishing first.
+- **`gate-tree` names what the project chooses,** and may leave out
+  helpers such as shared libraries.
+
 ## [0.11.0] - 2026-12-18
 
 ### Added

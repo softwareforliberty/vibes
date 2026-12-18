@@ -146,7 +146,9 @@ the tests:
   spec marks as removed. Requirements without a test yet are allowed here,
   because a test-first build adds them one commit at a time.
 - **The fast tests,** with the coverage minimum from `tools.md`: every
-  test but the slow ones.
+  test but the slow ones, or only those the commit can affect, as
+  [Skipping what a commit can't affect](#skipping-what-a-commit-cant-affect)
+  says.
 
 **What git sees in `scripts/check`.** The gate runs it without git's
 repository variables (`GIT_DIR`, `GIT_INDEX_FILE` and the like), so git in
@@ -261,7 +263,9 @@ Rules for the script:
 - **It fails fast.** It runs every static check even after one fails, so
   one commit attempt shows every problem, but if any failed it stops
   there, without running the tests: they're the slow part, and the commit
-  is blocked anyway.
+  is blocked anyway. A gate may instead run static checks in the
+  background beside the tests, so the slowest of them doesn't hold the
+  tests back; it still fails when any of them fails.
 - **Each check prints its full output only when it fails.** Agents read
   every line the gate prints, on every commit, so a passing check's output
   is wasted. The skeleton's `check` function holds each check's output
@@ -466,7 +470,7 @@ main "$@"
 `scripts/test-one` runs **only the tests it's given**, so an agent working
 test-first runs the test it's writing in seconds, not the whole suite.
 The TDD skill and the builder use it for every red and green run; the
-gate still runs every fast test before each commit.
+gate runs the fast tests before each commit.
 
 - **Take the commands from each language guide's `### Testing`
   subsection** for each language the project tests in (find it in the
@@ -680,10 +684,13 @@ A job without a line keeps its name here: `gate` is `scripts/check`,
 every job does, so write it only for a project whose scripts are
 elsewhere. Each script takes the same arguments and prints the same lines
 as this skill says of the one it stands for. `gate-tree` names the files
-and folders the gate is made of besides its own script, such as the
-libraries it sources: a change to any of them, as to the gate's script,
+and folders of the gate, besides its own script, whose change should count
+as a change to the gate: a change to any of them, as to the gate's script,
 `file-check`'s or the file itself, is a change to the gate. The loosening
-note covers it, and `bin/rules-bite` proves every breach again.
+note covers it, and `bin/rules-bite` proves every breach again. The project
+chooses what it names: it may leave out helpers, such as shared libraries
+or a rule engine whose breaches name it on their `Reads:` lines, so that
+routine edits to them don't re-prove every breach.
 
 Every part of vibes reads the file the same way, through
 `"${CLAUDE_PLUGIN_ROOT}/bin/entry-point" <job>`, which prints the job's
@@ -695,6 +702,23 @@ names a job twice, or names a path outside the repository, or a script
 that isn't an executable file, or a `gate-tree` path that isn't there, is
 an error that names the line, and the gate refuses every commit until
 it's fixed: nothing falls back to the name here.
+
+## Skipping what a commit can't affect
+
+A gate may skip each check, and each group of tests, whose inputs the
+commit doesn't touch, so a commit pays only for what it can change. This
+is a speed-up, not a loosening:
+
+- **Each check names its inputs:** the files it reads, as path patterns,
+  with its own step's script. A check whose inputs the commit doesn't touch
+  prints that it skipped, with its name, and passes.
+- **Tests may be chosen by what the change touches,** such as only the
+  tests of the tools a commit changes and of those that use them, with
+  every test run when a file they all share changes.
+- **The coverage minimum may be checked in full runs only,** when the gate
+  runs a subset of the tests and a subset's coverage would mislead.
+- **`--all` and `--only` run everything they name,** never skipping by
+  path, so `bin/check-all`, the audit and `bin/rules-bite` see every check.
 
 ## When the gate is older than this skill
 
@@ -882,7 +906,8 @@ such as one in an ignored `build/` folder, every minute while it runs.
 - Commit through the gate every time: never bypass it with `--no-verify`,
   `-n` or by deleting the hook.
 - When the gate blocks a commit, fix the cause and commit again. Don't weaken
-  a check or a test to get past it.
+  a check or a test to get past it. Skipping what a commit can't affect, as
+  [above](#skipping-what-a-commit-cant-affect), isn't weakening it.
 - Extend the gate by adding: a new check, a new file to an existing one, a
   guide to the `# Guides:` line. When an existing check truly has to change,
   change it, and say in your report what you changed and why.
