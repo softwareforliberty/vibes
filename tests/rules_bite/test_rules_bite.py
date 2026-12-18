@@ -727,6 +727,74 @@ new file mode 100644
 """
 
 
+class EntryPointsTest(Project):
+    """The scripts a project's .vibes-entry-points names, in place of
+    scripts/check and scripts/test-one, and the gate's other files."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.git("rm", "-q", "scripts/check")
+        self.write("scripts/on-commit/gate", CHECK_ONLY, executable=True)
+        self.write("scripts/by-hand/tests", TEST_ONE, executable=True)
+        self.write("scripts/lib/helper.sh", "true\n")
+        self.write(
+            ".vibes-entry-points",
+            "gate scripts/on-commit/gate\n"
+            "test-one scripts/by-hand/tests\n"
+            "gate-tree scripts/lib/\n",
+        )
+        self.breach(
+            "Rule: an edge uses only the core's entry points\n"
+            "Fails with: ==> edge entry points failed (\n"
+            "Reads: src/core/*\n"
+        )
+        self.git("add", ".")
+        self.git("commit", "-qm", "Name the entry points")
+        self.git("switch", "-q", "-c", "task")
+
+    change = ChangedTest.change
+
+    def test_runs_the_named_gate(self) -> None:
+        result = self.bite()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("BITES", result.stdout)
+        self.assertIn("args:--only edge entry points", self.runs())
+
+    def test_runs_the_named_test_one(self) -> None:
+        self.breach(
+            "Rule: an edge uses only the core's entry points\n"
+            "Fails with: an edge uses only entry points\n"
+            "Test: tests/edge.bats\n"
+        )
+        self.git("commit", "-qam", "Prove it with a test")
+        result = self.bite()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.runs(), ["test-one:1:tests/edge.bats"])
+
+    def test_a_change_to_the_gate_proves_it_again(self) -> None:
+        for path in (
+            "scripts/on-commit/gate",
+            "scripts/lib/helper.sh",
+            "scripts/lib/new.sh",
+            ".vibes-entry-points",
+        ):
+            with self.subTest(path=path):
+                self.assertIn("BITES", self.change(path).stdout)
+
+    def test_the_old_names_are_no_longer_the_gate(self) -> None:
+        # file-check has no line, so scripts/check-file still is.
+        for path in ("scripts/check", "scripts/lib-old"):
+            with self.subTest(path=path):
+                self.assertIn("UNCHANGED", self.change(path).stdout)
+
+    def test_a_problem_in_the_file_is_named(self) -> None:
+        self.write(".vibes-entry-points", "gates scripts/on-commit/gate\n")
+        self.git("commit", "-qam", "Break the entry points")
+        result = self.bite()
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(".vibes-entry-points:1: there's no job", result.stderr)
+
+
 class OneRuleChangedTest(Project):
     """--staged, the gate's mode, proves again only the breaches whose
     checks a change to scripts/check could change; --changed, the vibe's

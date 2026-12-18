@@ -35,6 +35,11 @@ as check_change reads it, so that a commit adding one check doesn't prove
 every other again. The vibe's --changed then proves them all once, which
 catches a change check_change missed.
 
+scripts/check, scripts/check-file and scripts/test-one stand for the
+scripts the commit's .vibes-entry-points names, when it names others. A
+change to the file, or to what its gate-tree line names, counts as one
+to scripts/check-file.
+
 Every breach must also still fit the code, whether it's proved again or
 not: its patch must apply, and a folder it adds a file to must exist, if
 it existed when the breach was last changed. Otherwise the code has moved
@@ -89,17 +94,13 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 
 from check_cleanup import clean_up
+from entry_points import FILE, EntryPoints, EntryPointsError, from_text
 from timing import timed
 from unsigned_git import unsigned
 
 from rules_bite.check_change import CheckChange, changed_checks
 
 BREACHES = Path("scripts") / "breaches"
-CHECK = Path("scripts") / "check"
-TEST_ONE = Path("scripts") / "test-one"
-# A change to scripts/check-file can change any rule, so every breach is
-# proved again; one to scripts/check, the rules of the checks it changes.
-CHECK_FILE = Path("scripts") / "check-file"
 LOGS = Path(".vibes") / "rules-bite"
 HEADER = re.compile(r"^(Rule|Fails with|Reads|Check|Test):\s*(.*?)\s*$")
 # The line the commit-gate skill's check function prints for a failed check.
@@ -148,26 +149,37 @@ class Breach:
     def name(self) -> str:
         return Path(self.path).stem
 
-    def commands(self) -> list[list[str]]:
-        """The commands to try in turn, narrowest first."""
+    def commands(self, points: EntryPoints) -> list[list[str]]:
+        """The commands to try in turn, narrowest first, with the scripts
+        the entry points name.
+        """
+        gate = points.script("gate")
         if self.test:
-            narrow = [[str(TEST_ONE), *self.test]]
+            narrow = [[points.script("test-one"), *self.test]]
         elif self.check:
-            narrow = [[str(CHECK), "--only", self.check]]
+            narrow = [[gate, "--only", self.check]]
         else:
             narrow = []
-        return [*narrow, [str(CHECK)]]
+        return [*narrow, [gate]]
 
     def depends_on(
-        self, changed: frozenset[str], checks: CheckChange | None = None
+        self,
+        changed: frozenset[str],
+        points: EntryPoints,
+        checks: CheckChange | None = None,
     ) -> bool:
         """Whether changing the paths given could change the breach's
-        verdict. checks says which checks the change to scripts/check
-        changes; without it, a change to scripts/check counts.
+        verdict. A change to the gate's other files, such as scripts/check-file
+        or what gate-tree names, can change any rule; one to scripts/check,
+        the rules of the checks that checks says it changes, or any without
+        it.
         """
-        if self.path in changed or str(CHECK_FILE) in changed:
+        gate = points.script("gate")
+        if self.path in changed or any(
+            points.changes_gate(path) for path in changed if path != gate
+        ):
             return True
-        if str(CHECK) in changed and (checks is None or checks.affects(self.check)):
+        if gate in changed and (checks is None or checks.affects(self.check)):
             return True
         return any(
             fnmatchcase(path, pattern) for path in changed for pattern in self.reads
@@ -249,18 +261,30 @@ def changed_files(root: Path, before: str, commit: str) -> frozenset[str]:
     return frozenset(listed.splitlines())
 
 
-def checks_changed(root: Path, before: str, commit: str) -> CheckChange | None:
-    """Which checks the commit's change to scripts/check changes, or None
-    when either commit has none to compare.
+def checks_changed(
+    root: Path, before: str, commit: str, gate: str
+) -> CheckChange | None:
+    """Which checks the commit's change to the gate's script, at the path
+    given, changes, or None when either commit has none to compare.
     """
     versions = []
     for revision in (before, commit):
         if not revision or not succeeds(
-            "cat-file", "-e", f"{revision}:{CHECK}", cwd=root
+            "cat-file", "-e", f"{revision}:{gate}", cwd=root
         ):
             return None
-        versions.append(git("show", f"{revision}:{CHECK}", cwd=root))
+        versions.append(git("show", f"{revision}:{gate}", cwd=root))
     return changed_checks(*versions)
+
+
+def entry_points_at(root: Path, commit: str) -> EntryPoints:
+    """The entry points the commit's .vibes-entry-points names."""
+    text = (
+        git("show", f"{commit}:{FILE}", cwd=root)
+        if succeeds("cat-file", "-e", f"{commit}:{FILE}", cwd=root)
+        else ""
+    )
+    return from_text(text)
 
 
 def misfit(root: Path, commit: str, breach: Breach, patch: Path) -> str:
@@ -295,7 +319,7 @@ def misfit(root: Path, commit: str, breach: Breach, patch: Path) -> str:
     return ""
 
 
-def run(work: Path, breach: Breach, patch: Path, log: Path) -> str:
+def run(work: Path, breach: Breach, patch: Path, log: Path, points: EntryPoints) -> str:
     """Apply the breach to the worktree, run its check, and return the
     verdict.
     """
@@ -312,7 +336,7 @@ def run(work: Path, breach: Breach, patch: Path, log: Path) -> str:
         log.write_text(applied.stderr, encoding="utf-8")
         return "STALE"
     output, status = "", 0
-    for command in breach.commands():
+    for command in breach.commands(points):
         try:
             ran = subprocess.run(
                 [str(work / command[0]), *command[1:]],
@@ -436,13 +460,19 @@ class Worktrees:
 Outcome = tuple[list[str], str]
 
 
-def prove(worktrees: Worktrees, breach: Breach, patch: Path, log: Path) -> Outcome:
+def prove(
+    worktrees: Worktrees,
+    breach: Breach,
+    patch: Path,
+    log: Path,
+    points: EntryPoints,
+) -> Outcome:
     """Prove the breach again in a free worktree."""
     lines: list[str] = []
     work = worktrees.take()
     try:
         with timed(breach.path, into=lines):
-            verdict = run(work, breach, patch, log)
+            verdict = run(work, breach, patch, log, points)
     finally:
         worktrees.give_back(work)
     return lines, verdict
@@ -456,7 +486,11 @@ def settled(verdict: str) -> Future[Outcome]:
 
 
 def judge(
-    root: Path, commit: str, breaches: Sequence[Breach], proving: frozenset[str]
+    root: Path,
+    commit: str,
+    breaches: Sequence[Breach],
+    proving: frozenset[str],
+    points: EntryPoints,
 ) -> int:
     """Print a verdict for each breach, proving those named again in
     worktrees of the commit, several at once, and return how many didn't
@@ -483,7 +517,9 @@ def judge(
                 elif breach.path not in proving:
                     results.append(settled("UNCHANGED"))
                 else:
-                    results.append(pool.submit(prove, worktrees, breach, patch, log))
+                    results.append(
+                        pool.submit(prove, worktrees, breach, patch, log, points)
+                    )
             failed = 0
             for breach, result in zip(breaches, results):
                 lines, verdict = result.result()
@@ -526,20 +562,24 @@ def main(argv: Sequence[str]) -> int:
         if not breaches:
             print("NO BREACHES")
             return 0
+        points = entry_points_at(root, commit)
+        gate = points.script("gate")
         if mode == "all":
             proving = frozenset(breach.path for breach in breaches)
         else:
             changed = changed_files(root, before, commit)
             checks = (
-                checks_changed(root, before, commit)
-                if mode == "staged" and str(CHECK) in changed
+                checks_changed(root, before, commit, gate)
+                if mode == "staged" and gate in changed
                 else None
             )
             proving = frozenset(
-                breach.path for breach in breaches if breach.depends_on(changed, checks)
+                breach.path
+                for breach in breaches
+                if breach.depends_on(changed, points, checks)
             )
-        failed = judge(root, commit, breaches, proving)
-    except (RuntimeError, ValueError, OSError) as error:
+        failed = judge(root, commit, breaches, proving, points)
+    except (RuntimeError, ValueError, OSError, EntryPointsError) as error:
         print(f"rules-bite: {error}", file=sys.stderr)
         return 2
     return 1 if failed else 0
