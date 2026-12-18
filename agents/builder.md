@@ -107,7 +107,8 @@ Build each entry in your batch, in the plan's order:
   the test pass before you write the next test. Never write several tests
   and then their behavior: each aspect is its own red and green. A failed
   build, a missing header or symbol, or an import error isn't red: finish
-  the stub and run it again. Keep the line that shows each failed
+  the stub and run it again. `scripts/test-one` exits 1 only for red, and
+  3 when the tests didn't build, load or collect. Keep the line that shows each failed
   assertion, such as
   `FAILED tests/test_parse.py::test_bad_status - assert 0 == 1`, for your
   report. A test that passes at once is checked as the skill says.

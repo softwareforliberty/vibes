@@ -466,8 +466,9 @@ gate still runs every fast test before each commit.
   subsection** for each language the project tests in (find it in the
   guide's `tools.md`, under Code quality). It gives the runner's command for
   one file, one test and a directory, how to build only what they need, how
-  to list tests, and how to tell a no-match name from a failing test, so the
-  script exits 2 for it.
+  to list tests, how to tell a no-match name from a failing test, so the
+  script exits 2 for it, and how to tell tests that didn't build, load or
+  collect from tests that ran and failed, so it exits 3 for those.
 - **Each argument names a test** the way the project's runner does: a test
   file, a test function where the runner can pick one (`pytest`'s
   `path::name`, `cargo test <name>`, `go test -run <name> ./pkg`), a
@@ -477,9 +478,19 @@ gate still runs every fast test before each commit.
   environment the gate's tests run in, such as its container and caches.
   It writes nothing the gate reads, such as pass markers or coverage data,
   so a run never changes what the next commit's gate does.
-- **It runs them quietly,** a line for a pass and each failure in full,
-  and exits non-zero when any fails. A name it can't place fails with
-  exit 2 and says why. With no argument, it lists what it can run.
+- **It runs them quietly,** a line for a pass and each failure in full.
+  Its exit status says which of four things happened, so red can't be
+  mistaken for anything else:
+  - **0:** every test named ran and passed.
+  - **1:** a test ran and its assertion failed. This, and only this, is
+    red.
+  - **2:** a name it can't place, which it names. Nothing ran.
+  - **3:** the tests didn't build, load or collect: a compile or link
+    error, an import of a name that doesn't exist, a missing module or
+    function. It says so, with the build's output, and that this isn't
+    red: the stub the test calls isn't finished.
+
+  With no argument, it lists what it can run.
 - **It runs them unsigned,** as the gate runs `scripts/check`: it sets
   `commit.gpgsign` and `tag.gpgsign` to `false` through `GIT_CONFIG_COUNT`
   entries, after any already set, so a test's throwaway commits don't
@@ -508,14 +519,43 @@ unsigned() {
   export GIT_CONFIG_COUNT="${count}"
 }
 
+# Prints the tests for an argument: a source file under src/ stands for
+# tests/test_<name>.py, and anything else is passed on as it is.
+target() {
+  local arg="$1" name
+  if [[ "${arg}" == src/*.py ]]; then
+    name="${arg##*/}"
+    printf 'tests/test_%s\n' "${name}"
+  else
+    printf '%s\n' "${arg}"
+  fi
+}
+
 main() {
+  local arg status=0
+  local -a targets=()
   cd -- "$(git rev-parse --show-toplevel)"
   unsigned
   if (($# == 0)); then
     pytest --collect-only -q
     return
   fi
-  pytest -q -p no:cacheprovider -- "$@"
+  for arg in "$@"; do
+    targets+=("$(target "${arg}")")
+  done
+  pytest -q -p no:cacheprovider -- "${targets[@]}" || status=$?
+  case "${status}" in
+    0 | 1) exit "${status}" ;;
+    4 | 5) exit 2 ;; # A name matches no test; pytest names it above.
+    2)
+      # A test file that doesn't import, such as one naming code with no
+      # stub yet, or an interrupted run.
+      echo "test-one: the tests didn't collect, so this isn't red:" \
+        "finish the stub they call" >&2
+      exit 3
+      ;;
+    *) exit "${status}" ;;
+  esac
 }
 
 main "$@"

@@ -82,7 +82,9 @@ run. Never run `scripts/check` to see one test.
   the missing behavior failing, because the stub doesn't do it yet. A
   build that fails, a missing header, file or symbol, an import error, a
   typo or a broken fixture isn't red: it means the stub isn't done. Finish
-  it, and run the test again. A test you've never seen fail might not be
+  it, and run the test again. `scripts/test-one` tells them apart: it
+  exits 1 only when a test ran and failed, and 3 when the tests didn't
+  build, load or collect. A test you've never seen fail might not be
   able to fail at all. So run it before writing any of the behavior it
   tests, never after writing the two together.
 - If it passes straight away, the behavior already exists or the test is
