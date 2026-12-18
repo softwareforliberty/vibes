@@ -424,9 +424,10 @@ workflow:
 | A failing check fails the run, and a passing one passes it | Real run on a branch |
 | The audit runs on main, weekly and on demand, never on a pull request | Real run, or a manual run on a branch |
 
-Write the checks before the workflow, as [tools.md](tools.md#testing)
-describes, so each requirement fails first and passes once the workflow
-meets it.
+Write each check before the part of the workflow that meets it, starting
+from the smallest workflow that parses, as [tools.md](tools.md#testing)
+describes, so each requirement fails on its own check first and passes
+once the workflow meets it.
 
 ## Spikes
 

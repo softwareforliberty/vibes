@@ -301,9 +301,14 @@ nixf-tidy finds the same, and a `with` or `rec` that does nothing.
 
 Test a flake the way the spec describes it, and write the test first: each
 requirement in the [spec](idioms.md#writing-the-spec) becomes a check
-that fails until the Nix meets it.
+that fails until the Nix meets it. Start from the smallest flake that
+evaluates and builds, with the package or option the check names as a
+stub that does nothing yet, so each check builds and fails on its own
+assertion, never on a missing attribute. Then meet one requirement at a
+time: one check, seen failing, the change that meets it, the check
+passing, then the next.
 
-- **Add the check to `checks` before the package or option it tests.** For
+- **Add the check to `checks` before the behavior it tests.** For
   the example, `greets` in [`nix/checks.nix`](idioms.md#a-complete-example)
   came first, and failed until the script printed the right greeting:
 

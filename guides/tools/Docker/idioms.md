@@ -403,9 +403,10 @@ example service:
 | Carries the source URL and commit in OCI labels | hadolint label schema, structure test |
 | Builds byte for byte the same twice from the same commit | Reproducibility check |
 
-Write the checks before the Dockerfile, as [tools.md](tools.md#testing)
-describes, so each requirement fails first and passes once the image meets
-it.
+Write each check before the part of the Dockerfile that meets it,
+starting from the smallest Dockerfile that builds, as
+[tools.md](tools.md#testing) describes, so each requirement fails on its
+own check first and passes once the image meets it.
 
 ## Spikes
 

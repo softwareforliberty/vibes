@@ -544,8 +544,10 @@ and its production root:
 | The production root applies only to account 111122223333 | The AWS provider, through `allowed_account_ids` |
 | No secret is committed | gitleaks, Opengrep secret-variable rules |
 
-Write the tests before the code, as [tools.md](tools.md#testing) describes,
-so each requirement fails first and passes once the module meets it.
+Write each test before the code that meets it, against a module that
+already plans, as [tools.md](tools.md#testing) describes, so each
+requirement fails on its own `assert` first and passes once the module
+meets it.
 
 ## Spikes
 

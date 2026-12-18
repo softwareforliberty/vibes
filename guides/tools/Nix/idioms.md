@@ -532,9 +532,10 @@ twice, and the service scores at most 1.0" can. For the example:
 | Has no known vulnerability in its run-time closure | vulnix |
 | Contains no unfree package except the ones listed | Evaluation, with `allowUnfreePredicate` |
 
-Write the checks before the Nix that meets them, as
-[tools.md](tools.md#testing) describes, so each requirement fails first and
-passes once the flake meets it.
+Write each check before the Nix that meets it, against a flake that
+already evaluates and builds, as [tools.md](tools.md#testing) describes,
+so each requirement fails on its own check first and passes once the
+flake meets it.
 
 ## Spikes
 

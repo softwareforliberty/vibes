@@ -229,7 +229,12 @@ jscpd --format docker --min-tokens 50 --exit-code 1 .
 
 Test an image the way the spec describes it, and write the test first:
 each requirement in the [spec](idioms.md#writing-the-spec) becomes a check
-that fails until the Dockerfile meets it. Two kinds of check cover a spec:
+that fails until the Dockerfile meets it. Start from the smallest
+Dockerfile that builds, such as its base image alone, so each check runs
+and fails on its own assertion, never because there's no image to test.
+Then meet one requirement at a time: one check, seen failing, the change
+that meets it, the check passing, then the next. Two kinds of check cover
+a spec:
 
 - **container-structure-test** checks what the image is, without starting
   the program: its user, ports, entrypoint, labels, and which files exist,

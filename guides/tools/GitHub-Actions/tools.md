@@ -287,11 +287,14 @@ A workflow can't be run before it's pushed, so test what can be tested
 first, and keep what only a real run proves small.
 
 **Before pushing.** Every check above runs locally in seconds. Add a spec
-test, written before the workflow: a JSON Schema that states the
-requirements of the [spec](idioms.md#writing-the-spec) that are in the file
-itself, such as the triggers, permissions, timeouts and the required job's
-name. It fails until the workflow meets them, and fails again if a later
-change breaks one:
+test, written before the parts of the workflow it checks: a JSON Schema
+that states the requirements of the [spec](idioms.md#writing-the-spec)
+that are in the file itself, such as the triggers, permissions, timeouts
+and the required job's name. Start from the smallest workflow that
+parses, a name and a trigger, so the test runs and fails on a requirement,
+never on a missing file. Add one requirement to the schema at a time, see
+it fail, and meet it. The test fails until the workflow meets them all,
+and fails again if a later change breaks one:
 
 ```sh
 check-jsonschema --schemafile tests/workflows/ci.schema.json \

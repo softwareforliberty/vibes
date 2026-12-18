@@ -129,7 +129,9 @@ above, and these too:
 - **Say how to test first.** `tools.md` has a Testing section with the way
   to write a check that proves a requirement before the config that meets
   it, using a test tool, the tool's own test command, or a script that runs
-  the result and checks it.
+  the result and checks it. The check runs against the smallest config that
+  builds, so it fails on its own assertion, never because there's nothing
+  to build: a missing file is no more a red step than a missing header.
 - **Keep spikes safe.** Where the tool changes real systems, such as
   infrastructure or deployments, the guide says how to try it out without
   touching them, and that a spike never touches production.
