@@ -112,9 +112,13 @@ after_write() {
 }
 
 # Prints where a Bash command's snapshot is kept, or nothing for a command
-# that isn't checked.
+# that isn't checked. A command run in the background isn't: its hook
+# after it runs as it starts, before it writes anything, so its snapshots
+# would find nothing, and the gate checks what it writes.
 snapshot_path() {
-  local input="$1" command session id
+  local input="$1" command session id background
+  background="$(hook::json_field "${input}" '.tool_input.run_in_background')"
+  [[ "${background}" != true ]] || return 0
   command="$(hook::json_field "${input}" '.tool_input.command')"
   [[ ! "$(hook::strip_text <<<"${command}")" =~ ${GIT_WORD_RE} ]] || return 0
   session="$(hook::json_field "${input}" '.session_id')"

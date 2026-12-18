@@ -187,7 +187,7 @@ class BashTest(RepoCase):
         shutil.rmtree(self.tmp)
 
     def event(
-        self, name: str, command: str, agent: str = ""
+        self, name: str, command: str, agent: str = "", background: bool = False
     ) -> subprocess.CompletedProcess:
         event = {
             "hook_event_name": name,
@@ -196,7 +196,7 @@ class BashTest(RepoCase):
             "session_id": "s1",
             "tool_use_id": f"t{self.count}",
             "cwd": self.repo,
-            "tool_input": {"command": command},
+            "tool_input": {"command": command, "run_in_background": background},
         }
         return subprocess.run(
             [HOOK],
@@ -242,6 +242,18 @@ class BashTest(RepoCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.checked(), ["src/b.py"])
+
+    def test_leaves_a_background_command_alone(self) -> None:
+        # Its hook after it runs as it starts, before it writes anything,
+        # so there's nothing to compare: the gate checks what it writes.
+        self.count += 1
+        before = self.event("PreToolUse", "make", background=True)
+        self.assertEqual(before.returncode, 0, before.stderr)
+        self.assertEqual(os.listdir(self.tmp), [])
+        self.write("src/b.py", "bad = 1\n")
+        after = self.event("PostToolUse", "make", background=True)
+        self.assertEqual(after.returncode, 0, after.stderr)
+        self.assertEqual(self.checked(), [])
 
     def test_leaves_git_commands_alone(self) -> None:
         for command in (
