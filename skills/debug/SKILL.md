@@ -309,8 +309,11 @@ Diagnosis: <absolute path to diagnosis.md>. This is a bug fix: the spec's
 ```
 
 Before round 1, run `scripts/check-requirements --all` if the project has
-it, and have a builder add a test for any requirement it reports. The
-round limit is 5.
+it, and have a builder in fix mode cover each one it reports test-first: a
+test seen failing on its assertion before the code that meets it, or, when
+the code already meets it, a test that passes at once, checked as the
+test-driven development skill says and named in the builder's report as
+code no test drove. The round limit is 5.
 
 ## Phase 7: Verify
 

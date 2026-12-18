@@ -854,9 +854,12 @@ without holding the code to the target. Mark the entry
 
 **A comparison that takes seconds or minutes runs right after the batch
 that changes what it compares,** not at the finish: an acceptance check
-such as comparing what the build installs with what it should. Give it
-an entry at the end of that batch, and of each later batch that changes
-the same thing. On Solibre, one left to the last batch let a fault from
+such as comparing what the build installs with what it should. Build it
+test-first in the batch's first entry that changes what it compares, as
+that entry's test, seen failing against the stub, never as an entry of
+its own after the code, where it would pass at once. Then run it again at
+the end of that batch, and of each later batch that changes the same
+thing. On Solibre, one left to the last batch let a fault from
 the first go unseen for about 3 hours and 10 commits, until the audit
 found it and had to run again.
 
@@ -974,10 +977,13 @@ the findings the same way as the build: the spec first for any change in
 behavior, then a failing test, then the fix, committed together as atomic
 commits through the gate.
 
-Before round 1, run `scripts/check-requirements --all` with the task's spec
-and the tests, if the project has it, and have a builder add a test for any
-requirement it reports. The spec reviewer's final verdict must be
-`APPROVED`, with every requirement met and tested.
+Before round 1, run `scripts/check-requirements --all` with the task's
+spec and the tests, if the project has it, and have a builder in fix mode
+cover each one it reports test-first: a test seen failing on its assertion
+before the code that meets it, or, when the code already meets it, a test
+that passes at once, checked as the test-driven development skill says and
+named in the builder's report as code no test drove. The spec reviewer's
+final verdict must be `APPROVED`, with every requirement met and tested.
 
 **Run the audit alongside the review.** If the project has `scripts/audit`,
 and the branch isn't documents only (Phase 6 step 5), start it once the slow tests from Phase 6 step 5 end, so the two heaviest

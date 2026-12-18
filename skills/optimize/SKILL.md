@@ -397,15 +397,19 @@ as the vibe skill's Phase 6 step 5 says, with
    spec;
    against the spike it isn't `REGRESSED`. If either fails, spawn a builder
    in `fix` mode with both reports, and measure again.
-3. **Review it** in `rebuild` rounds, with the panel from step 1 of Phase 4
-   plus `vibes:test-reviewer`. Before round 1, run
+3. **Review it** in `rebuild` rounds, with the panel from step 1 of Phase
+   4 plus `vibes:test-reviewer`. Before round 1, run
    `scripts/check-requirements --all` if the project has it, and have a
-   builder add a test for any id it reports. The brief's `Measurements:`
-   line gives the latest verify reports: the spec reviewer reads the
-   targets' results there rather than timing anything, and the performance
-   reviewer also checks the committed benchmark's method. Run the audit
-   alongside the review, as the vibe skill's
-   [Phase 7](../vibe/SKILL.md#phase-7-review-the-rebuild) says, in
+   builder in fix mode cover each one it reports test-first: a test seen
+   failing on its assertion before the code that meets it, or, when the
+   code already meets it, a test that passes at once, checked as the
+   test-driven development skill says and named in the builder's report as
+   code no test drove. The brief's `Measurements:` line gives the latest
+   verify reports: the spec reviewer reads the targets' results there
+   rather than timing anything, and the performance reviewer also checks
+   the committed benchmark's method. Run the audit alongside the review,
+   as the vibe skill's [Phase
+   7](../vibe/SKILL.md#phase-7-review-the-rebuild) says, in
    `.vibes/optimize-<slug>/audit`.
 4. **Measure again** after the last round that changed code, as step 1
    says, and fix the same way if it fails.

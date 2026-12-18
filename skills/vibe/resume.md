@@ -11,8 +11,13 @@ its `state.md`. The phases and sections named here are the vibe skill's.
    and its latest commits match the state. Where they disagree, git is
    right: update `state.md` to match.
 3. **Look at uncommitted changes.** On the rebuild branch they're usually an
-   unfinished red, green or refactor step: finish it if the test list shows
-   which entry it belongs to, and ask the user otherwise. Never discard
+   unfinished red, green or refactor step. Don't finish it yourself: when
+   the test list shows which entry it belongs to, hand it to a fresh
+   builder, in fix mode, with that entry. It sets the uncommitted code
+   aside, puts a stub in its place, and keeps each uncommitted test only
+   once it has seen it fail on its assertion, then brings the code back
+   and sees it pass: a dead builder's test may never have been seen red.
+   Ask the user when the test list doesn't show the entry. Never discard
    changes without asking.
 4. **Carry on from the first unfinished step:**
    - in a review round with findings files missing, run only the missing
