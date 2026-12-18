@@ -292,7 +292,8 @@ bundle exec rspec --dry-run -f documentation              # list examples
   `0 examples, 0 failures` and exits 0. A missing file exits 1, and so
   does a failing example. The script takes an argument that isn't a file
   or under `lib/` for a name, dry-runs each, and exits 2 for any that finds
-  nothing, before it runs anything:
+  nothing, and for a spec file, given or found for a file under `lib/`,
+  that isn't there, before it runs anything:
   ```bash
   for name in "${names[@]}"; do
     if "${rspec[@]}" --dry-run -e "${name}" | grep -q '^0 examples'; then
@@ -300,7 +301,28 @@ bundle exec rspec --dry-run -f documentation              # list examples
       status=2
     fi
   done
+  for file in "${files[@]}"; do
+    [[ -e ${file%%:*} ]] || {
+      echo "unknown test: ${file}: no such spec file" >&2
+      status=2
+    }
+  done
   ((status == 0)) || exit 2
+  ```
+- A spec that doesn't load, such as one naming a class with no stub yet,
+  prints `An error occurred while loading` and exits 1, as a failing
+  example does. It hasn't run, so it isn't red: the script exits 3 for
+  it, saying the stub isn't finished. This and the spec file check
+  haven't been run with RSpec:
+  ```bash
+  status=0
+  "${rspec[@]}" "${args[@]}" 2>&1 | tee -- "${log}" || status=$?
+  if grep -q 'An error occurred while loading' -- "${log}"; then
+    echo "test-one: the specs didn't load, so this isn't red: finish the" \
+      "stub they call" >&2
+    exit 3
+  fi
+  exit "${status}"
   ```
 
 ### Architecture
