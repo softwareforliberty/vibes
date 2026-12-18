@@ -248,6 +248,7 @@ def gemini_hooks() -> str:
                                 hook("claude_tracker_guard"),
                                 hook("claude_test_one_guard"),
                                 hook("claude_gate_staging_guard"),
+                                hook("claude_wait_guard"),
                                 hook("claude_check_file"),
                             ],
                         },

@@ -832,6 +832,11 @@ The plugin provides:
   failed, so the run goes to its end and finds every failure, while the
   agent fixes each one `bin/watch-gate` reports in the working tree; the
   fixes are staged once the commit reports.
+- **The wait guard,** which refuses a Bash command from one of vibes'
+  agents that sleeps for 30 seconds or more in the foreground, or polls in
+  a loop that sleeps: a command run in the background reports when it
+  ends, and `bin/watch-gate` reports a running commit's failures, so a
+  sleep only holds the agent's turn.
 - **The guide check hook.** The first time an agent, or each subagent, writes a
   kind of file in a conversation without having read its guide, it names the
   guide for it, and warns when the project's gate doesn't check that guide yet.

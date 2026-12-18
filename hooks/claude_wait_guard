@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+#
+# PreToolUse hook that stops vibes' agents waiting by sleeping: it refuses
+# a Bash command, run in the foreground by one of them, that sleeps for 30
+# seconds or more, or polls in a loop that sleeps. A command run in the
+# shell's background mode reports when it ends, however it ends, and
+# bin/watch-gate reports a running commit's failures, so a sleep only
+# holds the agent's turn and learns nothing. Shorter sleeps, a sleep in
+# the background, and the main agent and other tools are left alone.
+
+set -euo pipefail
+
+# shellcheck source=hooks/lib/hook_input.sh
+source "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/lib/hook_input.sh"
+
+# The longest foreground sleep let through, in seconds.
+readonly LONGEST_SLEEP=29
+# Words that may come before the program they run.
+readonly WRAPPERS=' time env nice command exec timeout '
+# A loop, and a sleep, anywhere in a command.
+readonly LOOP_RE='(^|[[:space:];&|])(while|until)[[:space:]]'
+readonly SLEEP_RE='(^|[[:space:];&|({])sleep[[:space:]]'
+# A sleep's argument: a number and an optional unit.
+readonly LENGTH_RE='^([0-9]+)(\.[0-9]*)?([smhd]?)$'
+# A variable set before a command, as in JOBS=2 make.
+readonly ASSIGNMENT_RE='^[A-Za-z_][A-Za-z0-9_]*='
+
+# Blocks the call with a reason the agent sees.
+refuse() {
+  printf 'vibes: %s\n' "$*" >&2
+  exit 2
+}
+
+# Prints a sleep's length in whole seconds, from its arguments, such as
+# 300, 5m or 0.5h, or nothing when it can't be read.
+seconds() {
+  local arg unit
+  local -a parts=()
+  for arg in "$@"; do
+    [[ "${arg}" =~ ${LENGTH_RE} ]] || return 0
+    case "${BASH_REMATCH[3]}" in
+      m) unit=60 ;;
+      h) unit=3600 ;;
+      d) unit=86400 ;;
+      *) unit=1 ;;
+    esac
+    parts+=("${BASH_REMATCH[1]}${BASH_REMATCH[2]} ${unit}")
+  done
+  ((${#parts[@]} > 0)) || return 0
+  printf '%s\n' "${parts[@]}" \
+    | awk '{ total += $1 * $2 } END { printf "%d\n", total }'
+}
+
+# Returns 0 when the command, with its quoted text stripped, sleeps long
+# in the foreground or polls in a loop.
+waits() {
+  local command="$1" segment i n length
+  local -a words
+  if [[ "${command}" =~ ${LOOP_RE} && "${command}" =~ ${SLEEP_RE} ]]; then
+    return 0
+  fi
+  while IFS= read -r segment; do
+    read -r -a words <<<"${segment//[(){\}]/ }"
+    n="${#words[@]}"
+    i=0
+    while ((i < n)) && [[ "${WRAPPERS}" == *" ${words[i]##*/} "* ||
+      "${words[i]}" =~ ${ASSIGNMENT_RE} ]]; do
+      i=$((i + 1))
+    done
+    ((i < n)) && [[ "${words[i]##*/}" == sleep ]] || continue
+    length="$(seconds "${words[@]:i+1}")"
+    [[ -n "${length}" ]] && ((length > LONGEST_SLEEP)) && return 0
+  done <<<"${command//[;&|]/$'\n'}"
+  return 1
+}
+
+main() {
+  local input agent raw background
+  hook::read_input "$0"
+  input="${HOOK_INPUT}"
+  [[ "$(hook::json_field "${input}" '.tool_name')" == Bash ]] || exit 0
+  agent="$(hook::json_field "${input}" '.agent_type')"
+  [[ "${agent}" == vibes:* || "${agent}" == vibes-* ]] || exit 0
+  background="$(hook::json_field "${input}" '.tool_input.run_in_background')"
+  [[ "${background}" != true ]] || exit 0
+  raw="$(hook::json_field "${input}" '.tool_input.command')"
+  [[ -n "${raw}" ]] || exit 0
+  waits "$(hook::strip_text <<<"${raw}")" || exit 0
+  refuse "don't wait by sleeping, or by a loop that sleeps: it holds your" \
+    "turn and learns nothing. Run what you're waiting for in the shell's" \
+    "background mode and end your turn saying what you're waiting for:" \
+    "its report starts your next turn. For a running commit's failures," \
+    "start \"\${CLAUDE_PLUGIN_ROOT}/bin/watch-gate\" in background mode."
+}
+
+main "$@"
