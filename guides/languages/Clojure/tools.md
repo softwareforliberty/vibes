@@ -240,6 +240,23 @@ clojure -M:test -d test/app                   # a directory
     while read -r test; do args+=(-v "${test}"); done <<<"${found}"
   done
   ```
+- A test namespace that doesn't compile, such as one calling a function
+  with no stub yet, stops the run with `Syntax error compiling` or
+  `Could not locate` and exits 1, as a failing test does. It hasn't run,
+  so it isn't red: the script exits 3 for it, saying the stub isn't
+  finished. This exit 3 handling hasn't been run with Clojure:
+  ```bash
+  log=$(mktemp)
+  status=0
+  clojure -M:test "${args[@]}" 2>&1 | tee -- "${log}" || status=$?
+  if grep -qE 'Syntax error (compiling|macroexpanding)|Could not locate' \
+    -- "${log}"; then
+    echo "test-one: the tests didn't compile, so this isn't red: finish" \
+      "the stub they call" >&2
+    exit 3
+  fi
+  exit "${status}"
+  ```
 - It prints `Testing <namespace>` and each failure in full, no line for a
   pass: the nearest to one. A run writes nothing and needs no flags.
 - v0.5.1 is from May 2022, and the last commit from November 2024, past

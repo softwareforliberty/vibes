@@ -272,18 +272,29 @@ dart test test/billing                                       # a folder
 - Names given together add up, and `dart test` fails only when none match,
   so the script runs each name apart. A name matching no test exits 79,
   `No tests ran`, and a failing test or a missing file exits 1, so the
-  script checks each path, and exits 2 for 79 or a missing path:
+  script checks each path, and exits 2 for 79 or a missing path.
+- A test file that doesn't compile, such as one calling a function with no
+  stub yet, fails to load: `dart test` prints `Failed to load` and exits
+  1, as a failing test does. It hasn't run, so it isn't red: the script
+  looks for that line and exits 3, saying the stub isn't finished. This
+  exit 3 handling hasn't been run with Dart:
   ```bash
+  log=$(mktemp)
   for target in "${targets[@]}"; do
     status=79 # nothing ran: no such file, or no such test
     if [[ -e ${target%%\?*} ]]; then
       status=0
-      dart test "${target}" || status=$?
+      dart test "${target}" 2>&1 | tee -- "${log}" || status=$?
     fi
     ((status != 79)) || {
       echo "unknown test: ${target}" >&2
       exit 2
     }
+    if grep -q 'Failed to load' -- "${log}"; then
+      echo "test-one: ${target} didn't compile, so this isn't red:" \
+        "finish the stub it calls" >&2
+      exit 3
+    fi
     ((status == 0)) || failed=1
   done
   exit "${failed}"
