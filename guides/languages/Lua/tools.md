@@ -295,7 +295,10 @@ busted --no-coverage --list spec                         # list the tests
 
 - `src/price.lua` stands for its mirror `spec/price_spec.lua`. `--filter`
   is a Lua pattern on the full name, so `heavy parcel` also matches `heavy
-  parcels`; the script puts `%` before each non-alphanumeric.
+  parcels`. The script puts `%` before each non-alphanumeric, so the name
+  matches only itself, and `$` after it, so it matches only the end of a
+  full name: `heavy parcel` runs `price heavy parcel`, not `heavy
+  parcels`. The `$` hasn't been run with busted.
 - `--no-coverage` overrides `.busted`, which writes `luacov.stats.out`.
   `-o TAP` prints `ok N - name` per test, and each failure in full.
 - A name matching no test is not an error: busted prints `0 successes` and
@@ -308,7 +311,7 @@ busted --no-coverage --list spec                         # list the tests
   for arg in "${@:-spec}"; do
     [[ ${arg} == src/* ]] && arg=spec/${arg#src/} && arg=${arg%.lua}_spec.lua
     [[ -e ${arg} ]] && files+=("${arg}") && continue
-    pattern=$(printf '%s' "${arg}" | sed 's/[^[:alnum:]]/%&/g')
+    pattern=$(printf '%s' "${arg}" | sed 's/[^[:alnum:]]/%&/g')'$'
     if [[ -z $("${busted[@]}" --list --filter="${pattern}" spec) ]]; then
       echo "unknown test: ${arg}" >&2 && status=2
     fi
