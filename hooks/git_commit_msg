@@ -12,6 +12,8 @@ set -euo pipefail
 
 LIB="$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/lib"
 readonly LIB
+# shellcheck source=hooks/lib/entry_points.sh
+source "${LIB}/entry_points.sh"
 
 # Prints the message as git will keep it: without its comment lines, and
 # without anything from the scissors line down, which holds the diff of a
@@ -49,7 +51,7 @@ check_spelling() {
 main() {
   local message="$1" root length subject
   root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
-  [[ -x "${root}/scripts/check" ]] || exit 0
+  entry_points::gated "${root}" || exit 0
   command -v python3 >/dev/null || exit 0
   while IFS=$'\t' read -r length subject; do
     [[ -n "${length}" ]] || continue

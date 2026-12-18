@@ -141,3 +141,11 @@ entry_points::gate_files() {
   # Bash 3.2 treats an empty array as unset, which set -u rejects.
   ((${#tree[@]} == 0)) || printf '%s\n' "${tree[@]}"
 }
+
+# Returns 0 when a repository has a gate: an executable script for the job,
+# or a .vibes-entry-points with a problem, which the gate reports.
+entry_points::gated() {
+  local root="$1" path
+  path="$(entry_points::path "${root}" gate 2>/dev/null)" || return 0
+  [[ -x "${root}/${path}" ]]
+}

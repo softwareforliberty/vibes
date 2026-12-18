@@ -856,6 +856,146 @@ class CopyTest(unittest.TestCase):
         self.assertIn("shared by every worktree", result.stderr)
 
 
+class EntryPointsTest(unittest.TestCase):
+    """A project's .vibes-entry-points names the scripts the gate runs, in
+    place of scripts/check and scripts/check-cleanup."""
+
+    GATE = "scripts/on-commit/gate"
+    CLEANUP = "scripts/on-removal/cleanup"
+
+    def setUp(self) -> None:
+        self.repo = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.repo)
+        self.log = os.path.join(self.repo, ".git", "gate.log")
+        self.git("init", "-q", "-b", "main")
+        self.write("scripts/build.sh", "true\n")
+        self.git("add", ".")
+        self.git(
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "commit",
+            "-q",
+            "--no-verify",
+            "-m",
+            "Add the build",
+        )
+        self.write("scripts/build.sh", "true\ntrue\n")
+        self.git("add", "scripts/build.sh")
+
+    git = DocsOnlyTest.git
+    write = DocsOnlyTest.write
+
+    def script(self, path: str, text: str) -> None:
+        self.write(path, text)
+        os.chmod(os.path.join(self.repo, path), 0o755)
+        self.git("add", path)
+
+    def entry_points(self, text: str) -> None:
+        self.write(".vibes-entry-points", text)
+        self.git("add", ".vibes-entry-points")
+
+    def gate(self) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [HOOK],
+            cwd=self.repo,
+            capture_output=True,
+            text=True,
+            check=False,
+            env={**os.environ, "ENTRY_LOG": self.log},
+        )
+
+    def logged(self) -> list[str]:
+        try:
+            with open(self.log, encoding="utf-8") as stream:
+                return stream.read().splitlines()
+        except FileNotFoundError:
+            return []
+
+    def named_gate(self, mode: str = "", status: int = 0) -> None:
+        self.script(
+            self.GATE,
+            f"#!/bin/sh\n# Guides: languages/SH\n{mode}"
+            'echo "gate $(pwd)" >>"${ENTRY_LOG}"\n'
+            f"exit {status}\n",
+        )
+
+    def test_runs_the_gate_the_file_names(self) -> None:
+        self.named_gate(status=1)
+        self.entry_points(f"gate {self.GATE}\n")
+        result = self.gate()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(f"{self.GATE} failed, so the commit is blocked", result.stderr)
+        self.assertEqual(self.logged(), [f"gate {self.repo}"])
+
+    def test_reads_the_guides_from_the_gate_the_file_names(self) -> None:
+        self.script(self.GATE, "#!/bin/sh\nexit 0\n")
+        self.entry_points(f"gate {self.GATE}\n")
+        result = self.gate()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(f'{self.GATE} has no "# Guides:" line', result.stderr)
+
+    def test_a_copy_runs_the_gate_and_cleanup_the_file_names(self) -> None:
+        self.named_gate("# Gate: copy\n")
+        self.script(self.CLEANUP, '#!/bin/sh\necho "cleanup $(pwd)" >>"${ENTRY_LOG}"\n')
+        self.entry_points(f"gate {self.GATE}\ncleanup {self.CLEANUP}\n")
+        result = self.gate()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        gate, cleanup = self.logged()
+        self.assertTrue(gate.startswith("gate /"), gate)
+        self.assertNotEqual(gate, f"gate {self.repo}")
+        self.assertEqual(cleanup, "cleanup " + gate.removeprefix("gate "))
+
+    def test_a_commit_that_moves_the_gate(self) -> None:
+        # The gate is checked where the commit puts it.
+        self.script("scripts/check", "#!/bin/sh\n# Guides: languages/SH\nexit 1\n")
+        self.git(
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "commit",
+            "-q",
+            "--no-verify",
+            "-m",
+            "Add the checks",
+        )
+        self.git("rm", "-q", "scripts/check")
+        self.named_gate("# Gate: copy\n")
+        self.entry_points(f"gate {self.GATE}\n")
+        result = self.gate()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(self.logged()), 1)
+
+    def test_a_copy_needs_the_file_staged_as_it_is(self) -> None:
+        self.named_gate("# Gate: copy\n")
+        self.entry_points(f"gate {self.GATE}\n")
+        self.write(".vibes-entry-points", f"gate {self.GATE}\n# changed\n")
+        result = self.gate()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("unstaged changes would not be checked", result.stderr)
+        self.assertEqual(self.logged(), [])
+
+    def test_a_problem_in_the_file_blocks_the_commit(self) -> None:
+        self.named_gate()
+        self.entry_points(f"gate {self.GATE}\ntest-one scripts/gone\n")
+        result = self.gate()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(
+            '.vibes-entry-points:2: "scripts/gone" isn\'t an executable file',
+            result.stderr,
+        )
+        self.assertIn("so the commit is\nvibes commit gate: blocked", result.stderr)
+        self.assertEqual(self.logged(), [])
+
+    def test_no_gate_without_its_script(self) -> None:
+        self.entry_points("# Nothing yet.\n")
+        result = self.gate()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+
+
 class LeftCopyTest(unittest.TestCase):
     """A gate killed outright, as with SIGKILL, can't remove its copy: the
     next copy-mode gate in the repository removes it, and leaves every

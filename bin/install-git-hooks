@@ -10,7 +10,8 @@
 # is replaced; any other hook is left alone unless --replace is given. When
 # the repository has a gate, scripts/check, but not the other scripts the
 # commit-gate skill writes, it names them, so a run brings the gate up to
-# date instead of going on without them.
+# date instead of going on without them. Each is the script the project's
+# .vibes-entry-points names, if it names one.
 #
 # Usage: install-git-hooks [--replace]
 
@@ -18,12 +19,15 @@ set -euo pipefail
 
 ROOT="$(dirname -- "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")")"
 readonly ROOT
+# shellcheck source=hooks/lib/entry_points.sh
+source "${ROOT}/hooks/lib/entry_points.sh"
+
 readonly STUB="${ROOT}/hooks/git_hook_stub"
 readonly MARKER='vibes-commit-gate'
 # Each git hook, and the vibes hook it runs.
 readonly HOOKS='pre-commit:git_pre_commit commit-msg:git_commit_msg'
-# The scripts a gate needs beside scripts/check.
-readonly GATE_SCRIPTS='scripts/check-file scripts/test-one'
+# The jobs whose scripts a gate needs beside scripts/check.
+readonly GATE_JOBS='file-check test-one'
 
 err() {
   printf 'install-git-hooks: %s\n' "$*" >&2
@@ -65,10 +69,12 @@ stub() {
 
 # Names the scripts a repository's gate lacks, if it has a gate.
 report_missing() {
-  local root script missing=""
+  local root job script missing=""
   root="$(git rev-parse --show-toplevel)"
-  [[ -x "${root}/scripts/check" ]] || return 0
-  for script in ${GATE_SCRIPTS}; do
+  script="$(entry_points::path "${root}" gate 2>/dev/null)" || return 0
+  [[ -x "${root}/${script}" ]] || return 0
+  for job in ${GATE_JOBS}; do
+    script="$(entry_points::path "${root}" "${job}")"
     [[ -x "${root}/${script}" ]] || missing+="  ${script}"$'\n'
   done
   [[ -n "${missing}" ]] || return 0

@@ -42,9 +42,13 @@ class InstallTest(unittest.TestCase):
         """A copy of the installer and stub, with hooks that record which
         copy ran them."""
         os.makedirs(os.path.join(root, "bin"))
-        os.makedirs(os.path.join(root, "hooks"))
+        os.makedirs(os.path.join(root, "hooks", "lib"))
         shutil.copy(
             os.path.join(ROOT, "bin", "install-git-hooks"), os.path.join(root, "bin")
+        )
+        shutil.copy(
+            os.path.join(ROOT, "hooks", "lib", "entry_points.sh"),
+            os.path.join(root, "hooks", "lib"),
         )
         shutil.copy(
             os.path.join(ROOT, "hooks", "git_hook_stub"), os.path.join(root, "hooks")
@@ -150,6 +154,16 @@ class InstallTest(unittest.TestCase):
         self.assertIn("\n  scripts/check-file\n", result.stderr)
         self.assertNotIn("scripts/test-one", result.stderr)
         self.assertIn("When the gate is older than this skill", result.stderr)
+
+    def test_names_the_scripts_the_entry_points_name(self) -> None:
+        self.gate("scripts/gate", "scripts/check-file")
+        with open(
+            os.path.join(self.repo, ".vibes-entry-points"), "w", encoding="utf-8"
+        ) as stream:
+            stream.write("gate scripts/gate\n")
+        result = self.install(os.path.join(self.versions, "0.6.0"))
+        self.assertIn("\n  scripts/test-one\n", result.stderr)
+        self.assertNotIn("scripts/check-file", result.stderr)
 
     def test_a_complete_gate_or_none_is_not_mentioned(self) -> None:
         root = os.path.join(self.versions, "0.6.0")

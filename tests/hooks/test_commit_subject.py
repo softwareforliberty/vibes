@@ -173,6 +173,22 @@ class HookTest(unittest.TestCase):
         run(["git", "commit", "-q", "-m", "Ungate"], self.repo)
         self.assertEqual(self.claude(f'git commit -m "{LONG}"'), 0)
 
+    def test_a_gate_the_entry_points_name_counts(self) -> None:
+        os.rename(
+            os.path.join(self.repo, "scripts", "check"),
+            os.path.join(self.repo, "scripts", "gate"),
+        )
+        with open(
+            os.path.join(self.repo, ".vibes-entry-points"), "w", encoding="utf-8"
+        ) as handle:
+            handle.write("gate scripts/gate\n")
+        self.assertEqual(self.claude(f'git commit -m "{LONG}"'), 2)
+        hook = os.path.join(HOOKS, "git_commit_msg")
+        message = os.path.join(self.repo, ".git", "COMMIT_EDITMSG")
+        with open(message, "w", encoding="utf-8") as handle:
+            handle.write(f"{LONG}\n")
+        self.assertEqual(run([hook, message], self.repo).returncode, 1)
+
     def test_git_hook_checks_the_message_file(self) -> None:
         hook = os.path.join(HOOKS, "git_commit_msg")
         message = os.path.join(self.repo, ".git", "COMMIT_EDITMSG")

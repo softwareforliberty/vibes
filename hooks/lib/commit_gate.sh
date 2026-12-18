@@ -4,7 +4,10 @@
 # pass on exactly what is being committed.
 #
 # A project opts in by providing an executable scripts/check that lints and
-# runs the tests. Projects without one are left alone. A commit of
+# runs the tests. Projects without one are left alone. A project's
+# .vibes-entry-points may name another script for the gate, and for its
+# cleanup (hooks/lib/entry_points.sh); scripts/check and scripts/check-cleanup
+# here stand for whichever it names. A commit of
 # documents only (hooks/lib/documents.sh) runs scripts/check --static, its
 # checks without the tests, since a document can't break a test; a script
 # that takes no arguments runs everything anyway. A commit that changes
@@ -42,8 +45,12 @@
 source "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/guides.sh"
 # shellcheck source=hooks/lib/documents.sh
 source "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/documents.sh"
+# shellcheck source=hooks/lib/entry_points.sh
+source "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/entry_points.sh"
 
-readonly GATE_CHECK_SCRIPT="scripts/check"
+# The project's scripts/check, as a path from its root, as its
+# .vibes-entry-points names it: gate::run sets it.
+GATE_CHECK_SCRIPT="scripts/check"
 # The lines of a failed run's output shown: its last ones, or, when it
 # names the checks that failed, the first and last of each failed check's,
 # since a check can print thousands, such as a formatter's diff, and say
@@ -73,8 +80,6 @@ readonly GATE_HEARTBEAT_MOST=14400
 # A line for each run, and the most lines it keeps; the oldest go first.
 readonly GATE_RUNS_LOG=".vibes/commit-gate/runs.log"
 readonly GATE_RUNS_KEEP=500
-# Run in a copy before it's removed, when the project has it.
-readonly GATE_CLEANUP_SCRIPT="scripts/check-cleanup"
 # A copy is locked with this reason, then the gate's process id, so git
 # worktree prune leaves it alone while the gate runs, and the next gate can
 # tell when it no longer does.
@@ -467,11 +472,25 @@ gate::check_watched() {
   return "${status}"
 }
 
+# Returns 0 when a file is staged as it is in the checkout, or is in
+# neither.
+gate::staged_as_checkout() {
+  local path="$1" staged
+  staged="$(git rev-parse --quiet --verify ":${path}" || true)"
+  if [[ -e "${path}" ]]; then
+    [[ "${staged}" == "$(git hash-object -- "${path}")" ]]
+  else
+    [[ -z "${staged}" ]]
+  fi
+}
+
 # Returns 0 when scripts/check asks, on a "# Gate: copy" line, to be run in
 # a copy of what's staged, and the copy will run that same scripts/check:
-# the one staged is the one in the checkout.
+# the one staged is the one in the checkout, and so is .vibes-entry-points,
+# which names it.
 gate::copy_mode() {
-  [[ "$(git rev-parse --quiet --verify ":${GATE_CHECK_SCRIPT}")" == "$(git hash-object -- "${GATE_CHECK_SCRIPT}")" ]] || return 1
+  gate::staged_as_checkout "${GATE_CHECK_SCRIPT}" || return 1
+  gate::staged_as_checkout "${ENTRY_POINTS_FILE}" || return 1
   guides::covered copy "$(guides::declared "${GATE_CHECK_SCRIPT}" 'Gate')"
 }
 
@@ -561,13 +580,16 @@ gate::make_copy() {
   gate::in_copy git read-tree --reset -u "${tree}"
 }
 
-# Runs the project's scripts/check-cleanup in the copy, when it has one.
-# Its failure is reported, but doesn't change whether the commit goes ahead.
+# Runs the project's scripts/check-cleanup in the copy, when it has one,
+# as the copy's .vibes-entry-points names it. Its failure is reported, but
+# doesn't change whether the commit goes ahead.
 gate::cleanup_copy() {
-  local output
-  [[ -x "${GATE_COPY}/${GATE_CLEANUP_SCRIPT}" ]] || return 0
-  output="$(gate::in_copy "./${GATE_CLEANUP_SCRIPT}" 2>&1)" && return 0
-  gate::err "${GATE_CLEANUP_SCRIPT} failed in the gate's copy, so what it"
+  local cleanup output
+  cleanup="$(entry_points::path "${GATE_COPY}" cleanup 2>/dev/null)" \
+    || return 0
+  [[ -x "${GATE_COPY}/${cleanup}" ]] || return 0
+  output="$(gate::in_copy "./${cleanup}" 2>&1)" && return 0
+  gate::err "${cleanup} failed in the gate's copy, so what it"
   gate::err "removes may be left behind:"
   printf '%s\n' "${output}" | tail -n "${GATE_OUTPUT_LINES}" >&2
   return 0
@@ -882,6 +904,11 @@ gate::run() {
   fi
   cd -- "${root}" || return 1
 
+  if ! GATE_CHECK_SCRIPT="$(entry_points::path "${root}" gate)"; then
+    gate::err "${ENTRY_POINTS_FILE} has the problems above, so the commit is"
+    gate::err "blocked. Fix them, then commit again."
+    return 1
+  fi
   if [[ ! -x "${GATE_CHECK_SCRIPT}" ]]; then
     return 0
   fi
