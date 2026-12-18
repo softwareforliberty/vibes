@@ -292,6 +292,10 @@ build/price_tests --list                     # list its tests, one per line
   know, it prints `unknown test: <name>` to standard error, runs nothing
   and exits 2, even when the other names are good. A failing test exits 1,
   so 2 is always a name that matches no test.
+- A program that doesn't build exits 3, never 1: `scripts/test-one`
+  shows the build's output and says the program didn't build. A test
+  that couldn't compile hasn't run, so it isn't red: finish the stub it
+  calls, and run it again.
 - The output is quiet already: `ok <name>` for each pass, and for each
   failure `FAIL <name>`, with the file, line and both values before it.
 - The programs read and write no files, and need no network. Build
@@ -493,10 +497,19 @@ set -euo pipefail
 # Every test program the project builds, as its CMake target.
 readonly PROGRAMS=(price_tests parse_tests)
 
-# Builds one test program, incrementally; compiler warnings still show.
+# Builds one test program, incrementally. One that doesn't build hasn't
+# run, so it isn't red: it shows the build's output, says so and returns
+# 3.
 build() {
-  cmake -S . -B build >/dev/null \
-    && cmake --build build --target "$1" >/dev/null
+  local output
+  if output="$(cmake -S . -B build 2>&1 \
+    && cmake --build build --target "$1" 2>&1)"; then
+    return 0
+  fi
+  printf '%s\n' "${output}" >&2
+  echo "test-one: $1 didn't build, so this isn't red: finish the stub" \
+    "its tests call" >&2
+  return 3
 }
 
 is_program() {
@@ -527,7 +540,7 @@ run_program() {
   elif ((${#names[@]} == 0)); then
     return 0
   fi
-  build "${program}" || return 1
+  build "${program}" || return 3
   "build/${program}" "${names[@]}"
 }
 
