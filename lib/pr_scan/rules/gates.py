@@ -7,6 +7,9 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 
+from entry_points import FILE as ENTRY_POINTS
+from entry_points import EntryPoints, EntryPointsError, from_text
+
 from ..escape import excerpt
 from ..model import HIGH, REVIEW, Context, Finding
 from .common import added, matching, regex, removed
@@ -157,7 +160,22 @@ EXCLUDE = re.compile(
     r"suppress)\w*\b",
     re.IGNORECASE,
 )
-CORE_GATES = re.compile(r"(?:^|/)scripts/(?:check|audit|check-requirements)\Z")
+CORE_GATES = re.compile(
+    r"(?:^|/)(?:scripts/(?:check|audit|check-requirements)|\.vibes-entry-points)\Z"
+)
+
+
+def _named_gate(ctx: Context) -> EntryPoints | None:
+    """The gate's files as the base's .vibes-entry-points names them, when
+    it has one: the base is trusted, and the pull request isn't.
+    """
+    if ENTRY_POINTS not in ctx.base_tree():
+        return None
+    text = ctx.git.run("show", f"{ctx.base}:{ENTRY_POINTS}", check=False)
+    try:
+        return from_text(text.decode("utf-8", "replace"))
+    except EntryPointsError:
+        return None
 
 
 def check(ctx: Context) -> Iterator[Finding]:
@@ -194,7 +212,11 @@ def check(ctx: Context) -> Iterator[Finding]:
                 number,
                 f"removes a verification step: {excerpt(text)}",
             )
+    named = _named_gate(ctx)
     for change in ctx.files:
+        core = bool(CORE_GATES.search(change.path)) or bool(
+            named and named.changes_gate(change.path)
+        )
         if IGNORE_FILE.search(change.path):
             yield Finding(
                 HIGH,
@@ -203,9 +225,9 @@ def check(ctx: Context) -> Iterator[Finding]:
                 0,
                 "a security scanner's ignore list changed",
             )
-        elif "gate" in change.classes:
+        elif "gate" in change.classes or core:
             yield Finding(
-                HIGH if CORE_GATES.search(change.path) else REVIEW,
+                HIGH if core else REVIEW,
                 "gates-config",
                 change.path,
                 0,

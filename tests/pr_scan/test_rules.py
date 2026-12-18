@@ -678,5 +678,32 @@ class HistoryTest(unittest.TestCase):
         self.assertIn("history-first-time", found)
 
 
+# A base whose .vibes-entry-points names its gate's files.
+ENTRY_POINTS_BASE = {
+    ".vibes-entry-points": "gate scripts/on-commit/gate\ngate-tree scripts/lib/\n",
+    "scripts/on-commit/gate": Exec(b"#!/bin/sh\nlint\n"),
+    "scripts/lib/lint.sh": "lint --strict\n",
+    "src/a.sh": "true\n",
+}
+
+
+class EntryPointsTest(unittest.TestCase):
+    """The gate's files as the base's .vibes-entry-points names them."""
+
+    def test_a_named_gate_file_is_a_core_gate(self) -> None:
+        for path, text in (
+            ("scripts/on-commit/gate", Exec(b"#!/bin/sh\nexit 0\n")),
+            ("scripts/lib/lint.sh", "lint\n"),
+            (".vibes-entry-points", "gate src/a.sh\n"),
+        ):
+            with self.subTest(path=path):
+                findings = pr(ENTRY_POINTS_BASE, {path: text})
+                self.assertIn("gates-config", rules_of(findings, "HIGH"))
+
+    def test_other_files_are_not(self) -> None:
+        findings = pr(ENTRY_POINTS_BASE, {"src/a.sh": "false\n"})
+        self.assertNotIn("gates-config", rules_of(findings))
+
+
 if __name__ == "__main__":
     unittest.main()

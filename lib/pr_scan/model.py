@@ -211,7 +211,7 @@ GIT_META = re.compile(
     r"\Z"
 )
 GATE_PATH = re.compile(
-    r"(?:^|/)(?:scripts/(?:check|audit|check-requirements)|"
+    r"(?:^|/)(?:scripts/(?:check|audit|check-requirements)|\.vibes-entry-points|"
     r"\.pre-commit-config\.ya?ml|\.pre-commit-hooks\.ya?ml|\.clang-tidy|"
     r"\.clang-format|\.shellcheckrc|ruff\.toml|\.ruff\.toml|mypy\.ini|"
     r"\.flake8|\.pylintrc|pylintrc|\.eslintrc[^/]*|eslint\.config\.[^/]+|"
