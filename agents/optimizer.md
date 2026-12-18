@@ -145,8 +145,13 @@ how busy the machine is. Add a change log row for each change.
 3. **Read the candidate** in `optimize-plan.md`, the profile of its hot
    spot, the spec, the design if there is one, and the code it changes.
 4. **Change the spec first.** Add a requirement for what this candidate
-   changes that a test can check without timing anything, such as "builds
-   the report with one query, not one per item" or "parses each line once".
+   changes that a test can check without timing anything, through what the
+   code does at a boundary the tests already fake, such as "builds the
+   report with one query, not one per item", counted at the database fake,
+   or "reads the file once", counted at the file system fake. Never an
+   internal detail, such as how often a private function runs: testing it
+   needs a spy on the project's own code, which the test-driven development
+   skill rules out. Leave those to the committed benchmark.
    Add the design change too, if the structure changes. Add a change log
    row in each, naming the candidate and why it should be faster.
 5. **Build it,** changing only what the candidate needs.
