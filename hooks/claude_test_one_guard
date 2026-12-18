@@ -7,9 +7,13 @@
 # `scripts/check --only <name>` stays open for the gate's quick checks
 # before a commit, and --all and --static for whoever runs them.
 # Every other agent, and the main agent, may run the gate as they like.
+# scripts/check and scripts/test-one stand for the scripts the project's
+# .vibes-entry-points names, when it names others.
 
 set -euo pipefail
 
+# shellcheck source=hooks/lib/entry_points.sh
+source "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/lib/entry_points.sh"
 # shellcheck source=hooks/lib/hook_input.sh
 source "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/lib/hook_input.sh"
 
@@ -37,10 +41,10 @@ resolve() {
   esac
 }
 
-# Prints, for each run of a project's scripts/check with no mode in the
-# command, the folder of the repository it belongs to, or an empty line
-# when that can't be told.
-bare_checks() {
+# Prints, for each program in the command run by its path with no mode,
+# such as scripts/check, the folder it runs in and the path, separated by a
+# tab. The folder is empty when it can't be told.
+bare_runs() {
   local dir="$2" segment word i n has_mode
   local -a words
   while IFS= read -r segment; do
@@ -65,8 +69,7 @@ bare_checks() {
     done
     ((i < n)) || continue
     word="${words[i]}"
-    [[ "${word}" == scripts/check || "${word}" == ./scripts/check ||
-      "${word}" == */scripts/check ]] || continue
+    [[ "${word}" == */* ]] || continue
     has_mode=""
     for word in "${words[@]:i+1}"; do
       case "${word}" in
@@ -75,17 +78,32 @@ bare_checks() {
       esac
     done
     [[ -z "${has_mode}" ]] || continue
-    word="${words[i]}"
-    case "${word}" in
-      /*) printf '%s\n' "${word%/scripts/check}" ;;
-      */scripts/check) printf '%s\n' "$(resolve "${dir}" "${word%/scripts/check}")" ;;
-      *) printf '%s\n' "${dir}" ;;
-    esac
+    printf '%s\t%s\n' "${dir}" "${words[i]}"
   done <<<"${1//[;&|]/$'\n'}"
 }
 
+# Refuses a run of the path given, from the folder given, when it's the
+# gate of a project with a test-one script.
+check_run() {
+  local dir="$1" word="$2" path root gate test_one
+  path="$(resolve "${dir}" "${word}")"
+  [[ -f "${path}" ]] || return 0
+  root="$(cd -- "${path%/*}" 2>/dev/null \
+    && git rev-parse --show-toplevel 2>/dev/null)" || return 0
+  gate="$(entry_points::path "${root}" gate 2>/dev/null)" || return 0
+  [[ "$(realpath -- "${path}")" == "$(realpath -- "${root}/${gate}")" ]] \
+    || return 0
+  test_one="$(entry_points::path "${root}" test-one 2>/dev/null)" || return 0
+  [[ -x "${root}/${test_one}" ]] || return 0
+  refuse "don't run ${gate} to see your tests: run only the ones" \
+    "you're changing, with ${test_one} <test>... (with no test, it" \
+    "lists what it can run), and one of the gate's checks with" \
+    "${gate} --only <name>. The gate runs ${gate} on every" \
+    "commit, and the main agent runs the slow tests."
+}
+
 main() {
-  local input agent raw command cwd root
+  local input agent raw command cwd dir word
   hook::read_input "$0"
   input="${HOOK_INPUT}"
   [[ "$(hook::json_field "${input}" '.tool_name')" == Bash ]] || exit 0
@@ -96,17 +114,9 @@ main() {
   command="$(hook::strip_text <<<"${raw}")"
   cwd="$(hook::json_field "${input}" '.cwd')"
   cwd="${cwd:-${PWD}}"
-  while IFS= read -r root; do
-    root="${root:-${cwd}}"
-    root="$(cd -- "${root}" 2>/dev/null && git rev-parse --show-toplevel \
-      2>/dev/null)" || continue
-    [[ -x "${root}/scripts/test-one" ]] || continue
-    refuse "don't run scripts/check to see your tests: run only the ones" \
-      "you're changing, with scripts/test-one <test>... (with no test, it" \
-      "lists what it can run), and one of the gate's checks with" \
-      "scripts/check --only <name>. The gate runs scripts/check on every" \
-      "commit, and the main agent runs the slow tests."
-  done < <(bare_checks "${command}" "${cwd}")
+  while IFS=$'\t' read -r dir word; do
+    check_run "${dir:-${cwd}}" "${word}"
+  done < <(bare_runs "${command}" "${cwd}")
 }
 
 main "$@"

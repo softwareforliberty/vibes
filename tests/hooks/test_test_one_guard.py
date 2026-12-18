@@ -94,6 +94,28 @@ class BuilderTest(unittest.TestCase):
                 result = guard(bash(command, self.root))
                 self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_the_scripts_the_entry_points_name(self) -> None:
+        os.makedirs(os.path.join(self.root, "scripts", "on-commit"))
+        os.rename(
+            os.path.join(self.root, "scripts", "check"),
+            os.path.join(self.root, "scripts", "on-commit", "gate"),
+        )
+        os.rename(
+            os.path.join(self.root, "scripts", "test-one"),
+            os.path.join(self.root, "scripts", "tests"),
+        )
+        with open(
+            os.path.join(self.root, ".vibes-entry-points"), "w", encoding="utf-8"
+        ) as stream:
+            stream.write("gate scripts/on-commit/gate\ntest-one scripts/tests\n")
+        result = guard(bash("./scripts/on-commit/gate", self.root))
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("with scripts/tests <test>", result.stderr)
+        self.assertIn("scripts/on-commit/gate --only <name>", result.stderr)
+        for command in ("scripts/on-commit/gate --all", "scripts/tests a"):
+            with self.subTest(command=command):
+                self.assertEqual(guard(bash(command, self.root)).returncode, 0)
+
     def test_a_gate_run_from_another_folder_is_held_by_its_project(self) -> None:
         elsewhere = tempfile.mkdtemp()
         try:

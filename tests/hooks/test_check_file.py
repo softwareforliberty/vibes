@@ -129,6 +129,30 @@ class CheckFileTest(RepoCase):
         self.assertEqual(self.hook(path).returncode, 0)
         self.assertEqual(self.checked(), [])
 
+    def test_runs_the_script_the_entry_points_name(self) -> None:
+        os.makedirs(os.path.join(self.repo, "scripts", "on-write"))
+        os.rename(
+            os.path.join(self.repo, "scripts", "check-file"),
+            os.path.join(self.repo, "scripts", "on-write", "one-file"),
+        )
+        self.write(".vibes-entry-points", "file-check scripts/on-write/one-file\n")
+        path = self.write("src/a.py", "bad = 1\n")
+        result = self.hook(path)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("scripts/on-write/one-file found problems", result.stderr)
+        self.assertEqual(self.checked(), ["src/a.py"])
+
+    def test_shows_a_problem_in_the_entry_points(self) -> None:
+        self.write(".vibes-entry-points", "file-check scripts/gone\n")
+        path = self.write("src/a.py", "A = 1\n")
+        result = self.hook(path)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(
+            '.vibes-entry-points:1: "scripts/gone" isn\'t an executable file',
+            result.stderr,
+        )
+        self.assertEqual(self.checked(), [])
+
     def test_does_nothing_without_check_file(self) -> None:
         os.remove(os.path.join(self.repo, "scripts", "check-file"))
         path = self.write("src/a.py", "bad = 1\n")
