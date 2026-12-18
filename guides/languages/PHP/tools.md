@@ -330,7 +330,11 @@ phpunit --list-tests                             # list the tests
 - A name matching no test (`No tests executed!`) exits 1, like a failing test;
   a missing file or an erroring test exits 2. The script takes an argument
   that isn't a file as a name, exits 2 for one that lists no test, then runs
-  each apart and turns a failure into 1:
+  each apart and turns a failure into 1. An error that names code that
+  doesn't exist yet, `Class "…" not found` or `Call to undefined method`,
+  is a missing stub: the test hasn't run, so it isn't red, and the script
+  exits 3 for it, saying so. This exit 3 handling hasn't been run with
+  PHPUnit:
   ```bash
   for arg in "$@"; do
     [[ ${arg} == src/* ]] && arg=tests/${arg#src/} && arg=${arg%.php}Test.php
@@ -341,7 +345,19 @@ phpunit --list-tests                             # list the tests
     fi
   done
   ((status == 0)) || exit 2
-  for run in "${runs[@]}"; do "${phpunit[@]}" "${run}" || exit 1; done
+  log=$(mktemp)
+  missing='Error: (Class|Interface|Trait|Enum) "[^"]+" not found'
+  missing+='|Call to undefined (method|function)'
+  for run in "${runs[@]}"; do
+    rc=0
+    "${phpunit[@]}" "${run}" 2>&1 | tee -- "${log}" || rc=$?
+    if ((rc == 2)) && grep -qE -- "${missing}" "${log}"; then
+      echo "test-one: ${run} calls code that doesn't exist yet, so this" \
+        "isn't red: add its stub" >&2
+      exit 3
+    fi
+    ((rc == 0)) || exit 1
+  done
   ```
 
 ### Architecture
