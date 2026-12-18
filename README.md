@@ -818,9 +818,10 @@ The plugin provides:
 - **The staging guard,** which keeps a running gate's work: while a
   commit's gate runs in a checkout, it refuses a command there that stages
   anything, or starts another commit, since the gate refuses a commit
-  whose staged files change while it runs. Once `bin/watch-gate` has a
-  failed check to report, staging the fixes goes through, which stops a
-  run that will be refused anyway.
+  whose staged files change while it runs. It holds even once a check has
+  failed, so the run goes to its end and finds every failure, while the
+  agent fixes each one `bin/watch-gate` reports in the working tree; the
+  fixes are staged once the commit reports.
 - **The guide check hook.** The first time an agent, or each subagent, writes a
   kind of file in a conversation without having read its guide, it names the
   guide for it, and warns when the project's gate doesn't check that guide yet.

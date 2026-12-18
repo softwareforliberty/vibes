@@ -792,9 +792,11 @@ the `check` function in [Step 2](#step-2-write-scriptscheck) prints it,
 appears, such as `[2026-12-13 10:00:00] ==> lint failed (3 s):`, with the
 check's output. When the gate checks a copy, as
 [Checking a copy](#checking-a-copy) says, the agent that committed can
-fix each failure while the run goes on to find the rest, and once it has
-fixed all it was told of, stage the fixes, which stops the run within
-seconds, and commit again. The builder works this way, and when an
+fix each failure in the working tree while the run goes on to find the
+rest. The run goes to its end, so one run finds every failure: staging
+anything before it ends would stop it, and Claude Code's staging guard
+refuses that. Once the commit reports, the agent stages the fixes and
+commits again, so a commit takes two runs, not one for each failure. The builder works this way, and when an
 agent runs a commit in the background, Claude Code's commit hook reminds
 it to start `watch-gate` beside it.
 

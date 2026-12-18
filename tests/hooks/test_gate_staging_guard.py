@@ -1,6 +1,6 @@
 """hooks/claude_gate_staging_guard: while a commit's gate runs, a command
-that stages anything in that checkout, or commits, is refused, until a
-check has failed.
+that stages anything in that checkout, or commits, is refused, even once
+a check has failed.
 
     python3 -I -m unittest discover -s tests/hooks -t tests/hooks
 """
@@ -70,10 +70,13 @@ class StagingGuardTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(self.run_hook(command).returncode, 0)
 
-    def test_staging_fixes_once_a_check_failed(self) -> None:
+    def test_refused_even_once_a_check_failed(self) -> None:
+        # The run goes to its end, so it finds every failure.
         with open(self.output, "a", encoding="utf-8") as stream:
             stream.write(FAILED)
-        self.assertEqual(self.run_hook("git add src/a.py").returncode, 0)
+        result = self.run_hook("git add src/a.py")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("before it has found every failure", result.stderr)
 
     def test_no_running_gate(self) -> None:
         self.gate.kill()

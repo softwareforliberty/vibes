@@ -5,10 +5,10 @@
 # stages anything, such as git add, git rm, git mv or git stash, or starts
 # another commit. The gate refuses a commit whose staged files changed
 # while it ran, so staging would waste its whole run, and a second commit
-# would run a second gate beside it. Once the run's output has a failed
-# check's line, which bin/watch-gate reports, staging is let through:
-# staging the fixes then stops a run that will be refused anyway, on
-# purpose, as the builder is told to.
+# would run a second gate beside it. It holds even once a check has
+# failed: the run goes to its end, so one run finds every failure, while
+# the agent fixes each one bin/watch-gate reports in the working tree, and
+# stages the fixes once the commit reports.
 
 set -euo pipefail
 
@@ -19,8 +19,6 @@ source "${LIB}/hook_input.sh"
 
 # Names the running gate's process, then its output file, one a line.
 readonly LIVE=".vibes/commit-gate/live"
-# A failed check's line, as hooks/lib/commit_gate.sh's GATE_FAILED_RE.
-readonly FAILED_RE='^(\[[^]]*\] )?==> .+ failed \('
 
 # Blocks the call with a reason the agent sees.
 refuse() {
@@ -35,7 +33,7 @@ changes_index() {
 }
 
 main() {
-  local input raw cwd root pid output
+  local input raw cwd root pid
   hook::read_input "$0"
   input="${HOOK_INPUT}"
   [[ "$(hook::json_field "${input}" '.tool_name')" == Bash ]] || exit 0
@@ -45,19 +43,15 @@ main() {
   root="$(git -C "${cwd:-${PWD}}" rev-parse --show-toplevel 2>/dev/null)" \
     || exit 0
   [[ -f "${root}/${LIVE}" ]] || exit 0
-  { IFS= read -r pid && IFS= read -r output; } <"${root}/${LIVE}" || true
+  IFS= read -r pid <"${root}/${LIVE}" || true
   [[ "${pid:-}" =~ ^[0-9]+$ ]] || exit 0
   # ps, not kill -0, which fails on another user's process.
   ps -p "${pid}" >/dev/null 2>&1 || exit 0
   changes_index "${raw}" || exit 0
-  if [[ -n "${output:-}" && -f "${output}" ]] \
-    && grep -qE -- "${FAILED_RE}" "${output}"; then
-    exit 0
-  fi
-  refuse "a commit's gate is running in ${root} and nothing has failed" \
-    "yet. Staging now, or starting another commit, would change what it's" \
-    "checking and throw its whole run away. Wait for the commit's report," \
-    "or for bin/watch-gate's FAILED, then stage the fixes."
+  refuse "a commit's gate is running in ${root}. Staging now, or starting" \
+    "another commit, would stop it before it has found every failure." \
+    "Fix what bin/watch-gate reports in the working tree, without" \
+    "staging, and stage the fixes once the commit reports."
 }
 
 main "$@"

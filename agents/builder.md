@@ -371,13 +371,14 @@ exception to one, to make it pass on the base's findings.
     with `scripts/test-one` or `scripts/check --only <name>`, fix it and
     see it pass. Start `watch-gate --seen <k>` in background mode to hear
     of the next.
-  - **Once you've fixed every failure reported so far,** stage the fixes,
-    and nothing else, at once: the gate then stops within seconds rather
-    than spend longer on a commit it will refuse, and the commit reports
-    it refused. Stop `watch-gate` where the host lets you, and commit
-    again. Work for your next entry can stay unstaged, but if a file you
-    need to fix also holds some, stage nothing: wait for the commit's
-    report, and fix it as below.
+  - **Let the gate run to its end,** even once a check has failed, so this
+    one run finds every failure: stage nothing until the commit reports,
+    and a hook refuses staging until then. Keep fixing each failure
+    `watch-gate` reports, in the working tree, as above. Once the commit
+    reports it refused, stage the fixes, and nothing else, and commit
+    again: one more run, which should pass. Work for your next entry can
+    stay unstaged, but if a file you need to fix also holds some, set the
+    work aside as below before you stage.
   - **Wait for `watch-gate`, never on the gate's output:** don't read it
     between your steps or in a loop. `ENDED` means the gate finished
     without another failure, and `NO GATE` that the gate started none,
