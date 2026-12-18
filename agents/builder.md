@@ -316,8 +316,11 @@ exception to one, to make it pass on the base's findings.
 - **Leave the slow tests to the main agent,** which runs
   `scripts/check --all` alongside each review round, and gives you any
   failure in `fix` mode. Fix one the same way as
-  any other: a failing test first if the cause isn't the test, then the
-  fix, through the gate.
+  any other: a failing test first, then the fix, through the gate. The
+  failing test is right unless it contradicts the spec: change a test
+  only when it asks for something the spec doesn't, never because the
+  code fails it, and say in your report which test, and the requirement
+  it contradicted.
 - **Run single tests by name, not their whole file,** such as
   `scripts/test-one tests/x.bats::'the name'`, both to rerun a failing
   test and to check a change against a slow file: a whole file or suite

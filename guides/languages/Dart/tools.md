@@ -232,7 +232,13 @@ That's the same bar as coverage. Some mutants can't be killed, because
 they don't change what the code does, so 100% is rarely reachable; 80%
 leaves room for them and still fails a change whose tests check little.
 The rules are text patterns, not syntax-aware, so a mutant that doesn't
-compile fails the tests and counts as detected.
+compile fails the tests and counts as detected, though no test caught it.
+That raises the score without any test being stronger, and can lift weak
+tests over the bar. So write rules that keep the code compiling, such as
+swapping one comparison operator for another of the same type, and when
+the score is near the bar, read the detected mutants too: one detected
+only because it doesn't compile counts for nothing, and a test that
+fails on it is still to write.
 
 The console prints only the totals. The JUnit report,
 `mutation-test-report/mutation-test.junit.xml`, lists each survivor as a

@@ -260,13 +260,15 @@ the boundary isn't pinned down. Write the test that fails on the mutant,
 not one that just runs the line. `mutants.out/diff/` holds each mutant's
 diff. If a mutant can't change behavior, exclude it by name in the
 project's `.cargo/mutants.toml`, with the reason, rather than writing a
-test that contorts the code:
+test that contorts the code. A mutant that changes behavior only for an
+input callers don't pass yet still changes behavior: that input is the
+missing test, so write it, never exclude the mutant:
 
 ```toml
 # Mutants that can't change behavior, each with the reason.
 exclude_re = [
-  # Callers never pass a weight of exactly 5.
-  "replace > with >= in shipping",
+  # Debug output only, which no caller reads.
+  "replace <impl Debug for Parcel>::fmt",
 ]
 ```
 
