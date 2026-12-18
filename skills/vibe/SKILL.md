@@ -996,11 +996,14 @@ final verdict must be `APPROVED`, with every requirement met and tested.
 
 **Run the audit alongside the review.** If the project has `scripts/audit`,
 and the branch isn't documents only (Phase 6 step 5), start it once the slow tests from Phase 6 step 5 end, so the two heaviest
-runs don't slow each other, on the rebuild branch's head then, in a
-worktree of its own so the fixers' commits don't change what it checks:
+runs don't slow each other, on the very commit those slow tests just
+passed, as `state.md` records, not the branch's head by then: a fixer
+may have committed since, and on a commit `check-all` hasn't passed the
+audit would run the slow tests again itself. Run it in a worktree of its
+own so the fixers' commits don't change what it checks:
 
 ```sh
-git worktree add --detach .vibes/<name>/audit <head>
+git worktree add --detach .vibes/<name>/audit <the commit check-all passed>
 cd .vibes/<name>/audit && date '+start %F %T' > ../audit.log && VIBES_CHECK_ALL_PASSED="$("${CLAUDE_PLUGIN_ROOT}/bin/check-all" --passed)" "${CLAUDE_PLUGIN_ROOT}/bin/heavy-slot" run audit -- scripts/audit >> ../audit.log 2>&1; echo "exit $? $(date '+%F %T')" >> ../audit.log
 ```
 
@@ -1059,10 +1062,12 @@ until someone fixes the base.
 
 1. **Finish the audit** from Phase 7, if one ran: wait for it if it's still running,
    and have its failures fixed if they haven't been, apart from those in
-   `already-on-base.md`. Run it again, the
-   same way, only when a commit since the audited one changed the
-   project's dependencies, such as a manifest or lock file. The review's
-   fixes went through the gate and the reviewers.
+   `already-on-base.md`. Once step 3's `check-all` has passed the
+   branch's head, run it again, the same way, on that head, when any
+   commit since the audited one changed anything but documents: the
+   slow tests passed there, so it runs only its own checks, such as
+   complexity, duplication and the dependencies' advisories, and every
+   commit is audited.
 2. **Measure the quality targets left to the finish,** each entry marked
    `Measured at the finish:` in the rebuild plan, once, on the branch's
    head, now that the last round's fixes are in: give them to a fresh
