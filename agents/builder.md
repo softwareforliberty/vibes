@@ -69,7 +69,11 @@ The brief from the main agent gives you:
 3. **Read the standards.** For each guide in the brief, read
    `coding-style.md` and `idioms.md` in its directory under
    `${CLAUDE_PLUGIN_ROOT}/guides/`, then
-   `${CLAUDE_PLUGIN_ROOT}/principles.md`.
+   `${CLAUDE_PLUGIN_ROOT}/principles.md`. In `fix` mode, read only the
+   guides for the files your findings name; before you first write a file
+   another guide covers, read that guide too, which a hook asks for
+   anyway. When the brief asks you only to measure quality targets, skip
+   this step and step 2, unless a target is missed and you fix code.
 4. **Read only what your work needs.** Your context carries everything you
    read on every turn, so read the parts that bear on your entries, and
    look up the rest when you need it:
