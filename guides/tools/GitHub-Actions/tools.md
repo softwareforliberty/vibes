@@ -291,8 +291,10 @@ test, written before the parts of the workflow it checks: a JSON Schema
 that states the requirements of the [spec](idioms.md#writing-the-spec)
 that are in the file itself, such as the triggers, permissions, timeouts
 and the required job's name. Start from the smallest workflow that
-parses, a name and a trigger, so the test runs and fails on a requirement,
-never on a missing file. Add one requirement to the schema at a time, see
+parses and passes actionlint: a name, a trigger and one job with a single
+step that does nothing, such as `run: "true"`. The test then runs and
+fails on a requirement, never on a missing file, and each step can be
+committed through the gate. Add one requirement to the schema at a time, see
 it fail, and meet it. The test fails until the workflow meets them all,
 and fails again if a later change breaks one:
 

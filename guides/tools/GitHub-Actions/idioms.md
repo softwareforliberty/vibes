@@ -425,7 +425,7 @@ workflow:
 | The audit runs on main, weekly and on demand, never on a pull request | Real run, or a manual run on a branch |
 
 Write each check before the part of the workflow that meets it, starting
-from the smallest workflow that parses, as [tools.md](tools.md#testing)
+from the smallest workflow that passes actionlint, as [tools.md](tools.md#testing)
 describes, so each requirement fails on its own check first and passes
 once the workflow meets it.
 

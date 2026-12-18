@@ -280,9 +280,11 @@ plain password, so keep secrets out of variable files altogether (see
 Test a module the way its [spec](idioms.md#writing-the-spec) describes it,
 and write the test first: each requirement becomes an `assert` that fails
 until the module meets it. Start from the smallest module that plans,
-with the variables and outputs the tests name and nothing behind them,
-so each test runs and fails on its own `assert`, never on a missing
-module or reference. Then meet one requirement at a time: one `assert`,
+declaring every variable, output and resource the tests read, each
+resource with only its required arguments and a value that doesn't meet
+the requirement yet, such as versioning `Suspended` where the spec asks
+for `Enabled`. Each test then runs and fails on its own `assert`, never
+on a missing module or an undeclared resource. Then meet one requirement at a time: one `assert`,
 seen failing, the change that meets it, the `assert` passing, then the
 next. `tofu test` runs every `.tftest.hcl` file in the module directory
 and its `tests/` directory:

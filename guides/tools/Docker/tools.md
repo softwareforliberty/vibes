@@ -230,8 +230,11 @@ jscpd --format docker --min-tokens 50 --exit-code 1 .
 Test an image the way the spec describes it, and write the test first:
 each requirement in the [spec](idioms.md#writing-the-spec) becomes a check
 that fails until the Dockerfile meets it. Start from the smallest
-Dockerfile that builds, such as its base image alone, so each check runs
-and fails on its own assertion, never because there's no image to test.
+Dockerfile that builds and runs: the base image and a placeholder for the
+program, one that starts and waits for a signal, such as the service
+built from a `main` that only blocks. Each check then runs and fails on
+its own assertion, never because there's no image or no program to
+run, which `scripts/test-image` reports apart, with exit 3.
 Then meet one requirement at a time: one check, seen failing, the change
 that meets it, the check passing, then the next. Two kinds of check cover
 a spec:
@@ -298,6 +301,13 @@ top come from the spec:
 #
 # Check that an image meets its spec: it stays within its size budget,
 # becomes healthy, runs as its non-root user, and stops cleanly on SIGTERM.
+#
+#   test-image <image> [size | healthy | uid | stop]...
+#
+# With checks named, it runs only those, so each can be seen failing on
+# its own. Exits 1 when a check fails, 2 on a usage error, and 3 when the
+# container doesn't start or stay up, which isn't red: the image's
+# placeholder program isn't finished.
 
 set -euo pipefail
 
@@ -372,23 +382,64 @@ check_stop() {
   fi
 }
 
+# Starts the container, and exits 3 when it doesn't start or stay up.
+start() {
+  local image="$1"
+  if ! container="$(docker run --detach --read-only --cap-drop ALL \
+    --security-opt no-new-privileges -- "${image}")"; then
+    err "the container didn't start, so this isn't red: finish the image's"
+    err "placeholder program"
+    exit 3
+  fi
+  sleep 1
+  if [[ "$(docker inspect --format '{{.State.Running}}' -- "${container}")" \
+    != true ]]; then
+    docker logs -- "${container}" >&2 || true
+    err "the container exited at once, so this isn't red: finish the"
+    err "image's placeholder program"
+    exit 3
+  fi
+}
+
 main() {
-  if (($# != 1)); then
-    printf 'usage: %s <image>\n' "${0##*/}" >&2
+  if (($# < 1)); then
+    printf 'usage: %s <image> [size | healthy | uid | stop]...\n' \
+      "${0##*/}" >&2
     exit 2
   fi
-  local image="$1"
+  local image="$1" check
+  shift
+  local -a checks=("$@")
+  if ((${#checks[@]} == 0)); then
+    checks=(size healthy uid stop)
+  fi
+  for check in "${checks[@]}"; do
+    case "${check}" in
+      size | healthy | uid | stop) ;;
+      *)
+        err "unknown check: ${check}"
+        exit 2
+        ;;
+    esac
+  done
 
   trap cleanup EXIT
   trap 'exit 1' HUP INT TERM
 
-  check_size "${image}"
-  container="$(docker run --detach --read-only --cap-drop ALL \
-    --security-opt no-new-privileges -- "${image}")"
-  wait_healthy
-  check_uid
-  check_stop
-  printf '%s: %s meets its spec\n' "${0##*/}" "${image}"
+  for check in "${checks[@]}"; do
+    case "${check}" in
+      size) check_size "${image}" ;;
+      *)
+        [[ -n "${container}" ]] || start "${image}"
+        case "${check}" in
+          healthy) wait_healthy ;;
+          uid) check_uid ;;
+          *) check_stop ;;
+        esac
+        ;;
+    esac
+  done
+  printf '%s: %s meets %s\n' "${0##*/}" "${image}" "${checks[*]}"
 }
 
 main "$@"
