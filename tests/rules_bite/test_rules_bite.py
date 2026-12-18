@@ -627,10 +627,26 @@ class ChangedTest(Project):
         self.assertEqual(self.runs(), [])
 
     def test_the_checks_changed(self) -> None:
-        for path in ("scripts/check", "scripts/check-file"):
-            with self.subTest(path=path):
-                result = self.change(path)
-                self.assertIn("BITES", result.stdout)
+        result = self.change("scripts/check")
+        self.assertIn("BITES", result.stdout)
+
+    def test_check_file_counts_only_when_the_gate_runs_it(self) -> None:
+        # A rule is checked by scripts/check --only, so scripts/check-file
+        # changes its verdict only when scripts/check runs it.
+        self.write("scripts/check-file", "#!/bin/sh\n", executable=True)
+        self.git("add", "scripts/check-file")
+        self.git("commit", "-qm", "Add the file check")
+        self.git("branch", "-f", "main")
+        self.assertIn("UNCHANGED", self.change("scripts/check-file").stdout)
+        self.git("branch", "-f", "main")
+        self.write(
+            "scripts/check",
+            CHECK_ONLY.replace("if [", "scripts/check-file src/*\nif [", 1),
+            executable=True,
+        )
+        self.git("commit", "-qam", "Run the file check")
+        self.git("branch", "-f", "main")
+        self.assertIn("BITES", self.change("scripts/check-file").stdout)
 
     def test_a_file_it_reads_changed(self) -> None:
         for path in ("src/core/entry.sh", "src/core/deep/new.sh", "tools/lint.cfg"):

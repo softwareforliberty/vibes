@@ -25,15 +25,16 @@ with `scripts/test-one` instead, for a rule that is itself a test, one
 test a line, as test-one takes it, spaces and all.
 
 With no option, rules-bite proves every breach again. With --staged, the
-gate's mode, it proves again only the breaches that what's staged affects,
-and with --changed <base>, the vibe's, those that the branch's commits
-since it left <base> affect: each breach whose own patch, or a file its
-Reads line names, changed, and all of them when scripts/check-file
-changed. A change to scripts/check counts for every breach with
---changed, and with --staged only for those whose check it could change,
-as check_change reads it, so that a commit adding one check doesn't prove
-every other again. The vibe's --changed then proves them all once, which
-catches a change check_change missed.
+gate's mode, it proves again only the breaches that what's staged
+affects, and with --changed <base>, the vibe's, those that the branch's
+commits since it left <base> affect: each breach whose own patch, or a
+file its Reads line names, changed, and all of them when
+scripts/check-file changed and scripts/check runs it. A change to
+scripts/check counts for every breach with --changed, and with --staged
+only for those whose check it could change, as check_change reads it, so
+that a commit adding one check doesn't prove every other again. The
+vibe's --changed then proves them all once, which catches a change
+check_change missed.
 
 scripts/check, scripts/check-file and scripts/test-one stand for the
 scripts the commit's .vibes-entry-points names, when it names others. A
@@ -167,16 +168,19 @@ class Breach:
         changed: frozenset[str],
         points: EntryPoints,
         checks: CheckChange | None = None,
+        unused: frozenset[str] = frozenset(),
     ) -> bool:
         """Whether changing the paths given could change the breach's
         verdict. A change to the gate's other files, such as scripts/check-file
-        or what gate-tree names, can change any rule; one to scripts/check,
-        the rules of the checks that checks says it changes, or any without
-        it.
+        or what gate-tree names, can change any rule, unless it's in unused,
+        files the gate never runs; one to scripts/check, the rules of the
+        checks that checks says it changes, or any without it.
         """
         gate = points.script("gate")
         if self.path in changed or any(
-            points.changes_gate(path) for path in changed if path != gate
+            points.changes_gate(path)
+            for path in changed
+            if path != gate and path not in unused
         ):
             return True
         if gate in changed and (checks is None or checks.affects(self.check)):
@@ -275,6 +279,20 @@ def checks_changed(
             return None
         versions.append(git("show", f"{revision}:{gate}", cwd=root))
     return changed_checks(*versions)
+
+
+def unused_by_gate(root: Path, commit: str, points: EntryPoints) -> frozenset[str]:
+    """The file-check script, when the commit's gate script never names it.
+
+    A rule is checked by scripts/check --only or scripts/test-one, so
+    scripts/check-file changes a rule's verdict only when scripts/check
+    runs it. A gate that names it, by path or by name, keeps it.
+    """
+    gate, file_check = points.script("gate"), points.script("file-check")
+    if not succeeds("cat-file", "-e", f"{commit}:{gate}", cwd=root):
+        return frozenset()
+    text = git("show", f"{commit}:{gate}", cwd=root)
+    return frozenset() if Path(file_check).name in text else frozenset({file_check})
 
 
 def entry_points_at(root: Path, commit: str) -> EntryPoints:
@@ -573,10 +591,11 @@ def main(argv: Sequence[str]) -> int:
                 if mode == "staged" and gate in changed
                 else None
             )
+            unused = unused_by_gate(root, commit, points)
             proving = frozenset(
                 breach.path
                 for breach in breaches
-                if breach.depends_on(changed, points, checks)
+                if breach.depends_on(changed, points, checks, unused)
             )
         failed = judge(root, commit, breaches, proving, points)
     except (RuntimeError, ValueError, OSError, EntryPointsError) as error:
