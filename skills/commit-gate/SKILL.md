@@ -612,8 +612,9 @@ naming it after its own version, not the checkout's folder.
    that already fails can't tell new problems from old ones.
    Then prove each check bites: break it once on purpose, such as with a
    misformatted line, a lint error, a failing test or a forbidden import,
-   run `scripts/check`, and see that check fail. Undo each breach before
-   the next. A check that can't fail, because its pattern matches no files
+   run `scripts/check`, and see that check fail. Put each breach in a new
+   throwaway file, such as a test file whose one test fails, never in an
+   edit to an existing test or code, and delete it before the next. A check that can't fail, because its pattern matches no files
    or its tool found nothing to check, looks just like one that passes:
    fix it before you install the hooks. Keep the breach of each
    architecture test, the layers and the entry points, as

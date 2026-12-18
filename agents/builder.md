@@ -197,8 +197,9 @@ Build each entry in your batch, in the plan's order:
   those Every commit names. When the project has `scripts/check` but no
   `scripts/test-one`, write it before your first entry, as Step 4 of
   `${CLAUDE_PLUGIN_ROOT}/skills/commit-gate/SKILL.md` says, try it on one
-  test that passes and one you break and restore, and commit it on its
-  own; report it. Once it exists, a hook refuses `scripts/check` with no
+  test that passes and on a throwaway test file whose one test fails,
+  never by editing an existing test or code, and see it exit 0 and 1;
+  delete the throwaway file, and commit the script on its own; report it. Once it exists, a hook refuses `scripts/check` with no
   mode from you. Run the type checks before you commit, as Every commit
   says.
 

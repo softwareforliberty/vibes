@@ -27,7 +27,11 @@ prints the one for a job: `gate`, `file-check`, `test-one`, `audit` or
 - **Bug fixes:** reproduce the bug with a failing test before touching the
   code.
 - **Risky changes:** before refactoring code that has no tests, add tests that
-  pin down its current behavior.
+  pin down its current behavior. Such a test passes at once, since the code
+  already does what it checks, so it can't be seen to fail. Check that it
+  can, as the Red step says for a test that passes straight away: by reading
+  the code it covers, and where the project runs mutation testing, by the
+  mutants it kills, never by breaking the code by hand.
 
 Skip it only for throwaway spikes. When a spike turns into real code, rewrite
 it test-first.
@@ -45,8 +49,8 @@ it test-first.
    doesn't, stop and report it: you can't tell your failures from existing
    ones.
 3. **Write a test list.** Break the task into small behaviors, one line each,
-   ordered from simplest to hardest. Edge cases and error cases are entries
-   too. Add to the list as you discover more; don't try to finish it up front.
+   ordered from simplest to hardest. Edge cases and error cases are
+   behaviors on the list too. Add to the list as you discover more; don't try to finish it up front.
    When the task has a spec, the list covers every requirement in it, and a
    behavior you discover goes into the spec before it goes on the list.
 4. **Name the requirements each test covers.** When the task has a spec
@@ -58,7 +62,9 @@ it test-first.
 
 ## The cycle
 
-Work through the test list one entry at a time. Each pass through the cycle
+Work through the test list one behavior at a time. (The vibe workflow's
+rebuild plan groups several behaviors into one entry, one piece of code and
+its tests, which is still built one behavior at a time.) Each pass through the cycle
 should take minutes, not hours.
 
 Run tests with the runner's quiet option, such as `pytest -q` or
@@ -200,7 +206,8 @@ the test.
 Before saying the work is done:
 
 - [ ] Every behavior on the test list has a test, and each was seen to fail
-      before it passed.
+      on its assertion before it passed, except a test that pins down
+      existing behavior before a refactor, checked as Red says.
 - [ ] The full test suite passes, not just the new tests.
 - [ ] The language's linters and coverage check pass (see its `tools.md`).
 - [ ] No test was weakened or deleted to get to green.

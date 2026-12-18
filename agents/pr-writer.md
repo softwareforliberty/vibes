@@ -62,8 +62,9 @@ Start from the run's state file, which names the rest:
 - **A `vibe` run,** `state.md`:
   - the spec and design in the spec directory, and the research notes and
     decision records the task added;
-  - the builders' reports, `build-<batch>.md`: the line each new test
-    failed on before its code existed, the rules proved to bite, and
+  - the builders' reports, `build-<batch>.md`: the assertion each new
+    test failed on against its stub, before its code was written, the
+    rules proved to bite, and
     whether `scripts/check --all` passed;
   - the last review round of each phase, in `review/`: each reviewer's
     verdict, and the spec reviewer's coverage of every requirement;
