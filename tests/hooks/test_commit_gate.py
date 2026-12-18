@@ -1383,6 +1383,71 @@ class ProvingRulesTest(unittest.TestCase):
                 )
 
 
+class BreachesBesideChecksTest(unittest.TestCase):
+    """bin/rules-bite proves the breaches beside the checks, not after
+    them, and stops when the checks fail."""
+
+    setUp = CopyTest.setUp
+    git = DocsOnlyTest.git
+    write = DocsOnlyTest.write
+    logged = CopyTest.logged
+    gate = FailFastTest.gate
+
+    def worktrees(self) -> int:
+        return len(
+            subprocess.run(
+                ["git", "-C", self.repo, "worktree", "list"],
+                text=True,
+                capture_output=True,
+                check=True,
+            ).stdout.splitlines()
+        )
+
+    def test_the_proof_runs_while_the_checks_do(self) -> None:
+        # The checks wait for the breach's proof to start, which they'd
+        # never see if it ran after them.
+        during = (
+            "if [ -e breach.txt ]; then\n"
+            '  touch "${COPY_LOG}.proving"\n'
+            "  echo '==> no breach failed (0 s):'\n"
+            "  exit 1\n"
+            "fi\n"
+            "tries=0\n"
+            'while [ ! -e "${COPY_LOG}.proving" ] && [ "${tries}" -lt 150 ]; do\n'
+            "  sleep 0.1; tries=$((tries + 1))\n"
+            "done\n"
+            '[ -e "${COPY_LOG}.proving" ] && echo beside >> "${COPY_LOG}"\n'
+        )
+        for gate_line in ("", "# Gate: copy\n"):
+            with self.subTest(gate_line=gate_line):
+                for path in (self.log, self.log + ".proving"):
+                    if os.path.exists(path):
+                        os.remove(path)
+                self.write("scripts/breaches/no-breach.patch", BREACH)
+                self.git("add", "scripts/breaches")
+                result = self.gate(gate_line, during)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.logged(), ["beside"])
+
+    def test_failed_checks_stop_the_proof(self) -> None:
+        during = (
+            "if [ -e breach.txt ]; then sleep 60; exit 1; fi\n"
+            "sleep 2\n"
+            "echo '==> lint failed (2 s):'\n"
+            "exit 1\n"
+        )
+        for gate_line in ("", "# Gate: copy\n"):
+            with self.subTest(gate_line=gate_line):
+                self.write("scripts/breaches/no-breach.patch", BREACH)
+                self.git("add", "scripts/breaches")
+                started = time.monotonic()
+                result = self.gate(gate_line, during)
+                self.assertEqual(result.returncode, 1)
+                self.assertLess(time.monotonic() - started, 30)
+                self.assertNotIn("boundary rule", result.stderr)
+                self.assertEqual(self.worktrees(), 1)
+
+
 LIBRARY = os.path.join(ROOT, "hooks", "lib", "commit_gate.sh")
 
 

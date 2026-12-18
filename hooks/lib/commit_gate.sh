@@ -28,8 +28,8 @@
 # function prints it, such as "[2026-12-13 10:00:00] ==> lint failed (3 s):",
 # and the commit is blocked then, rather than when every check has run.
 #
-# While the gate runs scripts/check and then proves the boundary rules, it
-# touches .vibes/commit-gate/heartbeat in the checkout every 30 seconds,
+# While the gate runs scripts/check and proves the boundary rules beside it,
+# it touches .vibes/commit-gate/heartbeat in the checkout every 30 seconds,
 # so a watch on the checkout, such as bin/watch-agent's, sees the commit is
 # still going. It stops once the run has taken twice as long as the
 # slowest in runs.log, so that a stuck check goes quiet and the watch
@@ -121,6 +121,13 @@ readonly GATE_BEAT_SECONDS
 GATE_CHECK_GROUP=""
 GATE_WATCH_GROUP=""
 GATE_BEAT_GROUP=""
+# bin/rules-bite's process group, while it proves the breaches beside the
+# checks, and the file its output goes to.
+GATE_BREACH_GROUP=""
+GATE_BREACH_OUTPUT=""
+# How many breaches rules-bite proves at once beside the checks, unless
+# VIBES_RULES_BITE_JOBS says: few, so the checks keep most of the machine.
+readonly GATE_BREACH_JOBS=2
 GATE_OUTPUT_FILE=""
 GATE_STOPPED_FILE=""
 GATE_LIVE_FILE=""
@@ -774,7 +781,7 @@ gate::report_failure() {
 # breaches. Returns 1 when either fails or a file changed meanwhile.
 gate::check_in_checkout() {
   local status=0
-  trap 'gate::stop_check; gate::end_run' EXIT
+  trap 'gate::stop_check; gate::stop_breaches; gate::end_run' EXIT
   trap 'exit 1' HUP INT TERM
   gate::checkout_checks "$@" || status=$?
   gate::end_run
@@ -788,9 +795,11 @@ gate::checkout_checks() {
   local before status=0
   gate::log_folder || true
   before="$(gate::snapshot)"
+  gate::start_breaches
   gate::check_watched checkout "$@" || status=$?
+  ((status == 0)) || gate::stop_breaches
   gate::finish_check "${status}" || return 1
-  gate::check_breaches || return 1
+  gate::wait_breaches || return 1
   gate::check_unchanged "${before}"
 }
 
@@ -799,7 +808,7 @@ gate::checkout_checks() {
 # meanwhile, stopping the check as soon as it does.
 gate::check_in_copy() {
   local status=0
-  trap 'gate::stop_check; gate::remove_copy; gate::end_run' EXIT
+  trap 'gate::stop_check; gate::stop_breaches; gate::remove_copy; gate::end_run' EXIT
   trap 'exit 1' HUP INT TERM
   gate::copy_checks "$@" || status=$?
   gate::remove_copy
@@ -819,14 +828,17 @@ gate::copy_checks() {
     gate::remove_copy
     return 1
   fi
+  gate::start_breaches
   gate::check_watched copy "$@" || status=$?
   gate::remove_copy
   if ! gate::check_staged_unchanged "${before}"; then
+    gate::stop_breaches
     gate::finish_check 0
     return 1
   fi
+  ((status == 0)) || gate::stop_breaches
   gate::finish_check "${status}" || return 1
-  gate::check_breaches || return 1
+  gate::wait_breaches || return 1
   gate::check_staged_unchanged "${before}"
 }
 
@@ -841,26 +853,61 @@ gate::finish_check() {
   ((status == 0))
 }
 
-# Returns 1 when a boundary rule that the commit affects no longer fails on
-# the breach that proved it, or a breach no longer fits the code.
 # bin/rules-bite decides which breaches the commit affects, so it runs on
-# every commit of a project that keeps breaches; for the rest it only checks
-# each still fits, which takes a few git commands.
-gate::check_breaches() {
-  local output
+# every commit of a project that keeps breaches; for the rest it only
+# checks each still fits, which takes a few git commands. It runs beside
+# the checks: gate::start_breaches starts it, and gate::wait_breaches
+# returns 1 when a boundary rule that the commit affects no longer fails
+# on the breach that proved it, or a breach no longer fits the code.
+
+# Starts bin/rules-bite --staged in the background, as a process group of
+# its own, so it proves the breaches beside the checks rather than after
+# them: it reads what's staged as it starts. Does nothing for a project
+# that keeps no breaches.
+gate::start_breaches() {
   if [[ -z "$(git ls-files -- scripts/breaches)" ]]; then
     return 0
   fi
   [[ -x "${GATE_RULES_BITE}" ]] || return 0
-  if ! output="$("${GATE_RULES_BITE}" --staged 2>&1)"; then
+  GATE_BREACH_OUTPUT="$(mktemp "${TMPDIR:-/tmp}/vibes-gate-breaches-XXXXXX")" \
+    || return 0
+  set -m
+  VIBES_RULES_BITE_JOBS="${VIBES_RULES_BITE_JOBS:-${GATE_BREACH_JOBS}}" \
+    "${GATE_RULES_BITE}" --staged </dev/null >"${GATE_BREACH_OUTPUT}" 2>&1 &
+  GATE_BREACH_GROUP=$!
+  set +m
+}
+
+# Waits for the breaches gate::start_breaches started, and returns 1,
+# saying why, when a rule no longer bites or a breach no longer fits.
+gate::wait_breaches() {
+  local status=0
+  [[ -n "${GATE_BREACH_GROUP}" ]] || return 0
+  wait "${GATE_BREACH_GROUP}" || status=$?
+  GATE_BREACH_GROUP=""
+  if ((status != 0)); then
     gate::err "a boundary rule no longer fails on the breach that proved it,"
     gate::err "or the breach no longer fits the code, so the commit is"
     gate::err "blocked. Fix the rule, or the breach in scripts/breaches/,"
     gate::err "then commit again. Each breach's output is in .vibes/rules-bite/."
-    printf '%s\n' "${output}" | tail -n "${GATE_OUTPUT_LINES}" >&2
-    return 1
+    tail -n "${GATE_OUTPUT_LINES}" -- "${GATE_BREACH_OUTPUT}" >&2
   fi
-  return 0
+  rm -f -- "${GATE_BREACH_OUTPUT}"
+  GATE_BREACH_OUTPUT=""
+  ((status == 0))
+}
+
+# Stops the breaches' proof, when it's still running, as when the checks
+# failed and the commit is refused anyway. rules-bite removes its own
+# worktrees as it stops. Safe to run more than once.
+gate::stop_breaches() {
+  if [[ -n "${GATE_BREACH_GROUP}" ]]; then
+    kill -TERM -- "-${GATE_BREACH_GROUP}" 2>/dev/null || true
+    wait "${GATE_BREACH_GROUP}" 2>/dev/null || true
+    GATE_BREACH_GROUP=""
+  fi
+  [[ -z "${GATE_BREACH_OUTPUT}" ]] || rm -f -- "${GATE_BREACH_OUTPUT}"
+  GATE_BREACH_OUTPUT=""
 }
 
 # Prints the key of the commit being made: the commit it sits on (none for

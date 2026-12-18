@@ -992,7 +992,9 @@ Once it exists, the gate:
   and those whose patch or files it changes. It proves each in a throwaway
   copy, running only that rule's check where it can, then
   `scripts/check-cleanup`, when the project has one, before it removes the
-  copy
+  copy. It runs beside the checks, two breaches at a time unless
+  `VIBES_RULES_BITE_JOBS` says, so the checks keep most of the machine, and
+  stops as soon as they fail
 - runs no checks on `spike/*` branches, apart from the subject's length
 - doesn't check again the very commit it just passed, with the same parent,
   staged files and mode, as when you retry after git refused the commit's

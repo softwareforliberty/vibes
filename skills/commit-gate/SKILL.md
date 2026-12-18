@@ -754,7 +754,10 @@ gate's copy, such as a mark of what its last run built, can leave that
 state alone in a copy holding a breach. It proves
 several breaches at once, each in a copy of its own, all standing for
 the same checkout: one for each processor, at most 4, or as many as
-`VIBES_RULES_BITE_JOBS` says, which `1` sets to one at a time. Each copy
+`VIBES_RULES_BITE_JOBS` says, which `1` sets to one at a time. In the
+gate it starts beside the checks, rather than after them, two at a time
+unless `VIBES_RULES_BITE_JOBS` says, so the checks keep most of the
+machine, and it's stopped as soon as the checks fail. Each copy
 holds a breach, code broken on purpose, so anything shared must keep
 nothing built from it that a later run would take for the real code:
 key what's built by its sources' content, or rebuild what a copy built

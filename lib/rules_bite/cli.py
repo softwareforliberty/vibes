@@ -84,6 +84,7 @@ import os
 import queue
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -548,33 +549,51 @@ def judge(
     try:
         index = commit_index(root, commit, scratch)
         with ThreadPoolExecutor(max_workers=jobs(len(proving))) as pool:
-            results: list[Future[Outcome]] = []
-            for breach in breaches:
-                patch = scratch / f"{breach.name}.patch"
-                patch.write_bytes(breach.text)
-                log = logs / f"{breach.name}.log"
-                reason = misfit(root, commit, breach, patch, index)
-                if reason:
-                    log.write_text(reason, encoding="utf-8")
-                    results.append(settled("STALE"))
-                elif breach.path not in proving:
-                    results.append(settled("UNCHANGED"))
-                else:
-                    results.append(
-                        pool.submit(prove, worktrees, breach, patch, log, points)
-                    )
-            failed = 0
-            for breach, result in zip(breaches, results):
-                lines, verdict = result.result()
-                print(*lines, f"{verdict} {breach.path}", sep="\n", flush=True)
-                failed += verdict not in ("BITES", "UNCHANGED")
+            try:
+                results: list[Future[Outcome]] = []
+                for breach in breaches:
+                    patch = scratch / f"{breach.name}.patch"
+                    patch.write_bytes(breach.text)
+                    log = logs / f"{breach.name}.log"
+                    reason = misfit(root, commit, breach, patch, index)
+                    if reason:
+                        log.write_text(reason, encoding="utf-8")
+                        results.append(settled("STALE"))
+                    elif breach.path not in proving:
+                        results.append(settled("UNCHANGED"))
+                    else:
+                        results.append(
+                            pool.submit(prove, worktrees, breach, patch, log, points)
+                        )
+                failed = 0
+                for breach, result in zip(breaches, results):
+                    lines, verdict = result.result()
+                    print(*lines, f"{verdict} {breach.path}", sep="\n", flush=True)
+                    failed += verdict not in ("BITES", "UNCHANGED")
+            except BaseException:
+                # Stopped, as when the gate's checks failed: start no breach
+                # still waiting; those running end with their checks.
+                pool.shutdown(wait=False, cancel_futures=True)
+                raise
     finally:
         worktrees.remove()
         shutil.rmtree(scratch, ignore_errors=True)
     return failed
 
 
+def stop_on_term() -> None:
+    """Turn SIGTERM, as the gate sends when its checks fail, into SystemExit,
+    so the worktrees are removed on the way out, not left behind.
+    """
+
+    def stop(signum: int, _frame: object) -> None:
+        raise SystemExit(128 + signum)
+
+    signal.signal(signal.SIGTERM, stop)
+
+
 def main(argv: Sequence[str]) -> int:
+    stop_on_term()
     parsed = parse_args(argv)
     if parsed is None:
         print(USAGE, file=sys.stderr)
