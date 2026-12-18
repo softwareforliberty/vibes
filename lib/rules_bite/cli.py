@@ -305,29 +305,42 @@ def entry_points_at(root: Path, commit: str) -> EntryPoints:
     return from_text(text)
 
 
-def misfit(root: Path, commit: str, breach: Breach, patch: Path) -> str:
-    """Why the breach no longer fits the commit's code, or "" if it does."""
-    index = Path(tempfile.mkdtemp(prefix="rules-bite-index-")) / "index"
-    try:
-        env = {**unsigned(os.environ), "GIT_INDEX_FILE": str(index)}
-        git("read-tree", commit, cwd=root, env=env)
-        applied = subprocess.run(
-            ["git", "apply", "--cached", "--check", str(patch)],
-            cwd=root,
-            capture_output=True,
-            text=True,
-            check=False,
-            env=env,
-        )
-    finally:
-        shutil.rmtree(index.parent, ignore_errors=True)
+def commit_index(root: Path, commit: str, scratch: Path) -> dict[str, str]:
+    """An environment whose git index holds the commit's tree, read once
+    for every breach's check that its patch still applies.
+    """
+    env = {**unsigned(os.environ), "GIT_INDEX_FILE": str(scratch / "index")}
+    git("read-tree", commit, cwd=root, env=env)
+    return env
+
+
+def misfit(
+    root: Path, commit: str, breach: Breach, patch: Path, index: dict[str, str]
+) -> str:
+    """Why the breach no longer fits the commit's code, or "" if it does.
+    index is commit_index's environment: a check leaves it as it was.
+    """
+    applied = subprocess.run(
+        ["git", "apply", "--cached", "--check", str(patch)],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+        env=index,
+    )
     if applied.returncode != 0:
         return f"the patch no longer applies:\n{applied.stderr}"
-    written = git("log", "-1", "--format=%H", commit, "--", breach.path, cwd=root)
+    written: str | None = None
     text = breach.text.decode("utf-8", "replace")
     for folder in sorted({str(Path(new).parent) for new in NEW_FILE.findall(text)}):
         if folder == "." or succeeds("cat-file", "-e", f"{commit}:{folder}", cwd=root):
             continue
+        # Only a folder the commit lacks needs the commit that last
+        # changed the breach, which walks the history.
+        if written is None:
+            written = git(
+                "log", "-1", "--format=%H", commit, "--", breach.path, cwd=root
+            )
         if written and succeeds("cat-file", "-e", f"{written}:{folder}", cwd=root):
             return (
                 f"it adds a file to {folder}/, which the code had when the "
@@ -337,12 +350,22 @@ def misfit(root: Path, commit: str, breach: Breach, patch: Path) -> str:
     return ""
 
 
-def run(work: Path, breach: Breach, patch: Path, log: Path, points: EntryPoints) -> str:
+def run(
+    work: Path,
+    breach: Breach,
+    patch: Path,
+    log: Path,
+    points: EntryPoints,
+    *,
+    fresh: bool = False,
+) -> str:
     """Apply the breach to the worktree, run its check, and return the
-    verdict.
+    verdict. A worktree used before is first put back as the commit has
+    it; a fresh one already is.
     """
-    git("reset", "--hard", "--quiet", "HEAD", cwd=work)
-    git("clean", "-fdq", cwd=work)
+    if not fresh:
+        git("reset", "--hard", "--quiet", "HEAD", cwd=work)
+        git("clean", "-fdq", cwd=work)
     applied = subprocess.run(
         ["git", "apply", "--whitespace=nowarn", str(patch)],
         cwd=work,
@@ -440,9 +463,10 @@ class Worktrees:
         # git worktree add, run twice at once, can fail on its lock.
         self.adding = threading.Lock()
 
-    def take(self) -> Path:
+    def take(self) -> tuple[Path, bool]:
+        """A free worktree, and whether it's fresh, never used yet."""
         try:
-            return self.free.get_nowait()
+            return self.free.get_nowait(), False
         except queue.Empty:
             pass
         with self.adding:
@@ -457,7 +481,7 @@ class Worktrees:
                 cwd=self.root,
             )
             self.made.append(work)
-        return work
+        return work, True
 
     def give_back(self, work: Path) -> None:
         self.free.put(work)
@@ -487,10 +511,10 @@ def prove(
 ) -> Outcome:
     """Prove the breach again in a free worktree."""
     lines: list[str] = []
-    work = worktrees.take()
+    work, fresh = worktrees.take()
     try:
         with timed(breach.path, into=lines):
-            verdict = run(work, breach, patch, log, points)
+            verdict = run(work, breach, patch, log, points, fresh=fresh)
     finally:
         worktrees.give_back(work)
     return lines, verdict
@@ -522,13 +546,14 @@ def judge(
     scratch = Path(tempfile.mkdtemp(prefix="rules-bite-"))
     worktrees = Worktrees(root, commit, scratch)
     try:
+        index = commit_index(root, commit, scratch)
         with ThreadPoolExecutor(max_workers=jobs(len(proving))) as pool:
             results: list[Future[Outcome]] = []
             for breach in breaches:
                 patch = scratch / f"{breach.name}.patch"
                 patch.write_bytes(breach.text)
                 log = logs / f"{breach.name}.log"
-                reason = misfit(root, commit, breach, patch)
+                reason = misfit(root, commit, breach, patch, index)
                 if reason:
                     log.write_text(reason, encoding="utf-8")
                     results.append(settled("STALE"))
