@@ -824,9 +824,11 @@ at once:
 Each batch section holds:
 
 - **The test list entries,** in order from simplest to hardest. Each entry
-  is one red, green, refactor cycle ending in a commit: the tests that
-  drive one piece of code into being, such as a requirement's normal case
-  and its errors together. A test that would pass on code an earlier entry
+  is one piece of code and the tests that drive it into being, such as a
+  requirement's normal case and its errors, ending in a commit. The
+  builder writes them one at a time, each its own red, green and refactor
+  cycle: one test for one aspect, red on its assertion, that aspect built
+  and green, then the next test. A test that would pass on code an earlier entry
   wrote goes in that entry, not in one of its own. Each entry names the
   ids it covers. Together, the entries cover every requirement and quality
   id in the spec. An entry covers every requirement its piece of code

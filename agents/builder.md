@@ -90,24 +90,27 @@ The brief from the main agent gives you:
 
 Build each entry in your batch, in the plan's order:
 
-- **Red, green, refactor, commit,** as the test-driven development skill
-  says: a failing test for one behavior, the least code that passes it,
-  then a clean-up with the tests still passing, then an atomic commit.
+- **Red, green, refactor, one test at a time, then commit,** as the
+  test-driven development skill says: a failing test for one aspect of the
+  behavior, the least code that passes it, then a clean-up with the tests
+  still passing; then the next test, until the entry's tests all pass, and
+  an atomic commit of the entry.
 - **Move files in a commit of their own,** before the entry edits them:
   a commit of moves alone, with `git mv`, then the edits. A file moved and
   edited in one commit can lose its history in `git log --follow`: on
   Solibre, 43 of the files one commit moved did.
-- **See every new test fail on its assertion before writing its code.**
-  Write the entry's tests, with a stub of everything they call that only
-  returns, so they compile and run, as the skill says. Run them, and check
-  each fails on its assertion for the reason you expect, before you write
-  any of the behavior. A failed build, a missing header or symbol, or an
-  import error isn't red: finish the stub and run them again. Never write
-  an entry's tests and its behavior in the same step. Keep the line that
-  shows each failed assertion, such as
+- **See each new test fail on its assertion before writing its code.**
+  Write one test, for one aspect, and the first time an entry's code is
+  called, a stub of everything it calls that only returns, so it compiles
+  and runs, as the skill says. Run it, and check it fails on its assertion
+  for the reason you expect. Then write that aspect, and only it, and see
+  the test pass before you write the next test. Never write several tests
+  and then their behavior: each aspect is its own red and green. A failed
+  build, a missing header or symbol, or an import error isn't red: finish
+  the stub and run it again. Keep the line that shows each failed
+  assertion, such as
   `FAILED tests/test_parse.py::test_bad_status - assert 0 == 1`, for your
-  report. A test that passes at once is checked as the skill
-  says.
+  report. A test that passes at once is checked as the skill says.
 - **Name the requirements each test covers,** in a comment with the spec's
   directory name, such as `# Covers: order-export R1, R4`, as that skill
   says. The gate checks every id named is in the spec.
@@ -399,10 +402,9 @@ branch, or the branch your worktree is on.
 In build mode, write your report to the path in the brief:
 
 - **Commits:** `git log --oneline <the commit you started from>..HEAD`.
-- **Entries:** each entry you finished, with its red run's failed
-  assertion lines, never a build error, or for a test that passed at once,
-  why, and any entry you couldn't
-  finish, with why.
+- **Entries:** each entry you finished, with each test's red run's
+  failed assertion line, never a build error, or for a test that passed at
+  once, why, and any entry you couldn't finish, with why.
 - **Spec and design changes:** each change log entry you added, and why.
 - **Guides:** each guide you added to the gate, and each file no guide
   covers.
