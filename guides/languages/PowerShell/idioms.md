@@ -149,10 +149,13 @@ follows the style guide.
 
 ## Testable design
 
-- **Write tests with Pester** in `.Tests.ps1` files next to the code, or
-  under `tests/`.
-- **Pass dependencies in, or wrap them in a function.** Pester can mock a
-  function you own more easily than a .NET call deep inside your code.
+- **Write tests with Pester** in `tests/<Name>.Tests.ps1`, one for each
+  `src/<Name>.ps1`, never next to the code: the gate runs only `tests/`,
+  coverage counts `src/` as source, and mutation testing mutates `src/`.
+- **Pass dependencies in, or wrap a boundary in a thin function,** such as
+  .NET file, clock or network calls, and mock only that wrapper: Pester can
+  mock a function more easily than a .NET call deep inside your code.
+  Test your own logic for real, never by mocking functions it calls.
 - **Keep I/O at the edges.** Functions that transform objects are easy to
   test; the code that reads and writes stays thin.
 
