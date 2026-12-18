@@ -293,10 +293,15 @@ exception to one, to make it pass on the base's findings.
   seconds each check took in the last gate run's log,
   `.vibes/commit-gate/check.log` here or in the main checkout, such as
   `ok: secrets (1 s)`, or in an earlier run's, `check.log.1` to
-  `check.log.5`, when the last stopped at its first failed check. Before each commit, run each check that took a
-  few seconds, other than the tests, with `scripts/check --only <name>`,
-  quietly, and always the type checks. Drop one whose `--only` run takes
-  far longer than its check, as when it starts a container first. When
+  `check.log.5`, when the last stopped at its first failed check. Before each commit, run each check that took
+  under 10 seconds there, other than the tests, with
+  `scripts/check --only <name>`, quietly, and the type checks when they
+  did too. Drop one whose `--only` run takes far longer than its check, as
+  when it starts a container first. Never pre-run a check that took longer,
+  `scripts/check --static`, `scripts/check` with no mode, or
+  `"${CLAUDE_PLUGIN_ROOT}/bin/rules-bite" --staged`: the gate runs each of
+  them on the same files, so a pass costs its whole time twice, and a hook
+  refuses all but `--only` from you. When
   `scripts/check` has no `--only`, run its type checks yourself. If the
   project has no `scripts/check-file`, run its formatting and lint checks
   on the files you changed too, with the formatter in its rewrite mode,

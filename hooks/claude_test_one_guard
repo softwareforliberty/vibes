@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 #
-# PreToolUse hook that keeps the builder's test-first steps fast: in a
-# project with scripts/test-one, vibes' builder may not run scripts/check
-# with no mode to see its tests. It runs the test it's changing with
-# scripts/test-one, the gate runs scripts/check on each commit,
-# `scripts/check --only <name>` stays open for the gate's quick checks
-# before a commit, and --all and --static for whoever runs them.
+# PreToolUse hook that keeps the builder's test-first steps fast, and
+# stops it running what the gate will run again: in a project with
+# scripts/test-one, vibes' builder may run scripts/check only with
+# `--only <name>`, for the gate's quick checks before a commit. It runs
+# the test it's changing with scripts/test-one, the gate runs
+# scripts/check, its static checks included, on each commit, and the main
+# agent runs --all.
 # Every other agent, and the main agent, may run the gate as they like.
 # scripts/check and scripts/test-one stand for the scripts the project's
 # .vibes-entry-points names, when it names others.
@@ -41,9 +42,9 @@ resolve() {
   esac
 }
 
-# Prints, for each program in the command run by its path with no mode,
-# such as scripts/check, the folder it runs in and the path, separated by a
-# tab. The folder is empty when it can't be told.
+# Prints, for each program in the command run by its path without
+# --only, such as scripts/check, the folder it runs in and the path,
+# separated by a tab. The folder is empty when it can't be told.
 bare_runs() {
   local dir="$2" segment word i n has_mode
   local -a words
@@ -73,7 +74,7 @@ bare_runs() {
     has_mode=""
     for word in "${words[@]:i+1}"; do
       case "${word}" in
-        --all | --static | --only | --only=*) has_mode=1 ;;
+        --only | --only=*) has_mode=1 ;;
         *) ;;
       esac
     done
@@ -95,11 +96,11 @@ check_run() {
     || return 0
   test_one="$(entry_points::path "${root}" test-one 2>/dev/null)" || return 0
   [[ -x "${root}/${test_one}" ]] || return 0
-  refuse "don't run ${gate} to see your tests: run only the ones" \
-    "you're changing, with ${test_one} <test>... (with no test, it" \
-    "lists what it can run), and one of the gate's checks with" \
-    "${gate} --only <name>. The gate runs ${gate} on every" \
-    "commit, and the main agent runs the slow tests."
+  refuse "don't run ${gate}, or its --static or --all: run only the" \
+    "tests you're changing, with ${test_one} <test>... (with no test, it" \
+    "lists what it can run), and one of the gate's quick checks with" \
+    "${gate} --only <name>. The gate runs ${gate}, static checks and" \
+    "all, on every commit, and the main agent runs the slow tests."
 }
 
 main() {

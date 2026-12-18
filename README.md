@@ -809,8 +809,9 @@ The plugin provides:
   It also checks the files a shell command changes, except a command that
   runs git.
 - **The test-one hook,** which keeps the builder's test-first steps fast: in
-  a project with `scripts/test-one`, it refuses `scripts/check` with no mode
-  from `vibes:builder`, and points it to `scripts/test-one <test>`. The
+  a project with `scripts/test-one`, it refuses `scripts/check` from
+  `vibes:builder` with no mode, `--static` or `--all`, which the gate and
+  the main agent run anyway, and points it to `scripts/test-one <test>`. The
   builder may still run one check with `scripts/check --only <name>`, as
   it does before each commit, and the gate still runs on every commit;
   other agents and you are never held.

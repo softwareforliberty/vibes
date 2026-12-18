@@ -69,6 +69,19 @@ class BuilderTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 2, result.stderr)
                 self.assertIn("scripts/test-one <test>", result.stderr)
 
+    def test_the_static_and_slow_runs_are_held_too(self) -> None:
+        # The gate runs the static checks on every commit, and the main
+        # agent the slow tests, so the builder's own run is a repeat.
+        for command in (
+            "scripts/check --static",
+            "scripts/check --all",
+            "JOBS=2 scripts/check --all 2>&1 | tail",
+        ):
+            with self.subTest(command=command):
+                result = guard(bash(command, self.root))
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("--static or --all", result.stderr)
+
     def test_every_name_of_the_builder_is_held(self) -> None:
         for agent in ("vibes:builder", "builder", "vibes-builder"):
             with self.subTest(agent=agent):
@@ -77,11 +90,9 @@ class BuilderTest(unittest.TestCase):
 
     def test_the_modes_and_the_other_scripts_stay_open(self) -> None:
         for command in (
-            "scripts/check --all",
-            "scripts/check --static",
             "scripts/check --only 'c++ format'",
             "scripts/check --only=lint",
-            "JOBS=2 scripts/check --all 2>&1 | tail",
+            "JOBS=2 scripts/check --only lint 2>&1 | tail",
             "scripts/test-one tests/test_a.py",
             "scripts/check-file src/a.py",
             "scripts/check-requirements --all",
@@ -112,7 +123,7 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("with scripts/tests <test>", result.stderr)
         self.assertIn("scripts/on-commit/gate --only <name>", result.stderr)
-        for command in ("scripts/on-commit/gate --all", "scripts/tests a"):
+        for command in ("scripts/on-commit/gate --only lint", "scripts/tests a"):
             with self.subTest(command=command):
                 self.assertEqual(guard(bash(command, self.root)).returncode, 0)
 
