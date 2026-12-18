@@ -67,7 +67,7 @@ prints the one for a job: `gate`, `file-check`, `test-one`, `audit` or
 | `vibes:spec-reviewer` | The spec's completeness, then whether the code meets it |
 | `vibes:architecture-reviewer` | The design, then module boundaries, coupling, API design |
 | `vibes:project-docs-reviewer` | That the spec, design and code keep to the project's own documents |
-| `vibes:commit-message-suggester` | Suggests the message for each commit you make yourself |
+| `vibes:commit-message-suggester` | Suggests the message for a commit you make yourself whose purpose you can't say in a line |
 | `vibes:cleanliness-reviewer` | Readability, naming, size, duplication, dead code, principles |
 | `vibes:style-reviewer` | Each guide's `coding-style.md` |
 | `vibes:idioms-reviewer` | The most idiomatic approach in each language, format and tool |
@@ -93,10 +93,14 @@ vibes' README says under "Other agents". Never stand in for an agent with
 stand-in has none of its tool limits, and the hooks that keep the reviewers
 from changing files know them only by their agent type.
 
-**Your own commits.** For each commit you make yourself, such as the
-approved spec and design or the spike review's corrections, stage it, then
-spawn `vibes:commit-message-suggester` with the repository's path, the
-task and what the commit is for, and commit with the message it replies. The agents that commit, such
+**Your own commits.** Most commits you make yourself have a purpose you
+already know, such as the approved spec and design or the spike review's
+corrections: stage it, and write the message yourself, an imperative
+subject in the style of `git log -10 --format=%s`, with a body saying why
+when the subject can't. Only for a commit whose purpose you can't say in a
+line, spawn `vibes:commit-message-suggester` with the repository's path,
+the task and what the commit is for, and commit with the message it
+replies. The agents that commit, such
 as the builders, write their own. Every subject is 50 characters at most:
 the gate refuses a longer one. Change nothing in the checkout while a
 commit runs, even when a slow gate outlasts the shell's time limit and

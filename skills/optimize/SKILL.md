@@ -75,8 +75,9 @@ gives the cause and the fix, and why no other agent may stand in for one.
 
 **Your own commits,** such as the spec or the spike review's corrections,
 are made as the vibe skill's [agents section](../vibe/SKILL.md#the-agents)
-says: stage, have `vibes:commit-message-suggester` suggest the message, and
-commit through the gate. Every subject is 50 characters at most.
+says: stage, write the message yourself, or have
+`vibes:commit-message-suggester` suggest it when the purpose won't go in a
+line, and commit through the gate. Every subject is 50 characters at most.
 
 ## Names
 

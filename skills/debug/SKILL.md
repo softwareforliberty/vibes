@@ -74,9 +74,9 @@ can spawn. If any is missing, stop and tell the user, as the vibe skill's
 and the fix, and why no other agent may stand in for one.
 
 **Your own commits,** such as the bug spec, are made as the vibe skill's
-[agents section](../vibe/SKILL.md#the-agents) says: stage, have
-`vibes:commit-message-suggester` suggest the message, and commit through
-the gate. Every subject is 50 characters at most.
+[agents section](../vibe/SKILL.md#the-agents) says: stage, write the
+message yourself, or have `vibes:commit-message-suggester` suggest it when
+the purpose won't go in a line, and commit through the gate. Every subject is 50 characters at most.
 
 ## Names
 
