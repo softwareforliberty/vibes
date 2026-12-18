@@ -653,8 +653,11 @@ fpm test price_tests -- --list        # list one program's tests
   builds first, with it on standard error, to keep the listing clean.
 
 The fpm `scripts/test-one` is the script above with fpm in place of CMake: it
-reads the programs from `fpm test --list`, builds with `fpm build --tests`, and
-runs `fpm test <program> -- <test>...`:
+reads the programs from `fpm test --list`, builds with `fpm build --tests`,
+exiting 3 when that fails, and runs `fpm test <program> -- <test>...`. It
+hasn't been run, as the paragraph above says: before relying on it, run it
+once on a test that passes, one that fails, an unknown name and a test that
+doesn't build, and check it exits 0, 1, 2 and 3:
 
 `scripts/test-one` for fpm:
 
@@ -680,9 +683,15 @@ programs() {
     | tr -s ' ' '\n' | grep .
 }
 
-# Builds what changed, with fpm's progress on standard error.
+# Builds what changed, with fpm's progress on standard error. Tests that
+# don't build haven't run, so they aren't red: it says so and returns 3.
 build() {
-  fpm build --tests --flag "${FFLAGS[*]}" >&2
+  if fpm build --tests --flag "${FFLAGS[*]}" >&2; then
+    return 0
+  fi
+  echo "test-one: the tests didn't build, so this isn't red: finish the" \
+    "stub they call" >&2
+  return 3
 }
 
 # Runs fpm on one test program, with the test names after `--`.
