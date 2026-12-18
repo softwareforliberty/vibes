@@ -259,9 +259,11 @@ report a high score for code it never tested, so `scripts/audit` runs no
 mutation testing.
 
 Rely instead on the test reviewer, which checks that the tests pin down
-the behavior, and on [coverage](#coverage) to find code no test runs.
-Check a new test by hand the way a mutant would: flip the comparison it
-covers, and see it fail.
+the behavior, and on [coverage](#coverage) to find code no test runs. A
+new test shows it can fail by failing on its assertion before the code it
+tests is written, as the test-driven development skill says. Don't break
+working code by hand to see a test fail: when one passes at once, read
+the code that makes it pass.
 
 ### Testing
 
