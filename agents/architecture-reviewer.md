@@ -89,12 +89,10 @@ what each may depend on, and how much structure a task needs.
 The standards live in `${CLAUDE_PLUGIN_ROOT}/guides/`, one directory per
 language, format or tool, grouped by kind: `languages/`, `web/` (HTML, CSS),
 `data/` (SQL, YAML, schemas), `build/` (CMake, Make, linker scripts) and
-`tools/` (Docker, GitHub Actions, OpenTofu, Nix). The brief names the
-guides that apply. `${CLAUDE_PLUGIN_ROOT}/guides/map.tsv` says which guide
-each kind of file needs, so check every file in `files.txt` against it, and
-use any guide the brief missed as well. Where the map gives a choice, such
-as `languages/C|languages/C++` for a `.h` file, use the one the project
-uses. For every guide the change needs, read:
+`tools/` (Docker, GitHub Actions, OpenTofu, Nix). The brief names the guides
+that apply. The main agent chose them from every changed file with
+`bin/guides-for`, and the gate refuses a file no guide covers, so use them
+as given. For every guide the change needs, read:
 
 - `idioms.md`: its principles and its sections on modules, interfaces and error
   handling. Where the guides disagree, follow the order in
@@ -115,7 +113,11 @@ uses. For every guide the change needs, read:
 - **Entry points:** where the design names a component's entry points,
   code outside the component, and the component's own tests, use only
   those, and `scripts/check` enforces it, as the guide's `tools.md` says.
-  An exemption names the breach and how to fix it.
+  An exemption names the breach and how to fix it. In the rebuild phase
+  the gate enforces the layers and entry points on every commit, and
+  `bin/rules-bite` proves each rule still bites, so check only that each
+  rule the design names has its check and a breach in `scripts/breaches/`,
+  not each import again.
 - **Dependency direction:** core logic doesn't depend on frameworks, I/O or
   delivery details. Side effects sit at the edges.
 - **Abstractions:** each abstraction earns its keep. Flag both missing ones

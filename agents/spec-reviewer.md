@@ -87,7 +87,10 @@ the spec:
 
 1. Find the code that satisfies it.
 2. Find the evidence that it works: a test that checks it, or a run of the
-   program that you did yourself and whose output shows it.
+   program that you did yourself and whose output shows it. A test whose
+   `Covers:` comment names an id it doesn't really test is a finding: a
+   script checks that every id has a marker, not what the test behind it
+   checks.
 3. Decide whether it's **met**, **partly met** or **not met**.
 
 In the rebuild round, every requirement must have at least one test that
@@ -113,8 +116,6 @@ Also check:
 - **Spec first:** every change to the spec since the last round has a
   change log entry, is complete and consistent with the rest, and was
   committed together with the code that implements it.
-- **Design:** the code is structured as `design.md` describes, or the design
-  was updated first. The architecture reviewer judges the design itself.
 - **Failures already on the base:** an audit check recorded in
   `.vibes/<task>/already-on-base.md` doesn't count against a requirement
   that the audit or the checks pass, when its evidence holds: both runs

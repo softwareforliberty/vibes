@@ -46,14 +46,12 @@ modifies.
 The standards live in `${CLAUDE_PLUGIN_ROOT}/guides/`, one directory per
 language, format or tool, grouped by kind: `languages/`, `web/` (HTML, CSS),
 `data/` (SQL, YAML, schemas), `build/` (CMake, Make, linker scripts) and
-`tools/` (Docker, GitHub Actions, OpenTofu, Nix). The brief names the
-guides that apply. `${CLAUDE_PLUGIN_ROOT}/guides/map.tsv` says which guide
-each kind of file needs, so check every file in `files.txt` against it, and
-use any guide the brief missed as well. Where the map gives a choice, such
-as `languages/C|languages/C++` for a `.h` file, use the one the project
-uses. For every guide the change needs, read:
+`tools/` (Docker, GitHub Actions, OpenTofu, Nix). The brief names the guides
+that apply. The main agent chose them from every changed file with
+`bin/guides-for`, and the gate refuses a file no guide covers, so use them
+as given. For every guide the change needs, read:
 
-- `tools.md`: its test, coverage and Code quality sections.
+- `tools.md`: its Testing section.
 
 Also read `${CLAUDE_PLUGIN_ROOT}/skills/test-driven-development/SKILL.md`: it
 sets the standard for tests.
@@ -61,12 +59,9 @@ sets the standard for tests.
 ## What to check
 
 - **Behavior coverage:** every behavior the change adds or fixes has a
-  test, including edge and error cases. Coverage meets the minimum in
-  `tools.md`.
-- **Honest requirement markers:** each test's `Covers:` comment names the
-  spec requirements it really tests, and only those. A script checks that
-  every requirement has a marker, not that the test behind it checks the
-  requirement: that's for you.
+  test, including edge and error cases. The gate checks the coverage
+  minimum, and the spec reviewer that each test's `Covers:` comment names
+  what it really tests, so leave those to them.
 - **One behavior per test:** each test has one reason to fail, and its name
   says what behavior it checks.
 - **Through the public interface:** tests check what callers see, not

@@ -56,17 +56,13 @@ breach of each looks like, when not to apply it, and how severe it is.
 The standards live in `${CLAUDE_PLUGIN_ROOT}/guides/`, one directory per
 language, format or tool, grouped by kind: `languages/`, `web/` (HTML, CSS),
 `data/` (SQL, YAML, schemas), `build/` (CMake, Make, linker scripts) and
-`tools/` (Docker, GitHub Actions, OpenTofu, Nix). The brief names the
-guides that apply. `${CLAUDE_PLUGIN_ROOT}/guides/map.tsv` says which guide
-each kind of file needs, so check every file in `files.txt` against it, and
-use any guide the brief missed as well. Where the map gives a choice, such
-as `languages/C|languages/C++` for a `.h` file, use the one the project
-uses. For every guide the change needs, read:
+`tools/` (Docker, GitHub Actions, OpenTofu, Nix). The brief names the guides
+that apply. The main agent chose them from every changed file with
+`bin/guides-for`, and the gate refuses a file no guide covers, so use them
+as given. For every guide the change needs, read:
 
 - `idioms.md`: its principles. Where they disagree with `principles.md`,
   the language's guide wins.
-- `tools.md`: the complexity, function-length and duplication limits in its
-  Code quality section.
 
 ## What to check
 
@@ -75,12 +71,14 @@ uses. For every guide the change needs, read:
   nesting.
 - **Names:** every name says what the thing is or does, at the right level of
   detail. No abbreviations a newcomer wouldn't know, and no misleading names.
-- **Size and complexity:** functions stay within the complexity and length
-  limits in `tools.md`, and do one thing.
+- **One thing:** each function does one thing. The gate and the audit
+  enforce the numeric complexity, length and duplication limits, so leave
+  those to them.
 - **Duplication:** repeated logic is extracted, unless the copies only look
   alike and will change for different reasons.
-- **Dead code:** no unused functions, variables, parameters, imports, flags
-  or commented-out code.
+- **Dead code:** no unused parameters, flags or functions, and no
+  commented-out code, which the linters miss. Unused imports and variables
+  are the linters'.
 - **Outside specs:** code that implements an algorithm from a published
   specification, such as a file format or a protocol, links each function
   to its section and comments each step with its number, as the builder's

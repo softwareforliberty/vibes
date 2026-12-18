@@ -46,12 +46,10 @@ modifies.
 The standards live in `${CLAUDE_PLUGIN_ROOT}/guides/`, one directory per
 language, format or tool, grouped by kind: `languages/`, `web/` (HTML, CSS),
 `data/` (SQL, YAML, schemas), `build/` (CMake, Make, linker scripts) and
-`tools/` (Docker, GitHub Actions, OpenTofu, Nix). The brief names the
-guides that apply. `${CLAUDE_PLUGIN_ROOT}/guides/map.tsv` says which guide
-each kind of file needs, so check every file in `files.txt` against it, and
-use any guide the brief missed as well. Where the map gives a choice, such
-as `languages/C|languages/C++` for a `.h` file, use the one the project
-uses. For every guide the change needs, read:
+`tools/` (Docker, GitHub Actions, OpenTofu, Nix). The brief names the guides
+that apply. The main agent chose them from every changed file with
+`bin/guides-for`, and the gate refuses a file no guide covers, so use them
+as given. For every guide the change needs, read:
 
 - `idioms.md`: its security sections.
 - `tools.md`: its Auditing section, and any rules in the `.opengrep/` directory

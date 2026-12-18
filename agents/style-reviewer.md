@@ -46,12 +46,10 @@ modifies.
 The standards live in `${CLAUDE_PLUGIN_ROOT}/guides/`, one directory per
 language, format or tool, grouped by kind: `languages/`, `web/` (HTML, CSS),
 `data/` (SQL, YAML, schemas), `build/` (CMake, Make, linker scripts) and
-`tools/` (Docker, GitHub Actions, OpenTofu, Nix). The brief names the
-guides that apply. `${CLAUDE_PLUGIN_ROOT}/guides/map.tsv` says which guide
-each kind of file needs, so check every file in `files.txt` against it, and
-use any guide the brief missed as well. Where the map gives a choice, such
-as `languages/C|languages/C++` for a `.h` file, use the one the project
-uses. For every guide the change needs, read:
+`tools/` (Docker, GitHub Actions, OpenTofu, Nix). The brief names the guides
+that apply. The main agent chose them from every changed file with
+`bin/guides-for`, and the gate refuses a file no guide covers, so use them
+as given. For every guide the change needs, read:
 
 - `coding-style.md`: the whole guide, including its language baseline.
 - `tools.md` and the config files next to it, so you know what the formatter
@@ -64,9 +62,10 @@ uses. For every guide the change needs, read:
 - **The language baseline:** no features newer than the baseline, and the
   baseline's modern forms used where the guide asks for them.
 - **What tools miss:** concentrate on rules the formatter and linters can't
-  check, such as naming, comment content, file organization and API docs.
-- **Formatter output:** if code looks unformatted, report one MINOR finding
-  saying to run the formatter, not one finding per line.
+  check, such as naming conventions, comment and documentation format, file
+  organization and API docs. The gate runs the formatter and linters on
+  every commit, so leave what they check to them. Whether a name or a
+  comment says the right thing is the cleanliness reviewer's.
 - **Consistency:** the change matches the conventions already used in the
   surrounding code where the guide leaves a choice open.
 

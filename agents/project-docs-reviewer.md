@@ -58,7 +58,8 @@ says something about what this task does or touches, such as:
   configuration, logging, naming or a file layout;
 - an earlier task's spec or design whose requirements the task could break;
 - the glossary, whenever the work names any of its terms, or the words it
-  lists under _Avoid_.
+  lists under _Avoid_, except in spec rounds, where the spec reviewer
+  checks the spec's terms against it.
 
 A decision record marked superseded no longer applies; the one that
 replaced it does.
