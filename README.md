@@ -77,6 +77,11 @@ while holding it to the standards of careful, experienced developers.
   start it beside a commit run in the background. It's in
   `bin/watch-gate`, on the gate's library, and its tests in
   `tests/watch_gate/`.
+- **`bin/entry-point`:** prints the script vibes runs for a job, such as
+  the gate or test-one, as the project's `.vibes-entry-points` names it,
+  or its default, such as `scripts/check`. Every part of vibes that runs
+  one finds it this way. It's in `bin/entry-point`, on
+  `hooks/lib/entry_points.sh`, and its tests in `tests/entry_points/`.
 - **`bin/tracker`:** reaches the project's issue tracker through the
   commands it names in `.vibes-tracker`, only as you approved them, as
   [Your issue tracker](#your-issue-tracker) says. It's in `lib/tracker/`,

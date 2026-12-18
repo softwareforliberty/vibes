@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+#
+# Prints the script vibes runs for a job in a project, as its committed
+# .vibes-entry-points names it, or the job's default:
+#
+#   entry-point <job> [<dir>]     the job's script, as a path from the root
+#                                 of the repository holding <dir>, or here
+#   entry-point --all [<dir>]     each job and its script, one a line, then
+#                                 "gate-tree" and its paths, when named
+#   entry-point --gate [<dir>]    each path whose change changes the gate
+#   entry-point --form            checks only the form of a file's text, read
+#                                 on stdin, and prints its lines
+#
+# The jobs are gate, file-check, test-one, audit and cleanup; their
+# defaults are scripts/check, scripts/check-file, scripts/test-one,
+# scripts/audit and scripts/check-cleanup. hooks/lib/entry_points.sh says
+# what the file holds. Run a job's script from the repository's root, such
+# as "$(entry-point test-one)" tests/x.bats.
+#
+# Exits 1, naming each line at fault, when the file has a problem, or <dir>
+# is in no repository, and 2 on a usage error.
+
+set -euo pipefail
+
+LIB="$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/../hooks/lib"
+readonly LIB
+# shellcheck source=hooks/lib/entry_points.sh
+source "${LIB}/entry_points.sh"
+
+usage() {
+  echo "usage: entry-point <job> | --all | --gate [<dir>], or --form" >&2
+  exit 2
+}
+
+# Prints the root of the repository holding a directory, or exits 1.
+root_of() {
+  local root
+  if ! root="$(git -C "$1" rev-parse --show-toplevel 2>/dev/null)"; then
+    printf 'entry-point: %s is in no repository\n' "$1" >&2
+    exit 1
+  fi
+  printf '%s\n' "${root}"
+}
+
+# Prints each job and its script, then gate-tree and its paths, when named.
+all() {
+  local root="$1" lines job
+  lines="$(entry_points::read "${root}")" || return 1
+  for job in ${ENTRY_POINTS_JOBS}; do
+    printf '%s %s\n' "${job}" "$(entry_points::pick "${job}" <<<"${lines}")"
+  done
+  if [[ $'\n'"${lines}" == *$'\n'"${ENTRY_POINTS_TREE} "* ]]; then
+    printf '%s %s\n' "${ENTRY_POINTS_TREE}" \
+      "$(entry_points::pick "${ENTRY_POINTS_TREE}" <<<"${lines}")"
+  fi
+}
+
+main() {
+  (($# >= 1 && $# <= 2)) || usage
+  local what="$1" root
+  if [[ "${what}" == --form ]]; then
+    (($# == 1)) || usage
+    entry_points::lines
+    return
+  fi
+  root="$(root_of "${2:-.}")"
+  case "${what}" in
+    --all) all "${root}" ;;
+    --gate) entry_points::gate_files "${root}" ;;
+    -*) usage ;;
+    *)
+      [[ " ${ENTRY_POINTS_JOBS} " == *" ${what} "* ]] || usage
+      entry_points::path "${root}" "${what}"
+      ;;
+  esac
+}
+
+main "$@"
