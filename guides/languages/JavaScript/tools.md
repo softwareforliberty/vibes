@@ -336,8 +336,16 @@ node --test --test-reporter=spec 'src/core/**/*.test.js'      # a folder
   calls.
 - Quote the globs, so node expands them, not the shell. A folder takes a
   glob, not its name. `--test-name-pattern` is a regular expression matched
-  against a title, and against the suite titles before it, so escape any
-  `(` or `.` in a name.
+  against a title, and against the suite titles before it. The script
+  escapes each name, so a `(` or `.` in it matches only itself and the
+  name it checks is the name it runs: unescaped, a name with `(` passes
+  the check, matches nothing, and the file reports as passing. The
+  pattern isn't anchored, so a name also runs every test whose title
+  contains it; name a test by enough of its title to be the only one:
+  ```bash
+  pattern=$(sed 's/[][\.*^$?+(){}|/]/\\&/g' <<<"${name}")
+  args+=(--test-name-pattern="${pattern}")
+  ```
 - A pattern that matches no test is not an error: the runner reports the
   file as one passing test and exits 0. A failing test exits 1. The script
   checks each name against the titles in the files it was given, and exits
@@ -350,6 +358,23 @@ node --test --test-reporter=spec 'src/core/**/*.test.js'      # a folder
     echo "unknown test: ${name}" >&2
     status=2
   }
+  ```
+- A test file that imports a module or an export that doesn't exist yet
+  fails to load, with `ERR_MODULE_NOT_FOUND` or `does not provide an
+  export named`, and exits 1, as a failing test does. It hasn't run, so
+  it isn't red: the script exits 3 for it, saying the stub isn't
+  finished. This and the escaping haven't been run with Node.js:
+  ```bash
+  status=0
+  node --test --test-reporter=spec "${args[@]}" 2>&1 | tee -- "${log}" \
+    || status=$?
+  if grep -qE 'ERR_MODULE_NOT_FOUND|does not provide an export named' \
+    -- "${log}"; then
+    echo "test-one: a test imports code that doesn't exist yet, so this" \
+      "isn't red: add its stub" >&2
+    exit 3
+  fi
+  exit "${status}"
   ```
 - `--test-reporter=spec` prints a line for each pass and failure, and a
   failure's assertion in full. Node.js 22 prints TAP by default.
