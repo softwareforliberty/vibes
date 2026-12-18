@@ -243,7 +243,12 @@ watch_reminder() {
   local dir="$1" cwd="$2" root watch
   root="$(cd -- "${dir}" && git rev-parse --show-toplevel 2>/dev/null)" \
     || return 0
-  (cd -- "${root}" && git_hook_is_gate && gate::copy_mode) || return 0
+  (
+    cd -- "${root}" \
+      && GATE_CHECK_SCRIPT="$(entry_points::path "${root}" gate 2>/dev/null)" \
+      && git_hook_is_gate \
+      && gate::copy_mode
+  ) || return 0
   watch="\"${WATCH_GATE}\""
   if [[ "${root}" != "$(cd -- "${cwd}" && git rev-parse --show-toplevel 2>/dev/null)" ]]; then
     watch+=" \"${root}\""

@@ -606,6 +606,12 @@ class WatchReminderTest(unittest.TestCase):
         self.assertIn(f'"{os.path.join(ROOT, "bin", "watch-gate")}" in', note)
         self.assertIn("background mode now", note)
 
+    def test_a_gate_the_entry_points_name(self) -> None:
+        self.git("mv", "scripts/check", "scripts/gate")
+        self.write(".vibes-entry-points", "gate scripts/gate\n")
+        self.git("add", ".vibes-entry-points")
+        self.assertIn("background mode now", self.note())
+
     def test_another_checkout_is_named(self) -> None:
         other = os.path.realpath(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, other)
