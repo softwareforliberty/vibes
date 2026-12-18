@@ -274,7 +274,7 @@ that didn't reply runs again in the same mode, told what already exists.
 
 1. **Write the rebuild plan** yourself,
    `.vibes/debug-<slug>/rebuild-plan.md`, as the vibe skill's
-   [The rebuild plan](../vibe/SKILL.md#the-rebuild-plan) describes, with
+   [The rebuild plan](../vibe/rebuild-plan.md) describes, with
    one batch. Its first entry turns the minimal scenario into a regression
    test at the seam `diagnosis.md` names, which fails on the bug before
    the fix. Then an entry for each other requirement. Lessons: the

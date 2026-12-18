@@ -260,12 +260,11 @@ number, then `fixed: <what changed>`, or in a spike round
 
 ## Plan mode
 
-Read the section **The rebuild plan** in
-`${CLAUDE_PLUGIN_ROOT}/skills/vibe/SKILL.md`, then the spec and design, and
-write the plan as it describes. For a task that had a spike, the lessons
+Read `${CLAUDE_PLUGIN_ROOT}/skills/vibe/rebuild-plan.md`, then the spec
+and design, and write the plan as it describes. For a task that had a spike, the lessons
 are the findings marked `lesson` in the spike rounds' `responses.md`, and
 the spec changes are the change log entries in the patch. Keep the entries
-and batches as few as that section says, and give each entry the ids it
+and batches as few as that file says, and give each entry the ids it
 covers. The first batch adds the design's boundary rules and their
 breaches; a component the first batch doesn't create gets its rules as
 the first entries of the batch that does. Give each batch its `After:`

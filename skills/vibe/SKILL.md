@@ -802,88 +802,10 @@ commit that implements it. Builders read them there, with
 
 ## The rebuild plan
 
-`.vibes/<name>/rebuild-plan.md` is what the builders work from. It opens
-with the task's name, the branches and the list of batches, then holds the
-batches in order, each in its own section, so a builder reads only the
-opening and its own batch.
-
-The list of batches, under `## Batches`, is also the task graph. Under
-each batch, an `After:` line names the batches it needs finished first, or
-`none`, and a `Touches:` line names the files and directories, ending in
-`/`, that it changes, so batches that don't need each other can be built
-at once:
-
-```markdown
-## Batches
-
-1. [Gate and the core](#batch-1-gate-and-the-core) (9 entries)
-   After: none
-   Touches: scripts/check, src/core/, tests/core/
-2. [The file edge](#batch-2-the-file-edge) (8 entries)
-   After: 1
-   Touches: src/files/, tests/files/
-```
-
-- **A batch waits only for what it needs:** the code it calls, the tests
-  it extends, or a gate change it relies on. A batch built on another's
-  interface, such as an edge on the core, waits for the batch that builds
-  that interface.
-- **Two batches that don't wait for each other never touch the same
-  path.** A file several batches change, such as `scripts/check`, a build
-  file, a shared list of tests, the spec or the glossary, is changed in a
-  batch they all wait for, or the later batch waits for the earlier.
-  `"${CLAUDE_PLUGIN_ROOT}/bin/plan-graph" <plan>` lists any that do.
-- **When unsure, make it wait.** A wrong `After:` only loses speed; a
-  missing one breaks the build.
-
-Each batch section holds:
-
-- **The test list entries,** in order from simplest to hardest. Each entry
-  is one piece of code and the tests that drive it into being, such as a
-  requirement's normal case and its errors, ending in a commit. The
-  builder writes them one at a time, each its own red, green and refactor
-  cycle: one test for one aspect, red on its assertion, that aspect built
-  and green, then the next test. A test that would pass on code an earlier entry
-  wrote goes in that entry, not in one of its own. Each entry names the
-  ids it covers. Together, the entries cover every requirement and quality
-  id in the spec. An entry covers every requirement its piece of code
-  serves, so a plan usually has about half as many entries as the spec has
-  ids.
-- **The guides** for the files the batch writes.
-- **For a large task, the lessons** for the batch: each `lesson` finding
-  from the spike review, by its id, with the entry that gets it right.
-- **For a large task, the spec changes** the batch brings over: each
-  change log entry the spike phase added to the spec or design, with the
-  entry whose commit brings it over.
-
-**A quality target that takes a long measurement is measured once, at
-the finish,** as [Phase 8](#phase-8-finish) says: a timing over a
-benchmark, a mutation score, a peak under load, anything that takes more
-than a few minutes or several gate runs. The review's fixes change the
-code, so a measurement taken during the build is taken again: on Solibre
-that cost a run about an hour. The entry for such a target builds the
-measurement, such as the benchmark and the command that compares its
-result with the target, and runs it once, briefly, to show it works,
-without holding the code to the target. Mark the entry
-`Measured at the finish: Q<n>`.
-
-**A comparison that takes seconds or minutes runs right after the batch
-that changes what it compares,** not at the finish: an acceptance check
-such as comparing what the build installs with what it should. Build it
-test-first in the batch's first entry that changes what it compares, as
-that entry's test, seen failing against the stub, never as an entry of
-its own after the code, where it would pass at once. Then run it again at
-the end of that batch, and of each later batch that changes the same
-thing. On Solibre, one left to the last batch let a fault from
-the first go unseen for about 3 hours and 10 commits, until the audit
-found it and had to run again.
-
-A batch is a group of entries that belong together, such as one
-feature's. Make the batches as few and as large as one builder can finish
-in a fresh context, because each new builder reads the skills, the guides,
-the spec and the design again before it starts: about eight to twelve
-entries each. One command-line tool or one library feature is usually two
-or three batches, and a small task is one.
+`.vibes/<name>/rebuild-plan.md` is what the builders work from: the
+batches, each one's entries, guides, lessons and spec changes, and what
+each batch waits for. [rebuild-plan.md](rebuild-plan.md) says what it
+holds and how the designer writes it.
 
 ## Phase 6: Rebuild test-first
 
