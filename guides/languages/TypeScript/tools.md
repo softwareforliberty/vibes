@@ -383,8 +383,16 @@ node --test --test-reporter=spec 'src/core/**/*.test.ts'      # a folder
   calls.
 - Quote the globs, so node expands them, not the shell. A folder takes a
   glob, not its name. `--test-name-pattern` is a regular expression matched
-  against a title, and against the suite titles before it, so escape any
-  `(` or `.` in a name.
+  against a title, and against the suite titles before it. The script
+  escapes each name, so a `(` or `.` in it matches only itself and the
+  name it checks is the name it runs. The pattern isn't anchored: a name
+  also runs every test whose title contains it, such as `heavy parcel`
+  running `heavy parcels`, so name a test by enough of its title to be the
+  only one:
+  ```bash
+  pattern=$(sed 's/[][\.*^$?+(){}|/]/\\&/g' <<<"${name}")
+  args+=(--test-name-pattern="${pattern}")
+  ```
 - A pattern that matches no test is not an error: the runner reports the
   file as one passing test and exits 0. A failing test exits 1. The script
   checks each name against the titles in the files it was given, and exits
@@ -400,9 +408,20 @@ node --test --test-reporter=spec 'src/core/**/*.test.ts'      # a folder
   ```
 - `--test-reporter=spec` prints a line for each pass and failure, and a
   failure's assertion in full. Node.js 22 prints TAP by default.
-- Node.js doesn't check types, so a type error still passes: `tsc` stays in
-  the gate. The runner uses no network and writes nothing unless given
-  `--experimental-test-coverage`, so leave coverage to `c8`.
+- Node.js doesn't check types, so a type error, such as a call to a
+  function with no stub yet, would run, and could even pass. The script
+  type-checks first and exits 3 when that fails: the code doesn't
+  compile, so the test hasn't run and isn't red. `tsc` stays in the gate
+  too. The runner uses no network and writes nothing unless given
+  `--experimental-test-coverage`, so leave coverage to `c8`. The type
+  check and the escaping haven't been run with Node.js:
+  ```bash
+  if ! npx --no-install tsc --noEmit; then
+    echo "test-one: the code doesn't type-check, so this isn't red:" \
+      "finish the stub the test calls" >&2
+    exit 3
+  fi
+  ```
 
 ### Architecture
 
