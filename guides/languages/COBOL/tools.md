@@ -234,8 +234,16 @@ build/PRICETST --list                      # list its tests, one per line
   `make` builds only what changed, in `build/`, with `-debug`.
 - A program checks every name before it runs any. For one it doesn't
   know, it prints `unknown test: <name>` to standard error, runs nothing
-  and exits 2. A failing test exits 1, and so does a runtime error, which
-  prints `libcob:`.
+  and exits 2. A failing test exits 1, and so does a runtime error in the
+  code under test, which prints `libcob:`. A test whose number has no
+  paragraph in `5000-RUN-TEST` fails, saying so, rather than passing with
+  nothing run.
+- A test program that doesn't build exits 3, never 1, and so does one
+  that calls a program that doesn't exist yet, which libcob reports as
+  `module '<name>' not found`: `scripts/test-one` shows the output and
+  says the stub is missing. A test that couldn't call its code hasn't
+  run, so it isn't red: add the stub, and run it again. The exit 3
+  handling was checked with stand-in programs, not with GnuCOBOL.
 - The output is quiet already: `ok <name>` for each pass, and for each
   failure `FAIL <name>`, with both values before it.
 - The test program reads its arguments with `ARGUMENT-NUMBER` and sets
@@ -418,6 +426,11 @@ other program has the same shape.
                    PERFORM 5200-HEAVY-PARCEL
                WHEN 3
                    PERFORM 5300-FIVE-KILOS-IS-LIGHT
+               WHEN OTHER
+                   DISPLAY "no paragraph for test " WS-TEST-NO
+                       UPON SYSERR
+                   END-DISPLAY
+                   SET WS-TEST-FAILED TO TRUE
            END-EVALUATE.
 
        5100-LIGHT-PARCEL.
@@ -528,7 +541,24 @@ run_program() {
     return 0
   fi
   build "${program}" || return 3
-  "build/${program}" "${names[@]}"
+  run_tests "build/${program}" "${names[@]}"
+}
+
+# Runs a test program, its errors after its output. A call to a program
+# that doesn't exist yet hasn't tested anything, so it isn't red: it says
+# so and returns 3.
+run_tests() {
+  local errors status=0
+  {
+    errors="$("$@" 2>&1 >&3)" || status=$?
+  } 3>&1
+  [[ -z ${errors} ]] || printf '%s\n' "${errors}" >&2
+  if [[ ${errors} == *"libcob: "*"not found"* ]]; then
+    echo "test-one: $1 calls a program that doesn't exist, so this isn't" \
+      "red: add its stub" >&2
+    return 3
+  fi
+  return "${status}"
 }
 
 main() {
