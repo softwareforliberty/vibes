@@ -8,6 +8,8 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-18
+
 ### Changed
 
 - **A gate may skip what a commit can't affect:** each check and group of
@@ -1192,7 +1194,8 @@ The first versioned release.
 - **A worked example** of a large, unattended run, in
   [`docs/example/`](docs/example/README.md).
 
-[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/softwareforliberty/vibes/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/softwareforliberty/vibes/compare/v0.10.6...v0.11.0
 [0.10.6]: https://github.com/softwareforliberty/vibes/compare/v0.10.5...v0.10.6
 [0.10.5]: https://github.com/softwareforliberty/vibes/compare/v0.10.4...v0.10.5
