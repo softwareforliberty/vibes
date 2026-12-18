@@ -555,6 +555,11 @@ OpenTofu changes real systems, so a spike never touches a shared or
 production account, not even with `tofu plan`, which reads the real
 infrastructure with the credentials it's given.
 
+A spike is thrown away once it has answered its question: the code that
+goes into the project is written again from its tests, test-first, as
+[the Testing section](tools.md#testing) says, never copied from the
+spike.
+
 - **Start with `tofu test` and a mock provider.** It plans, and even
   applies, against generated values, with no account or credentials, so
   most design questions can be answered offline.

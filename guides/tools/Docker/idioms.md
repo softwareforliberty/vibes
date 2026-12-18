@@ -414,6 +414,11 @@ A spike builds and runs images locally, under a throwaway name such as
 `spike/hello:dev`. It never pushes to a shared registry, and never reuses a
 release tag, which would overwrite a real release.
 
+A spike is thrown away once it has answered its question: the code that
+goes into the project is written again from its tests, test-first, as
+[the Testing section](tools.md#testing) says, never copied from the
+spike.
+
 ## A complete example
 
 A small Go web service. The Go program answers on port 8080, handles

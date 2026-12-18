@@ -544,6 +544,11 @@ A spike builds and runs things locally. `nix build`, `nix develop` and
 removes. They never change the machine's configuration. `nix run` runs the
 program, which can do whatever the program does, so point it at test data.
 
+A spike is thrown away once it has answered its question: the code that
+goes into the project is written again from its tests, test-first, as
+[the Testing section](tools.md#testing) says, never copied from the
+spike.
+
 - Try a newer input without touching the lock file:
   `nix build --override-input nixpkgs github:NixOS/nixpkgs/nixos-unstable`.
   Nix reports "not writing modified lock file".

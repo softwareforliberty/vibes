@@ -436,6 +436,11 @@ repository, never on the project's default branch. A push to the branch
 runs the changed workflow, and so does a pull request from it to the
 fork's own default branch.
 
+A spike is thrown away once it has answered its question: the code that
+goes into the project is written again from its tests, test-first, as
+[the Testing section](tools.md#testing) says, never copied from the
+spike.
+
 - **A spike never uses production secrets or environments.** Use a test
   secret with no real access, or none, and a scratch repository's own
   environments.

@@ -306,7 +306,9 @@ tofu -chdir=modules/private-bucket test
   for errors the provider would report.
 - **Mocks check the module, not the cloud.** They can't tell whether AWS
   accepts a setting, so try new resources in a [spike](idioms.md#spikes)
-  in a sandbox account, then keep the mocked test as the regression check.
+  in a sandbox account. Then throw the spike away and build the module
+  test-first, starting from the mocked test, seen failing, which stays as
+  the regression check.
 
 `modules/private-bucket/tests/private_bucket.tftest.hcl` is the test for
 the [example module](idioms.md#a-complete-example):
