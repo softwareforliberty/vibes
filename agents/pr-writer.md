@@ -39,8 +39,10 @@ The brief from the main agent gives you:
 - **The pull request's directory,** `.vibes/pr-<slug>/`, holding:
   - `commits.txt`: the branch's commits, oldest first, with their bodies;
   - `diff-stat.txt` and `diff.patch`: the change against the base;
-  - `check.txt`: the output of `scripts/check --all` at the branch's head,
-    and its exit status, when the project has one;
+  - `check.txt`: the output of `bin/check-all` at the branch's head, and
+    its exit status, when the project has `scripts/check`: `scripts/check
+    --all`'s output, or `PASSED <tree> (already)` when those files passed
+    it before, such as at the end of a vibe run;
   - `hotspots.txt`: the files and directories changed most recently, when
     there's history.
 - **The run directory,** when a vibes run built the branch, and its kind:
@@ -64,8 +66,9 @@ Start from the run's state file, which names the rest:
     decision records the task added;
   - the builders' reports, `build-<batch>.md`: the assertion each new
     test failed on against its stub, before its code was written, the
-    rules proved to bite, and
-    whether `scripts/check --all` passed;
+    rules proved to bite;
+  - `check-all.log`: the slow tests' runs, each ending `PASSED <tree>` or
+    `FAILED <tree>`;
   - the last review round of each phase, in `review/`: each reviewer's
     verdict, and the spec reviewer's coverage of every requirement;
   - `audit.log`, and the commit the audit checked.

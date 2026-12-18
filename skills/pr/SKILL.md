@@ -101,13 +101,16 @@ knows it only by its agent type.
 
    If `hotspots` exits 2, there's no history to rank: delete the file.
 5. **Run the checks at the branch's head,** if the project has
-   `scripts/check`, in a worktree, so uncommitted changes don't count. It
-   runs the slow tests, so it can take a while: run it in the background,
-   and carry on when it's done.
+   `scripts/check`, in a worktree, so uncommitted changes don't count,
+   through `bin/check-all`. It runs `scripts/check --all` unless those
+   files already passed it, as at the end of a vibe run, when it says
+   `PASSED <tree> (already)` at once. Otherwise it runs the slow tests,
+   which can take a while: run it in the background, and carry on when
+   it's done.
 
    ```sh
    git worktree add --detach .vibes/pr-<slug>/wt HEAD
-   cd .vibes/pr-<slug>/wt && date '+start %F %T' > ../check.txt && scripts/check --all >> ../check.txt 2>&1; echo "exit $? at $(git rev-parse --short HEAD) $(date '+%F %T')" >> ../check.txt
+   date '+start %F %T' > .vibes/pr-<slug>/check.txt && "${CLAUDE_PLUGIN_ROOT}/bin/check-all" --tree .vibes/pr-<slug>/wt >> .vibes/pr-<slug>/check.txt 2>&1; echo "exit $? at $(git rev-parse --short HEAD) $(date '+%F %T')" >> .vibes/pr-<slug>/check.txt
    ```
 
    Then remove the worktree with
