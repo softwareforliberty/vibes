@@ -99,6 +99,11 @@ readonly GATE_DEBUG_LINES=20
 # The file, in the repository's git folder, that names the last commit the
 # gate passed: the commit it sits on, its tree and the mode it was checked in.
 readonly GATE_PASSED_FILE="vibes-gate-passed"
+# The file, in the repository's shared git folder, that every worktree
+# sees, naming each tree the gate passed in full, one a line, newest last,
+# so bin/check-all runs only the slow tests on it. It keeps the newest.
+readonly GATE_FULL_TREES_FILE="vibes-gate-full-trees"
+readonly GATE_FULL_TREES_KEPT=500
 # The copy the checks run in, in copy mode, and the checkout it stands for.
 # They're globals so that the EXIT trap can remove the copy.
 GATE_COPY=""
@@ -1018,5 +1023,20 @@ gate::run() {
   [[ "${result}" == passed ]] || return 1
 
   [[ -z "${key}" ]] || printf '%s\n' "${key}" >"${passed}"
+  [[ "${mode_name}" != full || -z "${key}" ]] \
+    || gate::record_full_tree "$(cut -d ' ' -f 2 <<<"${key}")" || true
   return 0
+}
+
+# Adds a tree the gate passed in full to the shared record bin/check-all
+# reads, keeping only the newest.
+gate::record_full_tree() {
+  local tree="$1" record kept
+  record="$(gate::common_dir)/${GATE_FULL_TREES_FILE}" || return 1
+  kept="$(tail -n "$((GATE_FULL_TREES_KEPT - 1))" -- "${record}" 2>/dev/null \
+    | grep -vxF -- "${tree}" || true)"
+  {
+    [[ -z "${kept}" ]] || printf '%s\n' "${kept}"
+    printf '%s\n' "${tree}"
+  } >"${record}.$$" && mv -f -- "${record}.$$" "${record}"
 }

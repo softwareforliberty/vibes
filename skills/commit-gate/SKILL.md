@@ -183,11 +183,13 @@ waits for them.
 | `scripts/check` | The static checks, then the fast tests | The gate, on every commit |
 | `scripts/check --static` | The static checks | The gate, on a commit of documents only |
 | `scripts/check --all` | The static checks, then every test | `bin/check-all`, alongside each review round of a rebuild and at the finish; `scripts/audit` |
+| `scripts/check --slow` | The slow tests only | `bin/check-all`, on files the gate already passed in full, so the static checks and fast tests don't run twice |
 | `scripts/check --only <name>` | The one check named, as its `check` line names it, and only the setup that check needs | `bin/rules-bite`, to prove a boundary rule again in seconds rather than with every check |
 
 With `--only`, the script exits 2 when no check has that name, so
 rules-bite knows to run every check instead, as it does for a script
-without `--only`. Skip whatever only the other checks need, such as
+without `--only`. A script without `--slow` exits 2 for it too, and
+`bin/check-all` then runs `--all`. Skip whatever only the other checks need, such as
 building an image or starting a container for a check that reads files on
 the host: that's most of what `--only` saves.
 
@@ -292,9 +294,10 @@ A skeleton to start from:
 #
 # Run the pre-commit checks: formatting, lint and types, then the tests.
 #
-# Usage: scripts/check [--static | --all | --only <name>]
+# Usage: scripts/check [--static | --all | --slow | --only <name>]
 #   --static       the static checks only, for a commit of documents
 #   --all          the slow tests too
+#   --slow         the slow tests only, for files the gate already passed
 #   --only <name>  the one check named; exits 2 when there's none
 #
 # Guides: languages/BASH languages/Python
@@ -341,14 +344,14 @@ stop_if_failed() {
 }
 
 usage() {
-  printf 'Usage: scripts/check [--static | --all | --only <name>]\n' >&2
+  printf 'Usage: scripts/check [--static | --all | --slow | --only <name>]\n' >&2
   exit 2
 }
 
 main() {
   local mode="${1:-}"
   case "${mode}" in
-    '' | --static | --all) (($# <= 1)) || usage ;;
+    '' | --static | --all | --slow) (($# <= 1)) || usage ;;
     --only)
       (($# == 2)) && [[ -n "$2" ]] || usage
       # Every check can be the one named, the slow tests too.
@@ -359,23 +362,26 @@ main() {
   esac
   cd -- "$(git rev-parse --show-toplevel)"
 
-  # The static checks, one line each, using the commands from each guide's
-  # tools.md.
-  check 'shell format' shfmt -d scripts/
-  check 'shell lint' shellcheck scripts/check scripts/check-file \
-    scripts/audit scripts/check-requirements
-  check 'requirements' scripts/check-requirements docs/specs/*/spec.md \
-    -- tests
-  check 'format' ruff format --check .
-  check 'lint' ruff check .
-  check 'types' mypy .
-  # The tests are the slow part, so they run only when the rest pass.
-  stop_if_failed
-  [[ "${mode}" != --static ]] || exit 0
+  # --slow runs only the slow tests, on files the gate passed already.
+  if [[ "${mode}" != --slow ]]; then
+    # The static checks, one line each, using the commands from each
+    # guide's tools.md.
+    check 'shell format' shfmt -d scripts/
+    check 'shell lint' shellcheck scripts/check scripts/check-file \
+      scripts/audit scripts/check-requirements
+    check 'requirements' scripts/check-requirements docs/specs/*/spec.md \
+      -- tests
+    check 'format' ruff format --check .
+    check 'lint' ruff check .
+    check 'types' mypy .
+    # The tests are the slow part, so they run only when the rest pass.
+    stop_if_failed
+    [[ "${mode}" != --static ]] || exit 0
 
-  check 'tests' coverage run -m pytest -m 'not slow'
-  check 'coverage' coverage report
-  if [[ "${mode}" == --all ]]; then
+    check 'tests' coverage run -m pytest -m 'not slow'
+    check 'coverage' coverage report
+  fi
+  if [[ "${mode}" == --all || "${mode}" == --slow ]]; then
     check 'slow tests' pytest -m slow
   fi
   stop_if_failed
@@ -697,7 +703,7 @@ A project whose gate has `scripts/check` but no `scripts/check-file` or no
 one commit: write whichever is missing, `scripts/check-file` as Step 3 says and
 `scripts/test-one` as Step 4 says, or make an existing `scripts/test-one` run
 its tests unsigned, as Step 4 says; make `scripts/check` fail fast, with its
-static checks before its tests; add its `--static`, `--all` and `--only`
+static checks before its tests; add its `--static`, `--all`, `--slow` and `--only`
 modes; add the spelling check, as [Spelling](#spelling) says, to
 `scripts/check` and `scripts/check-file`; and move its slow tests under `--all`, telling the user which tests
 moved. Keep every check it already has. Then install the hooks again as Step

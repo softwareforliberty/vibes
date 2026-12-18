@@ -56,8 +56,10 @@ while holding it to the standards of careful, experienced developers.
   `lib/rules_bite/`, and its tests in `tests/rules_bite/`.
 - **`bin/check-all`:** runs `scripts/check --all`, unless the same files
   already passed, as the workflows do alongside each review round of a
-  task's rebuild and at the finish. With `--passed`, it only says whether
-  they did, so the audit can skip them. It's in `lib/check_all/`,
+  task's rebuild and at the finish. On files the commit gate already
+  passed in full, it runs `scripts/check --slow`, only the slow tests,
+  so the static checks and fast tests don't run twice. With `--passed`, it
+  only says whether they did, so the audit can skip them. It's in `lib/check_all/`,
   and its tests in `tests/check_all/`.
 - **`bin/docs-only`:** says whether a branch changed only documents since
   it left its base, by the gate's rule, so the vibe can skip the slow

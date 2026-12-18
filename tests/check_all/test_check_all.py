@@ -173,6 +173,32 @@ class CheckAllTest(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn(".vibes-entry-points:1:", result.stderr)
 
+    def gate_passed(self) -> None:
+        """Records HEAD's tree as one the commit gate passed in full."""
+        common = self.git("rev-parse", "--git-common-dir").strip()
+        with open(
+            os.path.join(self.repo, common, "vibes-gate-full-trees"),
+            "w",
+            encoding="utf-8",
+        ) as stream:
+            stream.write(f"{self.tree()}\n")
+
+    def test_runs_only_the_slow_tests_on_a_tree_the_gate_passed(self) -> None:
+        self.gate_passed()
+        result = self.run_tool()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.runs_of_check(), ["--slow"])
+        self.assertIn("PASSED", result.stdout)
+
+    def test_runs_everything_when_the_script_has_no_slow_mode(self) -> None:
+        self.check('[ "$1" = --slow ] && exit 2; exit 0')
+        self.commit("Refuse --slow")
+        self.gate_passed()
+        result = self.run_tool()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.runs_of_check(), ["--slow", "--all"])
+        self.assertIn("has no --slow", result.stdout)
+
     def test_no_scripts_check_is_an_error(self) -> None:
         os.remove(os.path.join(self.repo, "scripts", "check"))
         self.commit("Drop the check")

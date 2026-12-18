@@ -1081,6 +1081,41 @@ class EntryPointsTest(unittest.TestCase):
         self.assertEqual(result.stderr, "")
 
 
+class FullTreesTest(unittest.TestCase):
+    """The gate records each tree it passed in full in the shared git
+    folder, for bin/check-all to run only the slow tests on it."""
+
+    setUp = CopyTest.setUp
+    git = DocsOnlyTest.git
+    write = DocsOnlyTest.write
+    gate = CopyTest.gate
+
+    def recorded(self) -> list[str]:
+        path = os.path.join(self.repo, ".git", "vibes-gate-full-trees")
+        if not os.path.exists(path):
+            return []
+        with open(path, encoding="utf-8") as stream:
+            return stream.read().split()
+
+    def tree(self) -> str:
+        return subprocess.run(
+            ["git", "-C", self.repo, "write-tree"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+
+    def test_a_full_pass_is_recorded(self) -> None:
+        result = self.gate("true")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.recorded(), [self.tree()])
+
+    def test_a_refused_run_is_not(self) -> None:
+        result = self.gate("exit 1")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(self.recorded(), [])
+
+
 class LeftCopyTest(unittest.TestCase):
     """A gate killed outright, as with SIGKILL, can't remove its copy: the
     next copy-mode gate in the repository removes it, and leaves every

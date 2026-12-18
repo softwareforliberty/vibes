@@ -32,6 +32,12 @@ hands it the tree in VIBES_CHECK_ALL_PASSED.
 
 scripts/check is the script the project's .vibes-entry-points names for
 the gate, when it names one.
+
+On a tree the commit gate already passed in full, as it records in
+vibes-gate-full-trees in the shared git folder, it runs `scripts/check
+--slow` instead: only the slow tests, since the gate ran the static checks
+and the fast tests on those very files. A script without `--slow` exits
+2 for it, and check-all then runs `--all`.
 """
 
 from __future__ import annotations
@@ -48,6 +54,11 @@ from unsigned_git import unsigned
 RECORD = "vibes-check-all-passed"
 # The most trees kept; the oldest go first.
 KEEP = 200
+# The trees the commit gate passed in full, which it keeps in the same
+# shared git folder (hooks/lib/commit_gate.sh's GATE_FULL_TREES_FILE).
+GATE_FULL_TREES = "vibes-gate-full-trees"
+# What scripts/check exits with for a mode it doesn't have.
+USAGE_ERROR = 2
 
 
 def git(root: Path, *args: str) -> str:
@@ -68,6 +79,11 @@ def state(root: Path) -> tuple[str, str]:
 def record_path(root: Path) -> Path:
     common = Path(git(root, "rev-parse", "--git-common-dir"))
     return (common if common.is_absolute() else root / common) / RECORD
+
+
+def gate_passed(root: Path) -> list[str]:
+    """The trees the commit gate passed in full, as it records them."""
+    return passed(record_path(root).with_name(GATE_FULL_TREES))
 
 
 def passed(record: Path) -> list[str]:
@@ -92,6 +108,16 @@ def parse(argv: list[str]) -> tuple[bool, Path] | None:
         else:
             return None
     return query, folder or Path(os.getcwd())
+
+
+def run_check(check: Path, name: str, mode: str, root: Path) -> int:
+    """Runs the gate's script in the mode given, timed, and returns its
+    status.
+    """
+    with timed(f"{name} {mode}"):
+        return subprocess.run(
+            [str(check), mode], cwd=root, check=False, env=unsigned(os.environ)
+        ).returncode
 
 
 def main(argv: list[str]) -> int:
@@ -135,10 +161,11 @@ def main(argv: list[str]) -> int:
     if tree in trees:
         print(f"PASSED {tree} (already)")
         return 0
-    with timed(f"{name} --all"):
-        status_code = subprocess.run(
-            [str(check), "--all"], cwd=root, check=False, env=unsigned(os.environ)
-        ).returncode
+    mode = "--slow" if tree in gate_passed(root) else "--all"
+    status_code = run_check(check, name, mode, root)
+    if mode == "--slow" and status_code == USAGE_ERROR:
+        print(f"check-all: {name} has no --slow, so it runs --all")
+        status_code = run_check(check, name, "--all", root)
     if status_code != 0:
         print(f"FAILED {tree}")
         return 1
