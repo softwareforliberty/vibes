@@ -537,16 +537,16 @@ namespace {
 
 constexpr int kLightCents = 200;
 constexpr int kHeavyCents = 500;
-constexpr int kLightestHeavyKilos = 5;
+constexpr int kHeaviestLightKilos = 5;
 
 bool LightParcel() { return testkit::Expect(kLightCents, PriceShipping(1)); }
 
 bool HeavyParcel() {
-  return testkit::Expect(kHeavyCents, PriceShipping(kLightestHeavyKilos + 1));
+  return testkit::Expect(kHeavyCents, PriceShipping(kHeaviestLightKilos + 1));
 }
 
-bool LightestHeavyParcelIsLight() {
-  return testkit::Expect(kLightCents, PriceShipping(kLightestHeavyKilos));
+bool HeaviestLightParcelIsLight() {
+  return testkit::Expect(kLightCents, PriceShipping(kHeaviestLightKilos));
 }
 
 }  // namespace
@@ -556,8 +556,8 @@ int main(int argc, char **argv) {
   const std::vector<shop::testkit::Test> tests = {
       {.name = "light_parcel", .run = shop::LightParcel},
       {.name = "heavy_parcel", .run = shop::HeavyParcel},
-      {.name = "lightest_heavy_parcel_is_light",
-       .run = shop::LightestHeavyParcelIsLight},
+      {.name = "heaviest_light_parcel_is_light",
+       .run = shop::HeaviestLightParcelIsLight},
   };
   const std::span<char *const> args(argv, static_cast<std::size_t>(argc));
   return shop::testkit::RunTests(tests, args.subspan(1));
