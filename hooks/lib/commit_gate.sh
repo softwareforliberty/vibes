@@ -47,6 +47,8 @@ source "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/guides.sh"
 source "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/documents.sh"
 # shellcheck source=hooks/lib/entry_points.sh
 source "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/entry_points.sh"
+# shellcheck source=hooks/lib/heavy_slots.sh
+source "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/heavy_slots.sh"
 
 # The project's scripts/check, as a path from its root, as its
 # .vibes-entry-points names it: gate::run sets it.
@@ -383,6 +385,7 @@ gate::begin_run() {
 # Stops the heartbeat and removes the live file. Safe to run more than
 # once.
 gate::end_run() {
+  heavy::release
   if [[ -n "${GATE_BEAT_GROUP}" ]]; then
     kill -TERM -- "-${GATE_BEAT_GROUP}" 2>/dev/null || true
     wait "${GATE_BEAT_GROUP}" 2>/dev/null || true
@@ -459,6 +462,9 @@ gate::stopped_early() {
 # stopping one stops everything it started; the gate's EXIT trap stops both
 # when the gate is stopped. It runs in the gate's own shell, not a
 # subshell, so the trap sees both groups and a signal ends the wait at once.
+# Live and beating, it first waits for a slot for heavy runs
+# (hooks/lib/heavy_slots.sh), then starts proving the breaches beside the
+# check (gate::start_breaches).
 # Arguments:
 #   copy or checkout, then the arguments for scripts/check.
 gate::check_watched() {
@@ -471,6 +477,9 @@ gate::check_watched() {
   fi
   ! gate::fail_fast || fail_fast=1
   gate::begin_run || return 1
+  # Live and beating while it waits, so a watch knows the gate is there.
+  heavy::acquire "the commit gate in ${PWD}"
+  gate::start_breaches
   set -m
   "${run[@]}" "$@" </dev/null >"${GATE_OUTPUT_FILE}" 2>&1 &
   GATE_CHECK_GROUP=$!
@@ -800,7 +809,6 @@ gate::checkout_checks() {
   local before status=0
   gate::log_folder || true
   before="$(gate::snapshot)"
-  gate::start_breaches
   gate::check_watched checkout "$@" || status=$?
   ((status == 0)) || gate::stop_breaches
   gate::finish_check "${status}" || return 1
@@ -833,7 +841,6 @@ gate::copy_checks() {
     gate::remove_copy
     return 1
   fi
-  gate::start_breaches
   gate::check_watched copy "$@" || status=$?
   gate::remove_copy
   if ! gate::check_staged_unchanged "${before}"; then

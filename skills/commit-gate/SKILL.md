@@ -813,6 +813,20 @@ once its last batch ends, which can be many minutes after the first one
 failed. Have such a check print a line of the same form as soon as a batch
 fails, followed by that batch's output, and go on with the rest.
 
+## Sharing the machine
+
+The gate's checks, `bin/check-all`'s slow tests and the audit are the
+heavy runs: two at once on a machine that fits one can take three times
+as long each. Each takes one of the slots `bin/heavy-slot` keeps in the
+repository's shared git folder, as many as `.vibes/capacity.json`'s
+`builders`, from `bin/capacity`, or `VIBES_HEAVY_SLOTS` says. A run
+that finds them all taken waits, and says which runs hold them; a
+commit's gate waits live and beating, so `bin/watch-gate` and a watch on
+the checkout know it's there. A run started inside one that holds a slot,
+such as an audit's own `check-all`, runs in its slot. With no capacity
+measured and no `VIBES_HEAVY_SLOTS`, nothing waits. `scripts/test-one`
+takes no slot: a single test is light, and runs beside anything.
+
 ## Stopping at the first failure
 
 A `# Gate: fail-fast` line in `scripts/check` has the gate stop it, and

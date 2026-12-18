@@ -1116,6 +1116,47 @@ class FullTreesTest(unittest.TestCase):
         self.assertEqual(self.recorded(), [])
 
 
+class HeavySlotGateTest(unittest.TestCase):
+    """The gate takes a slot for heavy runs, shared by every worktree of
+    the repository, and waits, live, while another run holds the last."""
+
+    setUp = CopyTest.setUp
+    git = DocsOnlyTest.git
+    write = DocsOnlyTest.write
+
+    def test_waits_for_a_slot(self) -> None:
+        env = {
+            **os.environ,
+            "VIBES_HEAVY_SLOTS": "1",
+            "VIBES_HEAVY_POLL_SECONDS": "0.2",
+        }
+        env.pop("VIBES_HEAVY_SLOT", None)
+        tool = os.path.join(ROOT, "bin", "heavy-slot")
+        holder = subprocess.Popen(
+            [tool, "run", "audit", "--", "sleep", "2"], cwd=self.repo, env=env
+        )
+        self.addCleanup(holder.wait)
+        deadline = time.monotonic() + 5
+        while (
+            "audit"
+            not in subprocess.run(
+                [tool, "list"], cwd=self.repo, env=env, capture_output=True, text=True
+            ).stdout
+        ):
+            self.assertLess(time.monotonic(), deadline)
+            time.sleep(0.05)
+        self.write("scripts/check", "#!/bin/sh\n# Guides: languages/SH\n# Gate: copy\n")
+        self.git("add", "scripts/check")
+        started = time.monotonic()
+        result = subprocess.run(
+            [HOOK], cwd=self.repo, capture_output=True, text=True, env=env
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertGreater(time.monotonic() - started, 1)
+        self.assertIn("the commit gate in", result.stderr)
+        self.assertIn("waits for one of 1 slots", result.stderr)
+
+
 class LeftCopyTest(unittest.TestCase):
     """A gate killed outright, as with SIGKILL, can't remove its copy: the
     next copy-mode gate in the repository removes it, and leaves every

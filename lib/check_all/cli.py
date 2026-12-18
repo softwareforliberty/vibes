@@ -59,6 +59,8 @@ KEEP = 200
 GATE_FULL_TREES = "vibes-gate-full-trees"
 # What scripts/check exits with for a mode it doesn't have.
 USAGE_ERROR = 2
+# Runs a heavy command in one of the slots every worktree shares.
+HEAVY_SLOT = Path(__file__).resolve().parents[2] / "bin" / "heavy-slot"
 
 
 def git(root: Path, *args: str) -> str:
@@ -111,12 +113,15 @@ def parse(argv: list[str]) -> tuple[bool, Path] | None:
 
 
 def run_check(check: Path, name: str, mode: str, root: Path) -> int:
-    """Runs the gate's script in the mode given, timed, and returns its
-    status.
+    """Runs the gate's script in the mode given, timed, in a slot for heavy
+    runs (bin/heavy-slot), and returns its status.
     """
     with timed(f"{name} {mode}"):
         return subprocess.run(
-            [str(check), mode], cwd=root, check=False, env=unsigned(os.environ)
+            [str(HEAVY_SLOT), "run", "the slow tests", "--", str(check), mode],
+            cwd=root,
+            check=False,
+            env=unsigned(os.environ),
         ).returncode
 
 

@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+#
+# Runs a heavy command, such as an audit or the slow tests, in one of the
+# slots heavy runs share across every worktree of the repository, waiting
+# while all are taken, so runs queue rather than slow each other down:
+#
+#   heavy-slot run <what> -- <command> [<argument>...]
+#   heavy-slot list
+#
+# <what> names the run in what a waiting run prints, such as "audit". list
+# prints the runs holding a slot, one "<pid> <what> <checkout>" a line.
+# hooks/lib/heavy_slots.sh says how many slots there are. Exits with the
+# command's status, and 2 on a usage error.
+
+set -euo pipefail
+
+LIB="$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/../hooks/lib"
+readonly LIB
+# shellcheck source=hooks/lib/heavy_slots.sh
+source "${LIB}/heavy_slots.sh"
+
+usage() {
+  echo "usage: heavy-slot run <what> -- <command>..., or heavy-slot list" >&2
+  exit 2
+}
+
+main() {
+  local what status=0 dir
+  case "${1:-}" in
+    list)
+      (($# == 1)) || usage
+      dir="$(heavy::dir)" || exit 0
+      [[ ! -f "${dir}/holders" ]] || cat -- "${dir}/holders"
+      ;;
+    run)
+      (($# >= 4)) && [[ "$3" == -- ]] || usage
+      what="$2"
+      shift 3
+      trap 'heavy::release' EXIT
+      trap 'exit 1' HUP INT TERM
+      heavy::acquire "${what}"
+      "$@" || status=$?
+      heavy::release
+      trap - EXIT HUP INT TERM
+      return "${status}"
+      ;;
+    *) usage ;;
+  esac
+}
+
+main "$@"

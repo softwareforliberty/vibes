@@ -996,7 +996,7 @@ worktree of its own so the fixers' commits don't change what it checks:
 
 ```sh
 git worktree add --detach .vibes/<name>/audit <head>
-cd .vibes/<name>/audit && date '+start %F %T' > ../audit.log && VIBES_CHECK_ALL_PASSED="$("${CLAUDE_PLUGIN_ROOT}/bin/check-all" --passed)" scripts/audit >> ../audit.log 2>&1; echo "exit $? $(date '+%F %T')" >> ../audit.log
+cd .vibes/<name>/audit && date '+start %F %T' > ../audit.log && VIBES_CHECK_ALL_PASSED="$("${CLAUDE_PLUGIN_ROOT}/bin/check-all" --passed)" "${CLAUDE_PLUGIN_ROOT}/bin/heavy-slot" run audit -- scripts/audit >> ../audit.log 2>&1; echo "exit $? $(date '+%F %T')" >> ../audit.log
 ```
 
 `check-all --passed` prints the tree when the slow tests already passed
@@ -1019,12 +1019,17 @@ cleans up after it the same way.
 on Solibre, a fixer's gate and its `scripts/test-one` runs took 13 to 20
 minutes while the audit ran, against 3 to 5 without it. Run
 `"${CLAUDE_PLUGIN_ROOT}/bin/capacity" check --cache .vibes/capacity.json`.
-With `BUILDERS` 2 or more, overlap them freely. Otherwise, start the
+The audit, `check-all` and every gate also take a slot for heavy runs,
+`bin/heavy-slot`, one for each builder the machine fits, so when you
+start more than fit, the extra ones wait their turn rather than slow the
+rest; a commit's gate says so while it waits. With `BUILDERS` 2 or more,
+overlap them freely. Otherwise, start the
 audit only while no builder is running: when the slow tests end during
 a fixer's work, start it as that fixer finishes, alongside the next
 round's reviewers, who run no gate and lose nothing to it. When a
 round's findings are ready while the audit still runs, start the fixer
-anyway, and say in the progress line that the two slow each other.
+anyway: it works and runs single tests beside the audit, and its commits'
+gates wait for the audit's slot. Say so in the progress line.
 
 **A timed step can fail under another run's load,** however many
 builders the machine can run: a speed check with a limit, or a boot that

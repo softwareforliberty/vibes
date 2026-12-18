@@ -61,6 +61,14 @@ while holding it to the standards of careful, experienced developers.
   so the static checks and fast tests don't run twice. With `--passed`, it
   only says whether they did, so the audit can skip them. It's in `lib/check_all/`,
   and its tests in `tests/check_all/`.
+- **`bin/heavy-slot`:** runs a heavy command, such as an audit, in one of
+  the slots that heavy runs share across every worktree of a repository,
+  waiting while all are taken, so runs queue rather than slow each other
+  down. The commit gate and `bin/check-all` take a slot the same way.
+  There are as many as `.vibes/capacity.json`'s `builders`, or
+  `VIBES_HEAVY_SLOTS`; with neither, nothing waits. It's in
+  `bin/heavy-slot`, on `hooks/lib/heavy_slots.sh`, and its tests in
+  `tests/heavy_slot/`.
 - **`bin/docs-only`:** says whether a branch changed only documents since
   it left its base, by the gate's rule, so the vibe can skip the slow
   tests and the audit for it. The rule is in `hooks/lib/documents.sh`,
