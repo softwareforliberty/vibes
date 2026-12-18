@@ -614,6 +614,9 @@ apply to it.
      the draft copy in Phase 1, once it exists>
    Rebuild plan: <for the spec reviewer in rebuild rounds: the absolute
      path of rebuild-plan.md>
+   Spike report: <in spike round 1: the absolute path of spike-report.md,
+     the spiker's account of which code meets each requirement and how
+     to run the spike: leads to check, never findings or verdicts>
    Decision records: <for the architecture reviewer in design rounds: the
      decision records the designer wrote, by path>
    ```

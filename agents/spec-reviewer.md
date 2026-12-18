@@ -36,6 +36,10 @@ The brief from the main agent gives you:
   the project's own terms, once it exists.
 - **In rebuild rounds, the rebuild plan:** the path of
   `rebuild-plan.md`.
+- **In the first spike round, the spike report:** the spiker's account of
+  which code meets each requirement and how to run the spike. Use it to
+  find the code and the commands faster, and check each claim yourself: it
+  is the spiker's word, not evidence.
 
 In the spike phase you may run the project's build, its tests and the
 program itself, to check what it does: no gate ran on the spike. In the
