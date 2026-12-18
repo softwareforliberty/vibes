@@ -169,8 +169,18 @@ TEST_SHELL=bash kcov --include-path=. coverage/ bats test/
 
 Coverage measured under Bash doesn't prove a script works under dash, so
 still [test scripts under dash](idioms.md#portability). kcov writes an HTML
-report to `coverage/`. It has no coverage threshold of its own, so review
-the report for untested branches.
+report to `coverage/`. It has no coverage threshold of its own, so the
+gate reads the total from the merged `coverage.json` and fails under 80%,
+as the other guides' minimum does. Raise it as coverage grows; never lower
+it to make a change pass. This check hasn't been run with kcov:
+
+```bash
+percent=$(jq -r '.percent_covered' coverage/kcov-merged/coverage.json)
+awk -v p="${percent}" 'BEGIN { exit !(p >= 80) }' || {
+  echo "coverage is ${percent}%, under 80%" >&2
+  exit 1
+}
+```
 
 ### Mutation testing
 

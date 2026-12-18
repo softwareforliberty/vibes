@@ -205,15 +205,28 @@ swiftlint analyze --strict --compiler-log-path build.log
 ### Coverage
 
 Run the tests with coverage turned on. Coverage shows which lines the tests
-never run. Use it to find untested error paths, and question any change that
-lowers it.
+never run. Use it to find untested error paths. The gate fails when the
+lines under `Sources/` are under 80% covered, the minimum the other guides
+set: raise it as coverage grows, and never lower it to make a change pass.
 
 ```sh
 swift test --enable-code-coverage
 swift test --show-codecov-path
 ```
 
-The second command prints the path of the JSON coverage report.
+The second command prints the path of the JSON coverage report, which the
+gate reads. This check hasn't been run with Swift:
+
+```bash
+report=$(swift test --show-codecov-path)
+percent=$(jq -r '[.data[0].files[] | select(.filename | contains("/Sources/"))
+  | .summary.lines] | (map(.covered) | add) * 100 / (map(.count) | add)' \
+  "${report}")
+awk -v p="${percent}" 'BEGIN { exit !(p >= 80) }' || {
+  echo "coverage is ${percent}%, under 80%" >&2
+  exit 1
+}
+```
 
 ### Mutation testing
 
