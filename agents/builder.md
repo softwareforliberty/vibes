@@ -104,7 +104,10 @@ Build each entry in your batch, in the plan's order:
   called, a stub of everything it calls that only returns, so it compiles
   and runs, as the skill says. Run it, and check it fails on its assertion
   for the reason you expect. Then write that aspect, and only it, and see
-  the test pass before you write the next test. Never write several tests
+  the test pass before you write the next test. A lint or compiler
+  warning about the stub itself, such as an unused parameter, is fixed by
+  marking it unused the language's way, never by writing behavior to use
+  it. Never write several tests
   and then their behavior: each aspect is its own red and green. A failed
   build, a missing header or symbol, or an import error isn't red: finish
   the stub and run it again. `scripts/test-one` exits 1 only for red, and

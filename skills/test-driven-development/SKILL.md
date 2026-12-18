@@ -77,7 +77,11 @@ run. Never run `scripts/check` to see one test.
   signature, and a body that does nothing but return, with an empty or
   default value where it returns one. Add that stub with the test, not
   after it. The code builds, the test runs, and only its assertion can
-  fail.
+  fail. The stub builds without warnings too, since the gate treats them
+  as errors: mark each parameter it doesn't use yet the language's way,
+  such as `[[maybe_unused]]` in C++, `(void)weight;` in C, a leading `_`
+  in Rust or Python, or `_ = weight` in Go and Zig, never by using it,
+  which would be writing behavior before red.
 - **Run it and watch it fail on its assertion.** Red is an assertion about
   the missing behavior failing, because the stub doesn't do it yet. A
   build that fails, a missing header, file or symbol, an import error, a
