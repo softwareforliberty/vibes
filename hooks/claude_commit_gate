@@ -180,7 +180,7 @@ hooks_resolve() {
 
 # Prints each way the commits that the command given makes, in the
 # directories given after it, may loosen the gate. Without python3, any
-# change to the gate's scripts counts.
+# change to the gate's files, as .vibes-entry-points names them, counts.
 loosenings() {
   local command="$1" dir path
   shift
@@ -190,12 +190,13 @@ loosenings() {
         <<<"${command}" || true
       continue
     fi
-    for path in scripts/check scripts/check-file; do
+    while IFS= read -r path; do
       if git -C "${dir}" cat-file -e "HEAD:${path}" 2>/dev/null \
         && ! git -C "${dir}" diff --quiet HEAD -- "${path}" 2>/dev/null; then
         printf '%s: changed\n' "${path}"
       fi
-    done
+    done < <(entry_points::gate_files "${dir}" 2>/dev/null \
+      || printf '%s\n' scripts/check scripts/check-file "${ENTRY_POINTS_FILE}")
   done
 }
 

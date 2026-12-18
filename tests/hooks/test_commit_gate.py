@@ -468,6 +468,85 @@ class LooseningTest(unittest.TestCase):
         self.assertEqual(self.decision(), "")
 
 
+class LooseningEntryPointsTest(unittest.TestCase):
+    """The loosening note follows the gate's files as .vibes-entry-points
+    names them."""
+
+    def setUp(self) -> None:
+        self.repo = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.repo)
+        self.git("init", "-q", "-b", "main")
+        for path, text in (
+            ("scripts/on-commit/gate", LOOSENING_CHECK),
+            ("scripts/lib/lint.sh", ": lint --strict\n"),
+            ("scripts/check", LOOSENING_CHECK),
+        ):
+            self.write(path, text)
+            os.chmod(os.path.join(self.repo, path), 0o755)
+        self.write(
+            ".vibes-entry-points",
+            "gate scripts/on-commit/gate\ngate-tree scripts/lib/\n",
+        )
+        self.git("add", ".")
+        self.git(
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "commit",
+            "-q",
+            "--no-verify",
+            "-m",
+            "Add the checks",
+        )
+
+    git = DocsOnlyTest.git
+    write = DocsOnlyTest.write
+    hook = ClaudeHookTest.hook
+    decision = LooseningTest.decision
+
+    def change(self, path: str, old: str, new: str) -> None:
+        full = os.path.join(self.repo, path)
+        with open(full, encoding="utf-8") as stream:
+            text = stream.read()
+        self.assertIn(old, text)
+        self.write(path, text.replace(old, new))
+        self.git("add", path)
+
+    def test_the_named_gate(self) -> None:
+        self.change("scripts/on-commit/gate", ": test unit\n", "")
+        self.assertIn(
+            "scripts/on-commit/gate: removes or changes `: test unit`",
+            self.decision(),
+        )
+
+    def test_a_file_the_gate_tree_names(self) -> None:
+        # The gate runs inside git, where it refuses a gate-tree line
+        # naming nothing.
+        self.write(".git/hooks/pre-commit", "# vibes-commit-gate\n")
+        self.change("scripts/lib/lint.sh", " --strict", "")
+        self.assertIn("scripts/lib/lint.sh: removes or changes", self.decision())
+        self.git("rm", "-qf", "scripts/lib/lint.sh")
+        self.assertIn("scripts/lib/lint.sh: deleted", self.decision())
+
+    def test_the_old_name_is_not_the_gate(self) -> None:
+        self.change("scripts/check", ": test unit\n", "")
+        self.assertEqual(self.decision(), "")
+
+    def test_a_gate_moved_is_compared_with_what_it_was(self) -> None:
+        self.git("mv", "scripts/on-commit/gate", "scripts/gate")
+        self.change("scripts/gate", ": test unit\n", "")
+        self.change(".vibes-entry-points", "scripts/on-commit/gate", "scripts/gate")
+        note = self.decision()
+        self.assertIn(
+            "scripts/gate, which was scripts/on-commit/gate: removes or changes "
+            "`: test unit`",
+            note,
+        )
+        self.assertNotIn("deleted", note)
+        self.assertIn(".vibes-entry-points: changes which scripts", note)
+
+
 class WatchReminderTest(unittest.TestCase):
     """A commit run in the background, whose gate checks a copy inside
     git, reminds the agent to start watch-gate beside it."""

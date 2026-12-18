@@ -22,6 +22,12 @@ comments other than the "# Guides:" line don't count. Any staged change
 to .vibes-tracker, the issue tracker's commands, counts too: they run as
 the user.
 
+scripts/check and scripts/check-file stand for the scripts the project's
+.vibes-entry-points names, at HEAD and as committed, so a script moved is
+compared with what it was, and each file under what its gate-tree line
+names is compared too. Any change to the file itself counts, as one to
+.vibes-tracker does.
+
 Prints nothing for a file HEAD doesn't have, outside a repository, and on a
 spike branch, where the gate doesn't run.
 """
@@ -33,8 +39,20 @@ import shlex
 import subprocess
 import sys
 from collections import Counter
+from pathlib import Path
 
-FILES = ("scripts/check", "scripts/check-file")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
+
+from entry_points import (
+    DEFAULTS,
+    FILE,
+    EntryPoints,
+    EntryPointsError,
+    from_text,
+)
+
+# The jobs whose scripts are the gate's, compared line by line.
+GATE_JOBS = ("gate", "file-check")
 # The issue tracker's commands: any change to them needs confirming.
 TRACKER = ".vibes-tracker"
 GUIDES = "# Guides:"
@@ -287,6 +305,75 @@ def stages(command):
     return False
 
 
+def points_in(text):
+    """The entry points a .vibes-entry-points text names; the defaults when
+    it has a problem, which the gate refuses anyway.
+    """
+    try:
+        return from_text(text or "")
+    except EntryPointsError:
+        return EntryPoints(dict(DEFAULTS))
+
+
+def compared(root, *, working_tree):
+    """Each gate file at HEAD and the path it has in the commit: the
+    scripts the entry points name, at HEAD and as committed, and each file
+    under what gate-tree names in either.
+    """
+    old = points_in(git(root, "show", f"HEAD:{FILE}"))
+    news = [points_in(git(root, "show", f":{FILE}"))]
+    full = os.path.join(root, FILE)
+    if working_tree and os.path.isfile(full):
+        with open(full, encoding="utf-8", errors="replace") as stream:
+            news.append(points_in(stream.read()))
+    pairs = [(old.script(job), new.script(job)) for job in GATE_JOBS for new in news]
+    tree = sorted({path for points in (old, *news) for path in points.tree})
+    if tree:
+        listed = git(root, "ls-tree", "-r", "--name-only", "HEAD", "--", *tree) or ""
+        listed += git(root, "ls-files", "--", *tree) or ""
+        pairs += [(path, path) for path in sorted(set(listed.splitlines()))]
+    return list(dict.fromkeys(pairs))
+
+
+def entry_points_changed(root, *, working_tree):
+    """Whether the commit changes .vibes-entry-points."""
+    old = git(root, "show", f"HEAD:{FILE}")
+    if git(root, "show", f":{FILE}") != old:
+        return True
+    full = os.path.join(root, FILE)
+    if not working_tree or not os.path.isfile(full):
+        return False
+    with open(full, encoding="utf-8", errors="replace") as stream:
+        return stream.read() != old
+
+
+def loosened_file(root, old_path, path, *, working_tree):
+    """Each way the file at the path in the commit loosens the one at
+    old_path at HEAD, which it replaces.
+    """
+    tree = git(root, "ls-tree", "HEAD", "--", old_path)
+    if not tree:
+        return []
+    executable = tree.split()[0] == "100755"
+    old = git(root, "show", f"HEAD:{old_path}") or ""
+    staged = git(root, "ls-files", "--stage", "--", path) or ""
+    full = os.path.join(root, path)
+    if not staged or (working_tree and not os.path.isfile(full)):
+        return ["deleted"]
+    found = []
+    if executable and (
+        staged.split()[0] != "100755" or (working_tree and not os.access(full, os.X_OK))
+    ):
+        found.append("no longer executable, which turns the gate off")
+    versions = [git(root, "show", f":{path}") or ""]
+    if working_tree:
+        with open(full, encoding="utf-8", errors="replace") as stream:
+            versions.append(stream.read())
+    for new in versions:
+        found += [item for item in loosened(old, new) if item not in found]
+    return found
+
+
 def loosenings(directory, *, working_tree=True):
     root = git(directory, "rev-parse", "--show-toplevel")
     if root is None:
@@ -296,30 +383,16 @@ def loosenings(directory, *, working_tree=True):
     if branch.startswith("spike/"):
         return []
     found = []
-    for path in FILES:
-        tree = git(root, "ls-tree", "HEAD", "--", path)
-        if not tree:
-            continue
-        executable = tree.split()[0] == "100755"
-        old = git(root, "show", f"HEAD:{path}") or ""
-        staged = git(root, "ls-files", "--stage", "--", path) or ""
-        full = os.path.join(root, path)
-        if not staged or (working_tree and not os.path.isfile(full)):
-            found.append(f"{path}: deleted")
-            continue
-        if executable and (
-            staged.split()[0] != "100755"
-            or (working_tree and not os.access(full, os.X_OK))
-        ):
-            found.append(f"{path}: no longer executable, which turns the gate off")
-        versions = [git(root, "show", f":{path}") or ""]
-        if working_tree:
-            with open(full, encoding="utf-8", errors="replace") as stream:
-                versions.append(stream.read())
-        lost = []
-        for new in versions:
-            lost += [item for item in loosened(old, new) if item not in lost]
-        found += [f"{path}: {item}" for item in lost]
+    for old_path, path in compared(root, working_tree=working_tree):
+        named = path if path == old_path else f"{path}, which was {old_path}"
+        found += [
+            f"{named}: {item}"
+            for item in loosened_file(root, old_path, path, working_tree=working_tree)
+        ]
+    if entry_points_changed(root, working_tree=working_tree):
+        found.append(
+            f"{FILE}: changes which scripts make up the gate, and which the gate runs"
+        )
     if git(root, "rev-parse", "--verify", "--quiet", "HEAD") is None:
         tracker = git(root, "ls-files", "--", TRACKER)
     else:
