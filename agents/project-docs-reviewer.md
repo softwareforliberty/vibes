@@ -31,9 +31,10 @@ The brief from the main agent gives you:
 - **The spec, and the design once it exists:** the paths of the task's
   `spec.md` and `design.md`.
 - **The review directory:** in the spike and rebuild phases it holds
-  `diff.patch`, the full change against the base branch, and `files.txt`,
-  the list of changed files. Earlier rounds also leave `<reviewer>.md` and
-  `responses.md` there.
+  `diff.patch`, the change against the base branch, and `files.txt`, the
+  list of changed files. `diff.patch` may leave out the files the branch
+  adds, since their whole text is new: read each of those once, in full.
+  Earlier rounds also leave `<reviewer>.md` and `responses.md` there.
 - **The phase,** `spec`, `design`, `spike` or `rebuild`, and the round
   number.
 - **The project docs:** the documents `bin/project-docs` listed, as paths

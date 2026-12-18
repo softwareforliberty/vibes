@@ -451,15 +451,17 @@ A round reviews one phase, `spec`, `design`, `spike` or `rebuild`, in
    for the rebuild:
 
    ```sh
-   git diff <base>...HEAD > <round directory>/diff.patch
+   git diff --diff-filter=a <base>...HEAD > <round directory>/diff.patch
    git diff --name-only <base>...HEAD > <round directory>/files.txt
    git rev-parse HEAD > <round directory>/head.txt
    ```
 
    From round 2, copy the previous round's findings files and
    `responses.md` in without reading them, and for each round `<k>` a
-   reviewer last ran in, save `changes-since-<k>.patch` and
-   `changed-files-since-<k>.txt` from that round's `head.txt` to `HEAD`.
+   reviewer last ran in, save `changes-since-<k>.patch`, with
+   `--diff-filter=a` as above, and `changed-files-since-<k>.txt` from that
+   round's `head.txt` to `HEAD`. The patches leave out added files, whose
+   whole text the reviewers read once, in full, from the file lists.
 2. **Choose the panel** by area, from `guides-for` on `files.txt`: the spec
    and security reviewers always; the bug, cleanliness, style, idioms and
    test reviewers for a file that needs a guide; the architecture and

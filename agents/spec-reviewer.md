@@ -26,9 +26,10 @@ The brief from the main agent gives you:
 - **The spec and design:** the paths of the task's `spec.md` and, once
   there is one, `design.md`, in the project's repository.
 - **The review directory:** in the spike and rebuild rounds it holds
-  `diff.patch`, the full change against the base branch, and `files.txt`,
-  the list of changed files. Earlier rounds also leave
-  `<reviewer>.md` and `responses.md` there.
+  `diff.patch`, the change against the base branch, and `files.txt`, the
+  list of changed files. `diff.patch` may leave out the files the branch
+  adds, since their whole text is new: read each of those once, in full.
+  Earlier rounds also leave `<reviewer>.md` and `responses.md` there.
 - **The phase:** `spec`, `spike` or `rebuild`.
 - **The guides that apply**, and the round number.
 - **In spec rounds, the glossary:** the path of the project's glossary,
@@ -131,10 +132,11 @@ When a finding was rejected with a reason, accept the reason unless it's wrong,
 and say why if it is.
 
 In the spike and rebuild phases, the brief also names the changes since the
-round you last reviewed: a patch, and the list of files it touches. Read
-those instead of the whole of `diff.patch` again, and run the tests again.
-Carry your earlier verdict on each requirement the changes can't affect
-into your coverage list, and check the rest afresh.
+round you last reviewed: a patch, and the list of files it touches. The
+patch may leave out the files added since, whose whole text is new: read
+those once, in full. Read those instead of the whole of `diff.patch` again,
+and run the tests again. Carry your earlier verdict on each requirement the
+changes can't affect into your coverage list, and check the rest afresh.
 
 ## Severity
 

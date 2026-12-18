@@ -560,10 +560,13 @@ apply to it.
 
 1. **Prepare the round directory,** `.vibes/<name>/review/<phase>-<round>/`
    (for example `.vibes/<name>/review/spike-1/`). In the spike and rebuild
-   phases, save the change in it, and the commit it reviews:
+   phases, save the change in it, and the commit it reviews. The patch
+   leaves out the files the branch adds, with `--diff-filter=a`: their
+   whole text is new, so each reviewer reads them once, in full, from
+   `files.txt`, rather than twice:
 
    ```sh
-   git diff <base>...HEAD > .vibes/<name>/review/spike-1/diff.patch
+   git diff --diff-filter=a <base>...HEAD > .vibes/<name>/review/spike-1/diff.patch
    git diff --name-only <base>...HEAD > .vibes/<name>/review/spike-1/files.txt
    git rev-parse HEAD > .vibes/<name>/review/spike-1/head.txt
    ```
@@ -577,7 +580,7 @@ apply to it.
 
    ```sh
    since="$(cat .vibes/<name>/review/rebuild-2/head.txt)"
-   git diff "${since}" HEAD \
+   git diff --diff-filter=a "${since}" HEAD \
      > .vibes/<name>/review/rebuild-3/changes-since-2.patch
    git diff --name-only "${since}" HEAD \
      > .vibes/<name>/review/rebuild-3/changed-files-since-2.txt
