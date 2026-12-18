@@ -69,14 +69,22 @@ run. Never run `scripts/check` to see one test.
 
 ### 1. Red: write one failing test
 
-- Write a single test for the next behavior on the list, and nothing else.
-  Write it as if the code already exists, so it shows the interface you want
-  callers to use.
-- **Run it and watch it fail.** Check that it fails for the expected reason,
-  for example an assertion about the missing behavior, not a typo, an import
-  error or a broken fixture. A test you've never seen fail might not be able
-  to fail at all. So run it before writing any of the code it tests, never
-  after writing the two together.
+- Write a single test for the next behavior on the list, and nothing else:
+  one aspect of it, isolated, so the test has one reason to fail. Write it
+  the way callers will use the code, so it shows the interface you want.
+- **Make it compile and run first.** Everything the test names must exist
+  before it runs: the file, the header, the class, the function with its
+  signature, and a body that does nothing but return, with an empty or
+  default value where it returns one. Add that stub with the test, not
+  after it. The code builds, the test runs, and only its assertion can
+  fail.
+- **Run it and watch it fail on its assertion.** Red is an assertion about
+  the missing behavior failing, because the stub doesn't do it yet. A
+  build that fails, a missing header, file or symbol, an import error, a
+  typo or a broken fixture isn't red: it means the stub isn't done. Finish
+  it, and run the test again. A test you've never seen fail might not be
+  able to fail at all. So run it before writing any of the behavior it
+  tests, never after writing the two together.
 - If it passes straight away, the behavior already exists or the test is
   wrong. Find out which by reading the code that makes it pass, not by
   breaking that code on purpose: if the code really does it, keep the test
@@ -86,7 +94,9 @@ run. Never run `scripts/check` to see one test.
 
 ### 2. Green: make it pass
 
-- Write the **simplest code that makes the test pass**, even if it's naive.
+- Write the **simplest code that makes the test pass**, even if it's naive:
+  the one aspect the test pins, in the stub's body. The next test pins the
+  next aspect, fails on it, and makes you write that one.
   Hard-coding a value is fine when only one test needs it; the next test will
   force the general version.
 - Don't add behavior no test asks for. If you think of something else the

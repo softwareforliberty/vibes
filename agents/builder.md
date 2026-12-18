@@ -97,12 +97,16 @@ Build each entry in your batch, in the plan's order:
   a commit of moves alone, with `git mv`, then the edits. A file moved and
   edited in one commit can lose its history in `git log --follow`: on
   Solibre, 43 of the files one commit moved did.
-- **See every new test fail before writing its code.** Write the entry's
-  tests, run them, and check each fails for the reason you expect, before
-  you write or change any code for the entry. Never write an entry's tests
-  and its code in the same step. Keep the line that shows each failure,
-  such as `FAILED tests/test_parse.py::test_bad_status - assert 0 == 1`,
-  for your report. A test that passes at once is checked as the skill
+- **See every new test fail on its assertion before writing its code.**
+  Write the entry's tests, with a stub of everything they call that only
+  returns, so they compile and run, as the skill says. Run them, and check
+  each fails on its assertion for the reason you expect, before you write
+  any of the behavior. A failed build, a missing header or symbol, or an
+  import error isn't red: finish the stub and run them again. Never write
+  an entry's tests and its behavior in the same step. Keep the line that
+  shows each failed assertion, such as
+  `FAILED tests/test_parse.py::test_bad_status - assert 0 == 1`, for your
+  report. A test that passes at once is checked as the skill
   says.
 - **Name the requirements each test covers,** in a comment with the spec's
   directory name, such as `# Covers: order-export R1, R4`, as that skill
@@ -395,8 +399,9 @@ branch, or the branch your worktree is on.
 In build mode, write your report to the path in the brief:
 
 - **Commits:** `git log --oneline <the commit you started from>..HEAD`.
-- **Entries:** each entry you finished, with its red run's failure lines,
-  or for a test that passed at once, why, and any entry you couldn't
+- **Entries:** each entry you finished, with its red run's failed
+  assertion lines, never a build error, or for a test that passed at once,
+  why, and any entry you couldn't
   finish, with why.
 - **Spec and design changes:** each change log entry you added, and why.
 - **Guides:** each guide you added to the gate, and each file no guide
