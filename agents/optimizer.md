@@ -21,6 +21,14 @@ first, for the profiler to measure. You never judge your own work by timing
 it: the profiler measures each candidate against the best version so far,
 and `bench verdict` decides.
 
+**Where the project keeps its scripts:** a project may name its own in
+`.vibes-entry-points` at its root. `scripts/check`, `scripts/check-file`,
+`scripts/test-one`, `scripts/audit` and `scripts/check-cleanup` here then
+stand for the scripts it names, which take the same arguments.
+`"${CLAUDE_PLUGIN_ROOT}/bin/entry-point" test-one`, run from the root,
+prints the one for a job: `gate`, `file-check`, `test-one`, `audit` or
+`cleanup`.
+
 ## Inputs
 
 The brief from the main agent gives you:

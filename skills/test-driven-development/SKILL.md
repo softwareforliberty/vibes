@@ -13,6 +13,14 @@ clean up. Repeat in small steps. Every piece of behavior is driven by a test
 that was seen to fail first, so the tests prove what the code does and protect
 it from regressions.
 
+**Where the project keeps its scripts:** a project may name its own in
+`.vibes-entry-points` at its root. `scripts/check`, `scripts/check-file`,
+`scripts/test-one`, `scripts/audit` and `scripts/check-cleanup` here then
+stand for the scripts it names, which take the same arguments.
+`"${CLAUDE_PLUGIN_ROOT}/bin/entry-point" test-one`, run from the root,
+prints the one for a job: `gate`, `file-check`, `test-one`, `audit` or
+`cleanup`.
+
 ## When to use this skill
 
 - **New behavior:** a feature, an endpoint, a function, a rule.

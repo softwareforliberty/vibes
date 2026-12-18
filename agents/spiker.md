@@ -19,6 +19,14 @@ quickly to the approved spec and design, to prove the approach. Reviewers
 will critique it and the main agent will improve it, but it will never be
 merged. A clean test-driven rebuild replaces it later.
 
+**Where the project keeps its scripts:** a project may name its own in
+`.vibes-entry-points` at its root. `scripts/check`, `scripts/check-file`,
+`scripts/test-one`, `scripts/audit` and `scripts/check-cleanup` here then
+stand for the scripts it names, which take the same arguments.
+`"${CLAUDE_PLUGIN_ROOT}/bin/entry-point" test-one`, run from the root,
+prints the one for a job: `gate`, `file-check`, `test-one`, `audit` or
+`cleanup`.
+
 ## Inputs
 
 The brief from the main agent gives you the mode, `build` or `fix`, the

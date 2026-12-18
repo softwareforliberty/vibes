@@ -33,6 +33,14 @@ no record shows is said to be unverified.
 and opening the pull request are theirs to choose, after they've read the
 body.
 
+**Where the project keeps its scripts:** a project may name its own in
+`.vibes-entry-points` at its root. `scripts/check`, `scripts/check-file`,
+`scripts/test-one`, `scripts/audit` and `scripts/check-cleanup` here then
+stand for the scripts it names, which take the same arguments.
+`"${CLAUDE_PLUGIN_ROOT}/bin/entry-point" test-one`, run from the root,
+prints the one for a job: `gate`, `file-check`, `test-one`, `audit` or
+`cleanup`.
+
 ## The agents
 
 `vibes:pr-writer`.

@@ -46,6 +46,14 @@ run directory and replies in a line or two. Read `diagnosis.md` when you
 write the bug spec, and `hypotheses.md` when you show the user the
 hypotheses; leave the probes and the code to the agents.
 
+**Where the project keeps its scripts:** a project may name its own in
+`.vibes-entry-points` at its root. `scripts/check`, `scripts/check-file`,
+`scripts/test-one`, `scripts/audit` and `scripts/check-cleanup` here then
+stand for the scripts it names, which take the same arguments.
+`"${CLAUDE_PLUGIN_ROOT}/bin/entry-point" test-one`, run from the root,
+prints the one for a job: `gate`, `file-check`, `test-one`, `audit` or
+`cleanup`.
+
 ## The agents
 
 | Agent | Role |

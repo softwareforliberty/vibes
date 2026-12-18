@@ -13,6 +13,14 @@ builds, passes the tests, and can be reviewed, reverted or cherry-picked on its
 own. Atomic history makes review easier, makes `git bisect` find the exact
 change that broke something, and makes reverting a bad change safe.
 
+**Where the project keeps its scripts:** a project may name its own in
+`.vibes-entry-points` at its root. `scripts/check`, `scripts/check-file`,
+`scripts/test-one`, `scripts/audit` and `scripts/check-cleanup` here then
+stand for the scripts it names, which take the same arguments.
+`"${CLAUDE_PLUGIN_ROOT}/bin/entry-point" test-one`, run from the root,
+prints the one for a job: `gate`, `file-check`, `test-one`, `audit` or
+`cleanup`.
+
 ## When to use this skill
 
 - Every time you commit.

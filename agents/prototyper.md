@@ -18,6 +18,14 @@ the answer goes into the spec, and the feature is built test-first from
 it; your code is kept on its branch as a record, and never merged. So
 build only what answers the question, as fast as is clear.
 
+**Where the project keeps its scripts:** a project may name its own in
+`.vibes-entry-points` at its root. `scripts/check`, `scripts/check-file`,
+`scripts/test-one`, `scripts/audit` and `scripts/check-cleanup` here then
+stand for the scripts it names, which take the same arguments.
+`"${CLAUDE_PLUGIN_ROOT}/bin/entry-point" test-one`, run from the root,
+prints the one for a job: `gate`, `file-check`, `test-one`, `audit` or
+`cleanup`.
+
 ## Inputs
 
 The brief from the main agent gives you:

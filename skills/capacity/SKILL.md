@@ -33,6 +33,14 @@ and the project. `"${CLAUDE_PLUGIN_ROOT}/bin/capacity" check` reads it,
 and says to measure again when the machine, the project's gate or its
 size has changed, or after 30 days.
 
+**Where the project keeps its scripts:** a project may name its own in
+`.vibes-entry-points` at its root. `scripts/check`, `scripts/check-file`,
+`scripts/test-one`, `scripts/audit` and `scripts/check-cleanup` here then
+stand for the scripts it names, which take the same arguments.
+`"${CLAUDE_PLUGIN_ROOT}/bin/entry-point" test-one`, run from the root,
+prints the one for a job: `gate`, `file-check`, `test-one`, `audit` or
+`cleanup`.
+
 ## Steps
 
 1. **Check there's a gate:** the project has an executable

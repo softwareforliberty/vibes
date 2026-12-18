@@ -28,6 +28,14 @@ ever tighten it.** A change that would remove or loosen a check is never a
 suggestion; it goes in a section of its own, where the user can weigh what
 it would stop catching.
 
+**Where the project keeps its scripts:** a project may name its own in
+`.vibes-entry-points` at its root. `scripts/check`, `scripts/check-file`,
+`scripts/test-one`, `scripts/audit` and `scripts/check-cleanup` here then
+stand for the scripts it names, which take the same arguments.
+`"${CLAUDE_PLUGIN_ROOT}/bin/entry-point" test-one`, run from the root,
+prints the one for a job: `gate`, `file-check`, `test-one`, `audit` or
+`cleanup`.
+
 ## Inputs
 
 The brief from the main agent gives you:

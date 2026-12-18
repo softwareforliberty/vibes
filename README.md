@@ -933,6 +933,13 @@ Once it exists, the gate:
   until `scripts/check` runs that guide's checks too
 - blocks a commit with a file no guide covers, until a `# No guide:` line
   lists it, so a file is never quietly left unchecked
+- finds its scripts where the project's `.vibes-entry-points`, at the
+  root, names them, for a project that keeps them somewhere other than
+  `scripts/check`, `scripts/check-file`, `scripts/test-one`,
+  `scripts/audit` and `scripts/check-cleanup`; its `gate-tree` line names
+  the rest of the gate, such as the libraries the gate sources, so a
+  change to them is noted as a change to the gate, as one to the file is.
+  The commit-gate skill's "Naming the scripts" section says how
 - runs `scripts/check` before each commit, and blocks the commit if it fails,
   showing the first and last lines of each failed check's output and
   keeping all of it in `.vibes/commit-gate/check.log`, and the five runs

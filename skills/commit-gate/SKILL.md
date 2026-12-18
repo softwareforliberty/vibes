@@ -35,6 +35,11 @@ which formats the file and shows the agent any lint problems at once,
 rather than at the commit. It skips `spike/*` branches and the spiker,
 whose code is thrown away, and files git ignores.
 
+The scripts this skill writes have the names it gives them, such as
+`scripts/check`, unless the project keeps them elsewhere and says where, as
+[Naming the scripts](#naming-the-scripts) says. Every name here then stands
+for the script the project names.
+
 ## What the gate does
 
 1. It does nothing in projects without an executable `scripts/check`, so
@@ -592,8 +597,49 @@ naming it after its own version, not the checkout's folder.
    tell the user that their hook manager needs to run the vibes hooks.
 3. Commit `scripts/check`, `scripts/check-file`, `scripts/test-one`,
    `scripts/audit`,
-   `scripts/check-requirements` if the project has specs, and the tool
-   config files in one commit. The gate runs on that commit too.
+   `scripts/check-requirements` if the project has specs, the tool
+   config files, and `.vibes-entry-points` if the project names its
+   scripts, in one commit. The gate runs on that commit too.
+
+## Naming the scripts
+
+A project that lays out `scripts/` its own way, such as by when each
+script runs, names its scripts in `.vibes-entry-points`, committed at the
+root of the repository, next to `.vibes-tracker`. Each line names a job
+and the script for it, as a path from the root; blank lines and `#`
+comments are ignored:
+
+```text
+# The scripts vibes runs, and the rest of the gate.
+gate        scripts/on-commit/gate.bash
+file-check  scripts/on-file-write/check-one-file.bash
+test-one    scripts/by-hand/run-named-tests.bash
+audit       scripts/on-audit/audit.bash
+cleanup     scripts/on-worktree-removal/remove-instance.bash
+gate-tree   scripts/on-commit/ scripts/lib/
+```
+
+A job without a line keeps its name here: `gate` is `scripts/check`,
+`file-check` `scripts/check-file`, `test-one` `scripts/test-one`, `audit`
+`scripts/audit` and `cleanup` `scripts/check-cleanup`. Without the file,
+every job does, so write it only for a project whose scripts are
+elsewhere. Each script takes the same arguments and prints the same lines
+as this skill says of the one it stands for. `gate-tree` names the files
+and folders the gate is made of besides its own script, such as the
+libraries it sources: a change to any of them, as to the gate's script,
+`file-check`'s or the file itself, is a change to the gate. The loosening
+note covers it, and `bin/rules-bite` proves every breach again.
+
+Every part of vibes reads the file the same way, through
+`"${CLAUDE_PLUGIN_ROOT}/bin/entry-point" <job>`, which prints the job's
+script; an agent runs it from the root to find, for example, the
+project's test-one. The gate reads the file from what's being committed:
+a commit that moves the gate and changes the file to match is checked
+with the gate where the commit puts it. A line that names an unknown job,
+names a job twice, or names a path outside the repository, or a script
+that isn't an executable file, or a `gate-tree` path that isn't there, is
+an error that names the line, and the gate refuses every commit until
+it's fixed: nothing falls back to the name here.
 
 ## When the gate is older than this skill
 
