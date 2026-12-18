@@ -86,6 +86,17 @@ class RemoveWorktreeTest(unittest.TestCase):
         self.assertFalse(os.path.exists(self.tree))
         self.assertFalse(self.listed())
 
+    def test_runs_the_cleanup_the_entry_points_name(self) -> None:
+        self.git("mv", "scripts/check-cleanup", "scripts/remove-things")
+        self.write(".vibes-entry-points", "cleanup scripts/remove-things\n")
+        self.write("scripts/remove-things", '#!/bin/sh\npwd >> "${CLEANUP_LOG}"\n')
+        self.recommit()
+        self.add_tree()
+        result = self.remove(self.tree)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("start: scripts/remove-things", result.stdout)
+        self.assertEqual(self.cleaned(), [self.tree])
+
     def test_times_the_cleanup(self) -> None:
         self.add_tree()
         lines = self.remove(self.tree).stdout.splitlines()

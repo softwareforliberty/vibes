@@ -157,6 +157,22 @@ class CheckAllTest(unittest.TestCase):
         self.git("worktree", "add", "-q", "--detach", worktree)
         self.assertIn("(already)", self.run_tool(worktree).stdout)
 
+    def test_runs_the_gate_the_entry_points_name(self) -> None:
+        self.git("mv", "scripts/check", "scripts/gate")
+        self.write(".vibes-entry-points", "gate scripts/gate\n")
+        self.commit("Move the gate")
+        result = self.run_tool()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("start: scripts/gate --all", result.stdout)
+        self.assertEqual(self.runs_of_check(), ["--all"])
+
+    def test_a_problem_in_the_entry_points_is_an_error(self) -> None:
+        self.write(".vibes-entry-points", "gate scripts/gone\n")
+        self.commit("Break the entry points")
+        result = self.run_tool()
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(".vibes-entry-points:1:", result.stderr)
+
     def test_no_scripts_check_is_an_error(self) -> None:
         os.remove(os.path.join(self.repo, "scripts", "check"))
         self.commit("Drop the check")

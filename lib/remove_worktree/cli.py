@@ -6,8 +6,8 @@ cleanup has run in it.
 A project's checks can start things named after the checkout they run in,
 such as Docker containers, images and volumes. `git worktree remove` takes
 only the folder, so they'd be left behind, a full set for each worktree.
-So when the worktree has an executable scripts/check-cleanup, it runs
-there first, as in the commit gate's copy and rules-bite's; its failure
+So when the worktree has an executable scripts/check-cleanup, or the
+script its .vibes-entry-points names for cleanup, it runs there first, as in the commit gate's copy and rules-bite's; its failure
 is reported, and the worktree still goes. The worktree is then removed
 with --force, uncommitted changes and all, as the skills' throwaway
 worktrees are. A folder already gone is pruned from git's list. Refuses a

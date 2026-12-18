@@ -136,7 +136,7 @@ class StaleTest(unittest.TestCase):
         ).isoformat()
         cases = {
             "machine": (self.fresh(), {**self.INFO, "memory": 32 * GIB}, self.PROJECT),
-            "scripts/check": (self.fresh(), self.INFO, {**self.PROJECT, "gate": "def"}),
+            "gate's script": (self.fresh(), self.INFO, {**self.PROJECT, "gate": "def"}),
             "grew": (self.fresh(), self.INFO, {**self.PROJECT, "files": 130}),
             "days": ({**self.fresh(), "measured_at": old}, self.INFO, self.PROJECT),
             "not measured": ({**self.fresh(), "pair": None}, self.INFO, self.PROJECT),

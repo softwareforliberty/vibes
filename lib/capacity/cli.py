@@ -39,7 +39,10 @@ import sys
 import threading
 import time
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
+
+from entry_points import DEFAULTS, EntryPointsError, load
 
 CEILING = 4
 HEADROOM = 0.75  # of the memory a pool has, the share builders may use
@@ -129,9 +132,13 @@ def fingerprint(info: dict[str, Any]) -> dict[str, Any]:
 
 
 def project() -> dict[str, Any]:
-    """The project's gate and size."""
+    """The project's gate, as its .vibes-entry-points names it, and size."""
     try:
-        with open("scripts/check", "rb") as stream:
+        name = load(Path.cwd()).script("gate")
+    except EntryPointsError:
+        name = DEFAULTS["gate"]
+    try:
+        with open(name, "rb") as stream:
             gate = hashlib.sha256(stream.read()).hexdigest()[:16]
     except OSError:
         gate = ""
@@ -314,7 +321,7 @@ def stale(
         return "the machine changed"
     then = cache["project"]
     if then["gate"] != now["gate"]:
-        return "scripts/check changed"
+        return "the gate's script changed"
     for key in ("files", "bytes"):
         if then[key] and now[key] > then[key] * (1 + GROWTH):
             return f"the project grew: {key} up from {then[key]} to {now[key]}"

@@ -29,6 +29,9 @@ working tree is clean and its tree passed before, and otherwise prints
 nothing and exits 1. A project's scripts/audit can then skip the slow
 tests that check-all already passed on the same files: the vibe workflow
 hands it the tree in VIBES_CHECK_ALL_PASSED.
+
+scripts/check is the script the project's .vibes-entry-points names for
+the gate, when it names one.
 """
 
 from __future__ import annotations
@@ -38,6 +41,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from entry_points import EntryPointsError, load
 from timing import timed
 from unsigned_git import unsigned
 
@@ -110,9 +114,14 @@ def main(argv: list[str]) -> int:
             return 1
         print(tree)
         return 0
-    check = root / "scripts" / "check"
+    try:
+        name = load(root).script("gate")
+    except EntryPointsError as error:
+        print(f"check-all: {error}", file=sys.stderr)
+        return 2
+    check = root / name
     if not os.access(check, os.X_OK):
-        print(f"check-all: {root} has no executable scripts/check", file=sys.stderr)
+        print(f"check-all: {root} has no executable {name}", file=sys.stderr)
         return 2
     if status:
         print(
@@ -126,7 +135,7 @@ def main(argv: list[str]) -> int:
     if tree in trees:
         print(f"PASSED {tree} (already)")
         return 0
-    with timed("scripts/check --all"):
+    with timed(f"{name} --all"):
         status_code = subprocess.run(
             [str(check), "--all"], cwd=root, check=False, env=unsigned(os.environ)
         ).returncode
