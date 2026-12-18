@@ -271,10 +271,16 @@ MIX_ENV=test mix compile                              # build only
   what changed, as `mix compile` does. Mix can't list tests, so with no
   argument the script prints each `test "..."` name, `describe` first.
 - `--only` with no match exits 1 (`no test was executed`), and next to a
-  match it's ignored. A missing path exits 1, a failing test exits 2. The
-  script checks each argument first, exits 2 for one it can't place,
+  match it's ignored. A missing path exits 1, a failing test exits 2. A
+  test that calls a function or module with no stub yet fails with
+  `UndefinedFunctionError`, and a test file that doesn't compile stops
+  with `CompileError`, both with a failing test's status: neither test
+  has run, so neither is red. The script checks each argument first, exits 2 for one it can't place,
   naming it, runs paths and names in separate `mix test` calls, since
-  `--only` filters inside the paths, and turns a failing run into exit 1:
+  `--only` filters inside the paths, turns a failing run into exit 1, and
+  a run whose output has `UndefinedFunctionError` or `CompileError` into
+  exit 3, saying the stub isn't finished. This exit 3 handling hasn't
+  been run with Mix:
   ```bash
   for arg in "$@"; do
     if [[ -e ${arg%%:*} ]]; then
@@ -286,6 +292,15 @@ MIX_ENV=test mix compile                              # build only
       status=2
     fi
   done
+  ```
+  and after each `mix test` call, run as
+  `mix test ... 2>&1 | tee -- "${log}" || failed=1`:
+  ```bash
+  if grep -qE 'UndefinedFunctionError|CompileError' -- "${log}"; then
+    echo "test-one: a test calls code that doesn't exist yet, so this" \
+      "isn't red: add its stub" >&2
+    exit 3
+  fi
   ```
 - `--trace` prints a line for each test and a failure's assertion in full,
   and runs the tests one at a time. Plain `mix test` prints dots.

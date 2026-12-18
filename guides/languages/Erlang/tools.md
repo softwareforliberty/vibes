@@ -290,13 +290,37 @@ rebar3 as test_one ct --compile_only          # build only, both runners
   failing test exits 1 too. So the script takes no group names, and calls
   `known` for each name, with the text before the `:` as `mod` and any
   after it as `fn`, exiting 2 for one it can't place, naming it, before
-  it runs anything:
+  it runs anything. A name is a test only if it is one: an EUnit
+  `_test()` or `_test_()` function, or a suite's `(Config)` case, never a
+  helper such as `setup()`, which EUnit would run and pass:
   ```bash
   known() {
     local mod=$1 fn=${2:-}
     [[ -f test/${mod}.erl ]] || return 1
-    [[ -z ${fn} ]] || grep -q "^${fn}(" "test/${mod}.erl"
+    [[ -n ${fn} ]] || return 0
+    if [[ ${mod} == *_SUITE ]]; then
+      grep -qE "^${fn}\((_?Config)\)" "test/${mod}.erl"
+    else
+      [[ ${fn} =~ _test_?$ ]] && grep -q "^${fn}()" "test/${mod}.erl"
+    fi
   }
+  ```
+- A test that calls a function with no stub yet fails with `undef`,
+  naming it, and exits 1, as a failing test does. Once `known` has placed
+  every name, an `undef` can only be that: the test hasn't run, so it
+  isn't red, and the script exits 3, saying the stub isn't finished. This
+  exit 3 handling hasn't been run with rebar3, and `run` is the rebar3
+  command for the names:
+  ```bash
+  log=$(mktemp)
+  status=0
+  run 2>&1 | tee -- "${log}" || status=$?
+  if grep -qw undef -- "${log}"; then
+    echo "test-one: a test calls a function that doesn't exist yet, so" \
+      "this isn't red: add its stub" >&2
+    exit 3
+  fi
+  exit "${status}"
   ```
 - `-v` makes EUnit print a line for each test, and a failure's assertion in
   full. CT prints a dot for each pass and a failure in full, with no line
