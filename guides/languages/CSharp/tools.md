@@ -521,9 +521,34 @@ dotnet build tests/Example.Tests --no-restore # build only
       echo "unknown test: ${name}" >&2
       exit 2
     fi
+    found=("${found[@]%%(*}")
     filters+=("${found[@]/#/--filter-method=}")
   done
-  "${run[@]}" "${filters[@]}" || exit 1
+  ```
+- `--list-tests` prints display names, and `--filter-method` matches the
+  method's name. A theory's case resolves to its method, by dropping the
+  `(...)` after the name. A test with a custom display name can still resolve
+  to a name that matches no method: its project then runs nothing, and exits
+  8, which `--ignore-exit-code 8` hides. So the script reads the run's
+  summary, and exits 2 when no project ran a test. A test project that doesn't
+  build, such as one calling a method with no stub yet, prints `error
+  CS<number>` and exits 1, as a failing test does. It hasn't run, so it isn't
+  red: the script exits 3 for it, saying the stub isn't finished. This
+  handling hasn't been run with .NET:
+  ```bash
+  status=0
+  "${run[@]}" "${filters[@]}" 2>&1 | tee -- "${log}" || status=$?
+  if grep -qE ': error CS[0-9]+' -- "${log}"; then
+    echo "test-one: the tests didn't build, so this isn't red: finish" \
+      "the stub they call" >&2
+    exit 3
+  fi
+  if ! grep -qE '^[[:space:]]*total: [1-9]' -- "${log}"; then
+    echo "test-one: no test ran: a test with a custom display name runs" \
+      "only by its class" >&2
+    exit 2
+  fi
+  ((status == 0)) || exit 1
   ```
 
 ### Architecture

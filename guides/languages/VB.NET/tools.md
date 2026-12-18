@@ -367,7 +367,30 @@ dotnet build tests/Example.Tests --no-restore            # build only
   done
   filter=$(printf '%s' "${matched}" \
     | sed 's/^/FullyQualifiedName=/' | paste -sd '|' -)
-  "${run[@]}" --filter "${filter}" || exit 1
+  ```
+- `--list-tests` prints display names, and the filter matches the method's
+  fully qualified name. A test with a custom display name, or a theory's case,
+  can resolve to a name that matches no method, so the run executes nothing
+  and still exits 0. The script reads the run's output: VSTest's `No test
+  matches the given testcase filter` exits 2, naming the filter; run such a
+  test by its module or class instead. A test project that doesn't build, such
+  as one calling a function with no stub yet, prints `error BC<number>` and
+  exits 1, as a failing test does. It hasn't run, so it isn't red: the script
+  exits 3 for it, saying the stub isn't finished. This handling hasn't been
+  run with .NET:
+  ```bash
+  status=0
+  "${run[@]}" --filter "${filter}" 2>&1 | tee -- "${log}" || status=$?
+  if grep -qE ': error (CS|FS|BC)[0-9]+' -- "${log}"; then
+    echo "test-one: the tests didn't build, so this isn't red: finish" \
+      "the stub they call" >&2
+    exit 3
+  fi
+  if grep -q 'No test matches the given testcase filter' -- "${log}"; then
+    echo "test-one: no test ran for ${filter}" >&2
+    exit 2
+  fi
+  ((status == 0)) || exit 1
   ```
 
 ### Architecture
