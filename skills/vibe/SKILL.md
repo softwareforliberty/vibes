@@ -912,7 +912,10 @@ below that mention one don't apply.
    truth: for a large task, as the spike phase left them.
 3. **Check each batch** before the next: its commits are on the rebuild
    branch, the working tree is clean, and the plan's entries are ticked
-   off. After the
+   off. Its report gives, for each new test, the failed assertion line it
+   went red on, or for one that passed at once, why: a test with no red
+   line, or a build or import error given as red, goes back to a fresh
+   builder in fix mode, to be seen failing on its assertion. After the
    first batch, and any batch that creates a component, check its report
    proves each of the component's boundary rules with the line its breach
    failed on, and names its breach in `scripts/breaches/`. Don't run
