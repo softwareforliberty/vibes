@@ -291,7 +291,14 @@ and its `tests/` directory:
 
 ```sh
 tofu -chdir=modules/private-bucket test
+tofu -chdir=modules/private-bucket test \
+  -filter=tests/private_bucket.tftest.hcl     # one test file
 ```
+
+`-filter` takes a test file's path and runs only it; `scripts/test-one`
+runs a module's tests this way. A `-filter` that names no file runs
+nothing, so the script checks the file exists first, and exits 2 when it
+doesn't. This hasn't been run with OpenTofu.
 
 - **Plan, don't apply:** `command = plan` checks what the module would
   build without creating it. An apply run must destroy what it made

@@ -469,6 +469,14 @@ gate still runs every fast test before each commit.
   to list tests, how to tell a no-match name from a failing test, so the
   script exits 2 for it, and how to tell tests that didn't build, load or
   collect from tests that ran and failed, so it exits 3 for those.
+- **A tools guide's tests,** such as Docker's, Nix's or OpenTofu's, check
+  a whole image, flake or module, not named functions. There, an argument
+  names the smallest part the guide's Testing section can run on its own:
+  one check of `scripts/test-image`, as `<image> <check>`, one of a
+  flake's `checks`, built with `nix build .#checks.<system>.<name>`, or
+  one `.tftest.hcl` file, with `tofu test -filter`. The exit statuses are
+  the same: 1 only when a check ran and failed, 3 when the image, flake
+  or module didn't build.
 - **Each argument names a test** the way the project's runner does: a test
   file, a test function where the runner can pick one (`pytest`'s
   `path::name`, `cargo test <name>`, `go test -run <name> ./pkg`), a
