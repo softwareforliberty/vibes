@@ -192,7 +192,11 @@ code correct, safe and maintainable. Every example follows the style guide.
 ## Testing
 
 - **Write table-driven tests**, with one `t.Run` per case, so a failure names
-  the case:
+  the case. Grow the table one row at a time, as one red, green and
+  refactor cycle each: add a row, see its case fail, make it pass, then
+  add the next. Here `{"10", 10}` came first, against a `ParseSize` stub
+  that returned 0, and `{"2k", 2048}`, the `k` suffix, only once it
+  passed:
 
   ```go
   func TestParseSize(t *testing.T) {

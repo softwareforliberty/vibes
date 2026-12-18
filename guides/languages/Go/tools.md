@@ -270,7 +270,8 @@ go test -list . ./...                            # list the tests
 - A name that matches no test exits 0 with `[no tests to run]`, and a
   missing package exits 1, so the script exits 2, naming each name or
   package it can't place, before it runs anything. A failing test exits 1.
-  It checks a subtest by its top-level name:
+  `go test -list` names only top-level tests, so before the run it checks
+  a subtest by its top-level name:
   ```bash
   for pkg in "${pkgs[@]}"; do
     [[ -n $(go list -- "${pkg}") ]] || status=2
@@ -284,6 +285,32 @@ go test -list . ./...                            # list the tests
     }
   done
   ((status == 0)) || exit 2
+  ```
+- A misspelled subtest still matches its parent, which then runs no
+  subtest and passes, so after the run the script checks `-v`'s
+  `=== RUN` line for each subtest named, and exits 2 for one that didn't
+  run. A package that doesn't build, such as one whose test calls a
+  function with no stub yet, prints `[build failed]` and exits 1, as a
+  failing test does. It hasn't run, so it isn't red: the script exits 3
+  for it, saying the stub isn't finished. This handling hasn't been run
+  with Go, and `pattern` is the anchored `-run` pattern for the names:
+  ```bash
+  status=0
+  go test -count=1 -v -run "${pattern}" "${pkgs[@]:-./...}" 2>&1 \
+    | tee -- "${log}" || status=$?
+  if grep -qE '\[(build|setup) failed\]' -- "${log}"; then
+    echo "test-one: the tests didn't build, so this isn't red: finish" \
+      "the stub they call" >&2
+    exit 3
+  fi
+  for name in "${names[@]}"; do
+    [[ ${name} == */* ]] || continue
+    grep -qF -- "=== RUN   ${name}" "${log}" || {
+      echo "unknown test: ${name}: no such subtest ran" >&2
+      exit 2
+    }
+  done
+  exit "${status}"
   ```
 - `-v` prints each test's `--- PASS` or `--- FAIL`, `-count=1` skips the
   result cache, and `GOPROXY=off` stops a fetch. Leave out `-race` and
