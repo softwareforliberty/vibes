@@ -81,21 +81,22 @@ watch() {
   output="$(sed -n 2p "${live}")"
   while kill -0 "${pid}" 2>/dev/null; do
     # The gate removes the output once its check ends, then goes on, such
-    # as to prove the project's boundary rules. Redirections apply in
-    # order, so 2>/dev/null comes first to quiet a missing output.
+    # as to prove the project's boundary rules, at any moment, so every
+    # read of it is quiet when it's gone. Redirections apply in order, so
+    # 2>/dev/null comes first.
     if size="$(wc -c 2>/dev/null <"${output}")" \
       && size="${size//[[:space:]]/}" \
       && ((size > scanned)); then
       # found is the rest of the line: where each failed line starts.
       read -r scanned found \
-        < <(gate::scan_output "${output}" "${scanned}" "${size}")
+        < <(gate::scan_output "${output}" "${scanned}" "${size}" 2>/dev/null)
       read -r -a new <<<"${found}"
       starts+=("${new[@]}")
       if ((${#starts[@]} > seen)); then
         # The check's lines follow its failed line in a moment.
         sleep "${POLL_SECONDS}"
         printf 'FAILED %d: ' "$((seen + 1))"
-        show_failure "${output}" "${starts[seen]}"
+        show_failure "${output}" "${starts[seen]}" 2>/dev/null
         return 1
       fi
     fi

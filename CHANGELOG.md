@@ -17,7 +17,7 @@ guides behave, and says so under **Changed**.
 ### Fixed
 
 - **`watch-gate` no longer prints "No such file or directory"** on every
-  poll once the gate has removed its check's output.
+  poll, or any read, once the gate has removed its check's output.
 - **The guide check leaves a file in no git repository alone,** such as a
   session's scratch file, rather than asking for its guide.
 - **rules-bite ends by naming each breach that blocks,** as "blocked by:
