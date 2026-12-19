@@ -346,6 +346,26 @@ class GuideCheckTest(unittest.TestCase):
             self.hook(patch("*** Delete File: src/a.py"), "s2").returncode, 0
         )
 
+    def test_a_file_in_no_repository_needs_no_guide(self) -> None:
+        scratch = os.path.join(self.tmp, "scratch")
+        os.makedirs(scratch)
+        event = {
+            "hook_event_name": "PreToolUse",
+            "session_id": "s3",
+            "cwd": scratch,
+            "tool_name": "Write",
+            "tool_input": {
+                "file_path": os.path.join(scratch, "a.py"),
+                "content": "x = 1\n",
+            },
+        }
+        result = run(
+            "claude_guide_check",
+            event,
+            env={"TMPDIR": self.tmp, "GIT_CEILING_DIRECTORIES": self.tmp},
+        )
+        self.assertEqual((result.returncode, result.stdout), (0, ""))
+
 
 class LooseningTest(unittest.TestCase):
     """No host asks about, or refuses, a commit loosening the gate, so an

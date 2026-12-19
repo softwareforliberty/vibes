@@ -9,7 +9,8 @@
 # gate, it refuses that first write (exit 2) and says which guide to read, so
 # the guide is read before the file is written; the next write goes ahead.
 # Elsewhere it only reminds, and Claude Code shows a reminder after the
-# write. Either way, it warns when the gate doesn't check the guide yet.
+# write. Either way, it warns when the gate doesn't check the guide yet. A
+# file in no git repository is left alone.
 
 set -euo pipefail
 
@@ -121,9 +122,11 @@ main() {
   while [[ ! -d "${dir}" ]]; do
     dir="$(dirname -- "${dir}")"
   done
-  root="$(git -C "${dir}" rev-parse --show-toplevel 2>/dev/null || true)"
+  # A file in no repository, such as a session's scratch file, belongs to
+  # no project, so no project's guides apply.
+  root="$(git -C "${dir}" rev-parse --show-toplevel 2>/dev/null)" || exit 0
   relative="${path}"
-  if [[ -n "${root}" && "${path}" == "${root}/"* ]]; then
+  if [[ "${path}" == "${root}/"* ]]; then
     relative="${path#"${root}/"}"
   fi
 
@@ -140,8 +143,7 @@ main() {
 
   # A project with a vibes gate names its guides in scripts/check, or the
   # script its .vibes-entry-points names for the gate.
-  if [[ -n "${root}" ]] \
-    && gate="$(entry_points::path "${root}" gate 2>/dev/null)" \
+  if gate="$(entry_points::path "${root}" gate 2>/dev/null)" \
     && [[ -x "${root}/${gate}" ]]; then
     declared="$(guides::declared "${root}/${gate}" 'Guides')"
   fi
