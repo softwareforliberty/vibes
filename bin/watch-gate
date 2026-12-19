@@ -81,8 +81,9 @@ watch() {
   output="$(sed -n 2p "${live}")"
   while kill -0 "${pid}" 2>/dev/null; do
     # The gate removes the output once its check ends, then goes on, such
-    # as to prove the project's boundary rules.
-    if size="$(wc -c <"${output}" 2>/dev/null)" \
+    # as to prove the project's boundary rules. Redirections apply in
+    # order, so 2>/dev/null comes first to quiet a missing output.
+    if size="$(wc -c 2>/dev/null <"${output}")" \
       && size="${size//[[:space:]]/}" \
       && ((size > scanned)); then
       # found is the rest of the line: where each failed line starts.

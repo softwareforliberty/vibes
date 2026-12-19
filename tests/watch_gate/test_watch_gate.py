@@ -163,6 +163,19 @@ class WatchGateTest(unittest.TestCase):
         self.gate.wait()
         self.assertEqual(self.result(watcher), (0, "ENDED\n"))
 
+    def test_says_nothing_on_stderr_once_the_check_output_goes(self) -> None:
+        self.start_gate()
+        watcher = self.watch()
+        self.say("[t] ok: format (0 s)\n")
+        time.sleep(0.3)
+        os.remove(self.output)
+        time.sleep(0.3)
+        assert self.gate is not None
+        self.gate.kill()
+        self.gate.wait()
+        _, err = watcher.communicate(timeout=20)
+        self.assertEqual(err, "")
+
     def test_a_gate_that_died_has_ended(self) -> None:
         self.start_gate()
         assert self.gate is not None

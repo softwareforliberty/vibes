@@ -8,6 +8,11 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`watch-gate` no longer prints "No such file or directory"** on every
+  poll once the gate has removed its check's output.
+
 ## [0.12.0] - 2026-12-18
 
 ### Changed
