@@ -13,6 +13,9 @@ guides behave, and says so under **Changed**.
 - **A commit with nothing staged skips the gate,** saying so, rather than
   running a gate that checks nothing and seems to pass. An amend or a
   merge is still checked.
+- **The shell guides' `.shellcheckrc` sets `external-sources=true`,** so
+  ShellCheck follows a sourced file when `scripts/check-file` checks one
+  script alone, rather than reporting SC1091.
 
 ### Fixed
 

@@ -54,7 +54,8 @@ shfmt -w .   # rewrite the files
 
 Code must pass ShellCheck with **no warnings**. Put this
 [.shellcheckrc](.shellcheckrc) at the root of the repository to turn on the
-optional checks this guide relies on:
+optional checks this guide relies on, and to let it follow a sourced
+file even when it checks one file alone, as `scripts/check-file` does:
 
 ```ini
 enable=add-default-case
@@ -62,6 +63,7 @@ enable=avoid-nullary-conditions
 enable=quote-safe-variables
 enable=require-double-brackets
 enable=require-variable-braces
+external-sources=true
 ```
 
 Run it on every script that shfmt finds, including the ones with no

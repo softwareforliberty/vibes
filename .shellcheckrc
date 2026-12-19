@@ -3,3 +3,4 @@ enable=avoid-nullary-conditions
 enable=quote-safe-variables
 enable=require-double-brackets
 enable=require-variable-braces
+external-sources=true
