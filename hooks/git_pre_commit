@@ -10,7 +10,28 @@ set -euo pipefail
 # shellcheck source=hooks/lib/commit_gate.sh
 source "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/lib/commit_gate.sh"
 
+# git commit's --amend, or any prefix of it git accepts, among its words.
+readonly AMEND_RE='(^|[[:space:]])--am(e|en|end)?([[:space:]]|$)'
+
+# Returns 0 when nothing is staged and the commit is neither an amend nor
+# a merge. git runs this hook before it finds there's nothing to commit,
+# so the gate would check nothing and seem to pass. An amend or a merge
+# commits what's already there, so those are still checked. The hook's
+# parent is the git commit, aliases expanded; when it can't be read, the
+# gate runs.
+nothing_staged() {
+  local parent
+  git diff --cached --quiet 2>/dev/null || return 1
+  ! git rev-parse --quiet --verify MERGE_HEAD >/dev/null || return 1
+  parent="$(ps -o args= -p "${PPID}" 2>/dev/null)" || return 1
+  [[ -n "${parent}" && ! "${parent}" =~ ${AMEND_RE} ]]
+}
+
 main() {
+  if nothing_staged; then
+    gate::err "nothing is staged, so there's nothing to check."
+    exit 0
+  fi
   if ! gate::run; then
     exit 1
   fi

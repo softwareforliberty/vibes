@@ -2105,6 +2105,58 @@ def clean_env() -> dict[str, str]:
     return env
 
 
+class NothingStagedTest(unittest.TestCase):
+    """git runs the hook before it finds there's nothing to commit, so
+    with nothing staged the gate checks nothing; an amend or a merge,
+    which commit what's already there, are still checked."""
+
+    setUp = PassedBeforeTest.setUp
+    tearDown = PassedBeforeTest.tearDown
+    git = DocsOnlyTest.git
+    write = DocsOnlyTest.write
+    gate = PassedBeforeTest.gate
+    runs_of_check = PassedBeforeTest.runs_of_check
+
+    def commit(self, *args: str) -> None:
+        """Commits as git does, running the gate as its pre-commit hook."""
+        hooks = os.path.join(self.repo, ".git", "gate-hooks")
+        if not os.path.exists(hooks):
+            os.makedirs(hooks)
+            os.symlink(HOOK, os.path.join(hooks, "pre-commit"))
+        self.git(
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "-c",
+            f"core.hooksPath={hooks}",
+            "commit",
+            "-q",
+            *args,
+        )
+
+    def test_nothing_staged_checks_nothing(self) -> None:
+        self.git("reset", "-q", "--hard")
+        result = self.gate()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("nothing is staged", result.stderr)
+        self.assertEqual(self.runs_of_check(), 0)
+
+    def test_an_amend_with_nothing_staged_is_checked(self) -> None:
+        self.git("reset", "-q", "--hard")
+        self.commit("--amend", "--no-edit")
+        self.assertEqual(self.runs_of_check(), 1)
+
+    def test_a_merge_that_changes_nothing_is_checked(self) -> None:
+        self.git("reset", "-q", "--hard")
+        self.git("checkout", "-q", "-b", "other")
+        self.commit("--no-verify", "--allow-empty", "-m", "Other")
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "-s", "ours", "--no-ff", "--no-commit", "other")
+        self.assertEqual(self.gate().returncode, 0)
+        self.assertEqual(self.runs_of_check(), 1)
+
+
 class RepositoryVariablesTest(unittest.TestCase):
     """The checks run without git's repository variables, so a test of a
     project's that makes a throwaway repository can't change the real one."""

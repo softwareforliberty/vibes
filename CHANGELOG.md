@@ -8,6 +8,12 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Changed
+
+- **A commit with nothing staged skips the gate,** saying so, rather than
+  running a gate that checks nothing and seems to pass. An amend or a
+  merge is still checked.
+
 ### Fixed
 
 - **`watch-gate` no longer prints "No such file or directory"** on every
