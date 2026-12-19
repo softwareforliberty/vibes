@@ -14,6 +14,8 @@ guides behave, and says so under **Changed**.
   poll once the gate has removed its check's output.
 - **The guide check leaves a file in no git repository alone,** such as a
   session's scratch file, rather than asking for its guide.
+- **rules-bite ends by naming each breach that blocks,** as "blocked by:
+  STALE <patch> (<log>)", so output cut to its tail still says why.
 
 ## [0.12.0] - 2026-12-18
 

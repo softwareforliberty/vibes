@@ -66,6 +66,11 @@ printed for each breach, in the order of their names:
     STALE <patch>       the breach no longer fits the code
     UNCHANGED <patch>   nothing it depends on changed, and it still fits
 
+Then each breach that neither bites nor is unchanged is named again, last,
+so that output cut to its tail still says why it failed:
+
+    blocked by: STALE <patch> (.vibes/rules-bite/<name>.log)
+
 Each breach proved again has its line after two with the time its run
 started and the time and seconds it ended (lib/timing), and its output in
 .vibes/rules-bite/<patch>.log, as does a stale breach's reason. When the
@@ -565,11 +570,18 @@ def judge(
                         results.append(
                             pool.submit(prove, worktrees, breach, patch, log, points)
                         )
-                failed = 0
+                blocking: list[str] = []
                 for breach, result in zip(breaches, results):
                     lines, verdict = result.result()
                     print(*lines, f"{verdict} {breach.path}", sep="\n", flush=True)
-                    failed += verdict not in ("BITES", "UNCHANGED")
+                    if verdict not in ("BITES", "UNCHANGED"):
+                        blocking.append(
+                            f"blocked by: {verdict} {breach.path}"
+                            f" ({LOGS / breach.name}.log)"
+                        )
+                # Repeated last, so output cut to its tail still says why.
+                for line in blocking:
+                    print(line, flush=True)
             except BaseException:
                 # Stopped, as when the gate's checks failed: start no breach
                 # still waiting; those running end with their checks.
@@ -578,7 +590,7 @@ def judge(
     finally:
         worktrees.remove()
         shutil.rmtree(scratch, ignore_errors=True)
-    return failed
+    return len(blocking)
 
 
 def stop_on_term() -> None:

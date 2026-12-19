@@ -252,6 +252,25 @@ class RulesBiteTest(Project):
         self.assertEqual(result.returncode, 1)
         self.assertIn("STALE", result.stdout)
 
+    def test_ends_by_naming_each_breach_that_blocks(self) -> None:
+        self.write(
+            "scripts/breaches/an-old-rule.patch",
+            BREACH.replace("src/edge/breach.sh", "src/gone/breach.sh"),
+        )
+        self.write("src/gone/breach.sh", "already here\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "Add a breach that no longer applies")
+        result = self.bite()
+        self.assertEqual(result.returncode, 1)
+        lines = result.stdout.splitlines()
+        self.assertEqual(lines[0], "STALE scripts/breaches/an-old-rule.patch")
+        self.assertEqual(lines[-2], "BITES scripts/breaches/edge-entry-points.patch")
+        self.assertEqual(
+            lines[-1],
+            "blocked by: STALE scripts/breaches/an-old-rule.patch"
+            " (.vibes/rules-bite/an-old-rule.log)",
+        )
+
     def test_a_breach_needs_its_rule_and_message(self) -> None:
         self.write("scripts/breaches/edge-entry-points.patch", BREACH.split("\n", 2)[2])
         self.git("commit", "-qam", "Drop the header")
@@ -566,7 +585,8 @@ class FitTest(Project):
         result = self.bite()
         self.assertEqual(result.returncode, 1)
         self.assertEqual(
-            result.stdout, "STALE scripts/breaches/edge-entry-points.patch\n"
+            result.stdout.splitlines()[0],
+            "STALE scripts/breaches/edge-entry-points.patch",
         )
         self.assertIn("src/edge", self.log())
         self.assertEqual(self.runs(), [])
