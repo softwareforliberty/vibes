@@ -1005,7 +1005,9 @@ Once it exists, the gate:
   `scripts/check-file`; when it changes `scripts/check`, those whose check
   the change could reach, through the check's line and the functions and
   variables it uses, or all of them when it changes what every check runs;
-  and those whose patch or files it changes. It proves each in a throwaway
+  and those whose patch or files it changes. A file of the gate's
+  `gate-tree` whose header names the checks it feeds, as `# Gate check:
+  <name>` lines, counts only for those checks. It proves each in a throwaway
   copy, running only that rule's check where it can, then
   `scripts/check-cleanup`, when the project has one, before it removes the
   copy. It runs beside the checks, two breaches at a time unless

@@ -692,6 +692,23 @@ chooses what it names: it may leave out helpers, such as shared libraries
 or a rule engine whose breaches name it on their `Reads:` lines, so that
 routine edits to them don't re-prove every breach.
 
+A `gate-tree` file that feeds only some checks, such as one step file
+for each check, can name them in its header, the comment lines at its
+top, one a line:
+
+```bash
+#!/usr/bin/env bash
+# Gate check: c++ lint
+```
+
+The gate's `bin/rules-bite --staged` then proves again, for a change to
+that file, only the breaches of the checks it names, by their `Check:`
+line or the name in `Fails with:`. A file without the header, such as a
+library every step sources, and a change that adds, drops or renames a
+check in the header, still prove every breach; and the vibe's last
+`rules-bite --changed` proves every one, which catches a header that
+names too few.
+
 Every part of vibes reads the file the same way, through
 `"${CLAUDE_PLUGIN_ROOT}/bin/entry-point" <job>`, which prints the job's
 script; an agent runs it from the root to find, for example, the

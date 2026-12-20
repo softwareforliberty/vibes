@@ -882,6 +882,118 @@ class OneRuleChangedTest(Project):
         self.assertEqual(result.stdout.count("BITES"), 2, result.stdout)
 
 
+class GateStepTest(Project):
+    """--staged proves again, for a change to a gate-tree file whose
+    header names the checks it feeds, only those checks' breaches; any
+    other gate-tree file still proves every one, and --changed does too.
+    """
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.write("scripts/check", CHECK_TWO, executable=True)
+        self.breach(
+            "Rule: an edge uses only the core's entry points\n"
+            "Fails with: ==> edge entry points failed (\n"
+        )
+        self.write("scripts/breaches/core-size.patch", SIZE_BREACH)
+        self.write(".vibes-entry-points", "gate-tree scripts/steps/\n")
+        self.write(
+            "scripts/steps/size.sh", "#!/bin/sh\n# Gate check: core size\ntrue\n"
+        )
+        self.write("scripts/steps/shared.sh", "#!/bin/sh\ntrue\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "Add the size rule and its step")
+        self.git("switch", "-q", "-c", "task")
+
+    def stage(self, path: str, text: str) -> subprocess.CompletedProcess:
+        self.write(path, text)
+        self.git("add", "-A", "scripts/steps")
+        return self.bite("--staged")
+
+    def verdicts(self, result: subprocess.CompletedProcess) -> list[str]:
+        return [
+            line
+            for line in result.stdout.splitlines()
+            if line.split(" ", 1)[0] in ("BITES", "UNCHANGED")
+        ]
+
+    def test_a_step_proves_only_the_checks_it_names(self) -> None:
+        result = self.stage(
+            "scripts/steps/size.sh", "#!/bin/sh\n# Gate check: core size\n:\n"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.verdicts(result),
+            [
+                "BITES scripts/breaches/core-size.patch",
+                "UNCHANGED scripts/breaches/edge-entry-points.patch",
+            ],
+        )
+
+    def test_a_step_may_name_several_checks(self) -> None:
+        result = self.stage(
+            "scripts/steps/size.sh",
+            "#!/bin/sh\n# Gate check: core size\n# Gate check: edge entry points\n:\n",
+        )
+        self.assertEqual(result.stdout.count("BITES"), 2, result.stdout)
+
+    def test_a_new_step_proves_only_the_checks_it_names(self) -> None:
+        result = self.stage(
+            "scripts/steps/more.sh", "#!/bin/sh\n# Gate check: core size\n:\n"
+        )
+        self.assertIn(
+            "UNCHANGED scripts/breaches/edge-entry-points.patch", result.stdout
+        )
+
+    def test_a_removed_step_proves_the_checks_it_named(self) -> None:
+        os.remove(os.path.join(self.repo, "scripts/steps/size.sh"))
+        self.git("add", "-A", "scripts/steps")
+        result = self.bite("--staged")
+        self.assertEqual(
+            self.verdicts(result),
+            [
+                "BITES scripts/breaches/core-size.patch",
+                "UNCHANGED scripts/breaches/edge-entry-points.patch",
+            ],
+        )
+
+    def test_a_step_without_a_header_proves_every_breach(self) -> None:
+        result = self.stage("scripts/steps/shared.sh", "#!/bin/sh\n:\n")
+        self.assertEqual(result.stdout.count("BITES"), 2, result.stdout)
+
+    def test_dropping_or_changing_the_header_proves_every_breach(self) -> None:
+        for text in (
+            "#!/bin/sh\n:\n",
+            "#!/bin/sh\n# Gate check: edge entry points\n:\n",
+        ):
+            with self.subTest(text=text):
+                result = self.stage("scripts/steps/size.sh", text)
+                self.assertEqual(result.stdout.count("BITES"), 2, result.stdout)
+
+    def test_a_header_below_the_code_doesnt_count(self) -> None:
+        result = self.stage(
+            "scripts/steps/shared.sh", "#!/bin/sh\ntrue\n# Gate check: core size\n"
+        )
+        self.assertEqual(result.stdout.count("BITES"), 2, result.stdout)
+
+    def test_a_breach_without_a_check_is_proved(self) -> None:
+        self.breach(
+            "Rule: an edge uses only the core's entry points\n"
+            "Fails with: edge reaches into core/internal\n"
+        )
+        self.git("commit", "-qam", "Name no check")
+        result = self.stage(
+            "scripts/steps/size.sh", "#!/bin/sh\n# Gate check: core size\n:\n"
+        )
+        self.assertNotIn("UNCHANGED", result.stdout)
+
+    def test_changed_still_proves_every_breach(self) -> None:
+        self.stage("scripts/steps/size.sh", "#!/bin/sh\n# Gate check: core size\n:\n")
+        self.git("commit", "-qm", "Change the size step")
+        result = self.bite("--changed", "main")
+        self.assertEqual(result.stdout.count("BITES"), 2, result.stdout)
+
+
 class GateTest(Project):
     """The commit gate, run by git's own pre-commit hook, which sets
     GIT_INDEX_FILE."""

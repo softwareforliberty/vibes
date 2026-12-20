@@ -10,6 +10,11 @@ guides behave, and says so under **Changed**.
 
 ### Changed
 
+- **A gate-tree file can name the checks it feeds,** as `# Gate check:
+  <name>` lines in its header, and the gate's rules-bite then proves
+  again, for a change to it, only those checks' breaches rather than
+  every breach. A file without the header still proves them all, and so
+  does the vibe's last `rules-bite --changed`.
 - **While a gate runs, the staging guard lets a new file's breach patch
   be made:** `git add -N <paths>`, and `git rm --cached` of paths that
   are only intent-to-add, go through, since neither reaches the commit

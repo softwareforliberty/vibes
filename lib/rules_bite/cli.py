@@ -39,7 +39,9 @@ check_change missed.
 scripts/check, scripts/check-file and scripts/test-one stand for the
 scripts the commit's .vibes-entry-points names, when it names others. A
 change to the file, or to what its gate-tree line names, counts as one
-to scripts/check-file.
+to scripts/check-file. With --staged, a gate-tree file whose header names
+the checks it feeds, as "# Gate check: <name>" lines, counts only for
+those checks' breaches, as gate_steps reads it.
 
 Every breach must also still fit the code, whether it's proved again or
 not: its patch must apply, and a folder it adds a file to must exist, if
@@ -94,7 +96,7 @@ import subprocess
 import sys
 import tempfile
 import threading
-from collections.abc import Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
@@ -106,6 +108,7 @@ from timing import timed
 from unsigned_git import unsigned
 
 from rules_bite.check_change import CheckChange, changed_checks
+from rules_bite.gate_steps import step_checks
 
 BREACHES = Path("scripts") / "breaches"
 LOGS = Path(".vibes") / "rules-bite"
@@ -175,20 +178,25 @@ class Breach:
         points: EntryPoints,
         checks: CheckChange | None = None,
         unused: frozenset[str] = frozenset(),
+        steps: Mapping[str, frozenset[str]] | None = None,
     ) -> bool:
         """Whether changing the paths given could change the breach's
         verdict. A change to the gate's other files, such as scripts/check-file
         or what gate-tree names, can change any rule, unless it's in unused,
-        files the gate never runs; one to scripts/check, the rules of the
-        checks that checks says it changes, or any without it.
+        files the gate never runs, or in steps, which names the checks a
+        gate-tree file feeds, and the breach names another check; one to
+        scripts/check, the rules of the checks that checks says it changes,
+        or any without it.
         """
         gate = points.script("gate")
-        if self.path in changed or any(
-            points.changes_gate(path)
-            for path in changed
-            if path != gate and path not in unused
-        ):
+        if self.path in changed:
             return True
+        for path in changed:
+            if path == gate or path in unused or not points.changes_gate(path):
+                continue
+            named = (steps or {}).get(path)
+            if named is None or not self.check or self.check in named:
+                return True
         if gate in changed and (checks is None or checks.affects(self.check)):
             return True
         return any(
@@ -287,6 +295,35 @@ def checks_changed(
     return changed_checks(*versions)
 
 
+def text_at(root: Path, revision: str, path: str) -> str | None:
+    """The file's text at the revision, or None when it has no such file."""
+    if not revision or not succeeds("cat-file", "-e", f"{revision}:{path}", cwd=root):
+        return None
+    shown = subprocess.run(
+        ["git", "show", f"{revision}:{path}"],
+        cwd=root,
+        capture_output=True,
+        check=True,
+    )
+    return shown.stdout.decode("utf-8", "replace")
+
+
+def steps_changed(
+    root: Path, before: str, commit: str, paths: Iterable[str]
+) -> dict[str, frozenset[str]]:
+    """The checks that each of the gate-tree files given feeds, as its
+    header names them in both commits, for those whose headers do.
+    """
+    found = {}
+    for path in paths:
+        named = step_checks(
+            text_at(root, revision, path) for revision in (before, commit)
+        )
+        if named is not None:
+            found[path] = named
+    return found
+
+
 def unused_by_gate(root: Path, commit: str, points: EntryPoints) -> frozenset[str]:
     """The file-check script, when the commit's gate script never names it.
 
@@ -299,6 +336,12 @@ def unused_by_gate(root: Path, commit: str, points: EntryPoints) -> frozenset[st
         return frozenset()
     text = git("show", f"{commit}:{gate}", cwd=root)
     return frozenset() if Path(file_check).name in text else frozenset({file_check})
+
+
+def steps_in(changed: Iterable[str], points: EntryPoints) -> list[str]:
+    """The changed files under what the gate-tree line names."""
+    own = {points.script("gate"), points.script("file-check"), FILE}
+    return [path for path in changed if path not in own and points.changes_gate(path)]
 
 
 def entry_points_at(root: Path, commit: str) -> EntryPoints:
@@ -648,10 +691,15 @@ def main(argv: Sequence[str]) -> int:
                 else None
             )
             unused = unused_by_gate(root, commit, points)
+            steps = (
+                steps_changed(root, before, commit, steps_in(changed, points))
+                if mode == "staged"
+                else None
+            )
             proving = frozenset(
                 breach.path
                 for breach in breaches
-                if breach.depends_on(changed, points, checks, unused)
+                if breach.depends_on(changed, points, checks, unused, steps)
             )
         failed = judge(root, commit, breaches, proving, points)
     except (RuntimeError, ValueError, OSError, EntryPointsError) as error:
