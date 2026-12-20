@@ -8,6 +8,19 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Changed
+
+- **While a gate runs, the staging guard lets a new file's breach patch
+  be made:** `git add -N <paths>`, and `git rm --cached` of paths that
+  are only intent-to-add, go through, since neither reaches the commit
+  and the gate ignores them.
+
+### Fixed
+
+- **The staging guard reads a line break as the end of a command,** so a
+  multi-line command that stages on a later line is refused, as one
+  joined with `;` was.
+
 ## [0.13.0] - 2026-12-20
 
 ### Changed

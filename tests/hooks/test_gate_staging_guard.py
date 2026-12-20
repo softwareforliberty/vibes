@@ -59,6 +59,7 @@ class StagingGuardTest(unittest.TestCase):
             "git stash push -m x",
             "git commit -m 'Add the thing'",
             "ruff format a.py && git add a.py",
+            "ruff format a.py\ngit add a.py",
         ):
             with self.subTest(command=command):
                 result = self.run_hook(command)
@@ -84,6 +85,89 @@ class StagingGuardTest(unittest.TestCase):
         self.assertEqual(self.run_hook("git add a.py").returncode, 0)
         os.remove(os.path.join(self.repo, ".vibes", "commit-gate", "live"))
         self.assertEqual(self.run_hook("git add a.py").returncode, 0)
+
+    def git(self, *args: str) -> None:
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+            cwd=self.repo,
+            check=True,
+            capture_output=True,
+        )
+
+    def write(self, path: str, text: str = "x\n") -> None:
+        full = os.path.join(self.repo, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8") as stream:
+            stream.write(text)
+
+    def committed(self) -> None:
+        self.write("kept.py")
+        self.git("add", "kept.py")
+        self.git("commit", "-q", "--no-verify", "-m", "First")
+
+    def test_intent_to_add_goes_through(self) -> None:
+        # It never reaches the commit, and the gate ignores it: the usual
+        # first step of a new file's breach patch.
+        self.committed()
+        for command in (
+            "git add -N src/new.py",
+            "git add --intent-to-add src/new.py tests/new.py",
+            "git add -N -- src/new.py && git diff > scripts/breaches/x.patch",
+            "git stage -Nv src/new.py",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(self.run_hook(command).returncode, 0)
+
+    def test_intent_to_add_with_another_option_is_refused(self) -> None:
+        self.committed()
+        for command in (
+            "git add -N -u src/new.py",
+            "git add -Np src/new.py",
+            "git add -N --pathspec-from-file=list",
+            "git add -N a.py && git add b.py",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(self.run_hook(command).returncode, 2)
+
+    def test_removing_an_intent_to_add_entry_goes_through(self) -> None:
+        self.committed()
+        self.write("src/new.py")
+        self.write("src/deep/new.py")
+        self.git("add", "-N", "src")
+        for command in (
+            "git rm --cached src/new.py",
+            "git rm -q --cached -- src/new.py",
+            "git rm -r --cached src",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(self.run_hook(command).returncode, 0)
+
+    def test_removing_a_real_entry_is_refused(self) -> None:
+        self.committed()
+        self.write("new.py")
+        self.git("add", "-N", "new.py")
+        self.write("staged.py")
+        self.git("add", "staged.py")
+        for command in (
+            "git rm --cached kept.py",
+            "git rm --cached staged.py",
+            "git rm --cached new.py kept.py",
+            "git rm -r --cached .",
+            "git rm --cached missing.py",
+            "git rm new.py",
+            "git -C .. rm --cached new.py",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(self.run_hook(command).returncode, 2)
+
+    def test_removing_intent_to_add_before_the_first_commit_is_refused(
+        self,
+    ) -> None:
+        # With no commit yet, the gate counts intent-to-add entries.
+        self.write("new.py")
+        self.git("add", "-N", "new.py")
+        self.assertEqual(self.run_hook("git rm --cached new.py").returncode, 2)
+        self.assertEqual(self.run_hook("git add -N other.py").returncode, 2)
 
     def test_another_checkout_is_not_held(self) -> None:
         other = os.path.realpath(tempfile.mkdtemp())

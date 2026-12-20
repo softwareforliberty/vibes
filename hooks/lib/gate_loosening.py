@@ -1,7 +1,7 @@
 """Finds changes that may loosen a repository's commit gate.
 
     python3 -I -S gate_loosening.py [--command] <directory>
-    python3 -I -S gate_loosening.py --changes-index
+    python3 -I -S gate_loosening.py --changes-index [<directory>]
 
 Compares scripts/check and scripts/check-file at HEAD with the index and
 the working tree, and prints one line for each change that may loosen
@@ -34,7 +34,13 @@ spike branch, where the gate doesn't run.
 
 With --changes-index, it reads a shell command on stdin, and exits 0 when
 it may change what's staged, by staging or by committing, and 1 when it
-can't, for hooks/claude_gate_staging_guard.
+can't, for hooks/claude_gate_staging_guard. Given the directory the
+command runs in, with a commit at HEAD, two steps of a new file's breach
+patch don't count, since only intent-to-add entries change, which never
+reach the commit and which the gate ignores: `git add -N <paths>`, with
+no option but -N, --intent-to-add and -v, and `git rm --cached <paths>`
+when every entry its paths match is intent-to-add, with no option but
+--cached, -r and -q. With no commit yet, the gate counts those entries.
 """
 
 import difflib
@@ -113,6 +119,12 @@ GIT_VALUE_OPTIONS = frozenset(
         "--super-prefix",
     }
 )
+# git add's options that, alone, add intent-to-add entries: the first
+# two say so, and the rest only print.
+INTENT_TO_ADD = frozenset({"-N", "--intent-to-add"})
+INTENT_TO_ADD_ALSO = frozenset({"-v", "--verbose", "--"})
+# git rm's options that, with --cached, remove index entries only.
+REMOVES_CACHED_ALSO = frozenset({"-r", "-q", "--quiet", "--"})
 # git commit's options that stage what's in the working tree.
 COMMIT_STAGES = frozenset(
     {"-a", "--all", "-i", "--include", "-o", "--only", "-p", "--patch"}
@@ -141,6 +153,8 @@ COMMIT_VALUES = frozenset(
 )
 COMMIT_VALUES_SHORT = "mFcCt"
 SEPARATORS = frozenset({";", "&", "&&", "|", "||", "\n", "(", ")"})
+# The characters shlex reads as separators, a line break among them.
+PUNCTUATION = ";&|()\n"
 # A heredoc's body, which is text, not shell.
 HEREDOC = re.compile(
     r"<<-?[ \t]*(['\"]?)(\w+)\1[^\n]*\n.*?\n[ \t]*\2[ \t]*(?:\n|$)", re.DOTALL
@@ -220,17 +234,22 @@ def loosened(old, new):
 
 def words_of(command):
     """The command's words, each separator one of its own, with heredoc
-    bodies cut out; None when the shell's quoting can't be read.
+    bodies cut out; None when the shell's quoting can't be read. A line
+    break outside quotes is a separator, and so is a run of separators
+    that holds one, such as "&&" then a line break.
     """
     lexer = shlex.shlex(
-        HEREDOC.sub("\n", command), posix=True, punctuation_chars=";&|()"
+        HEREDOC.sub("\n", command), posix=True, punctuation_chars=PUNCTUATION
     )
     lexer.whitespace = " \t"
     lexer.whitespace_split = True
     try:
-        return list(lexer)
+        words = list(lexer)
     except ValueError:
         return None
+    return [
+        "\n" if "\n" in word and not word.strip(PUNCTUATION) else word for word in words
+    ]
 
 
 def options(words):
@@ -379,21 +398,111 @@ def loosened_file(root, old_path, path, *, working_tree):
     return found
 
 
-def changes_index(command):
-    """Whether the shell command may change what's staged: stage the
-    working tree, as stages() says, or commit, which a hook may see as
-    either.
+def git_commands(words):
+    """Each git command in the words: its name, the words after it, and
+    whether options such as -C came before it.
     """
-    if stages(command):
-        return True
-    words = words_of(command) or []
     for i, word in enumerate(words):
         if word != "git" and not word.endswith("/git"):
             continue
         j = i + 1
         while j < len(words) and words[j].startswith("-"):
             j += 2 if words[j] in GIT_VALUE_OPTIONS else 1
-        if j < len(words) and words[j] == "commit":
+        if j < len(words):
+            yield words[j], words[j + 1 :], j > i + 1
+
+
+def arguments(words):
+    """A command's words up to its first separator, and of them, those
+    before "--" that start with "-", each short cluster split, as -Nv to
+    -N and -v.
+    """
+    given = []
+    for word in words:
+        if word in SEPARATORS:
+            break
+        given.append(word)
+    found = set()
+    for word in given:
+        if word == "--":
+            found.add(word)
+            break
+        if word.startswith("--"):
+            found.add(word)
+        elif word.startswith("-") and len(word) > 1:
+            found.update(f"-{char}" for char in word[1:])
+    return given, found
+
+
+def intent_to_add_only(words):
+    """Whether a git add with these words after it adds intent-to-add
+    entries and nothing else.
+    """
+    _, found = arguments(words)
+    return bool(found & INTENT_TO_ADD) and found <= INTENT_TO_ADD | INTENT_TO_ADD_ALSO
+
+
+def intent_to_add_entries(directory):
+    """The index's intent-to-add entries, as paths from the repository's
+    root: shown by a staged diff only when it's told to show them.
+    """
+    shown = git(
+        directory, "diff", "--cached", "--name-only", "--ita-visible-in-index", "HEAD"
+    )
+    hidden = git(
+        directory,
+        "diff",
+        "--cached",
+        "--name-only",
+        "--ita-invisible-in-index",
+        "HEAD",
+    )
+    if shown is None or hidden is None:
+        return None
+    return set(shown.splitlines()) - set(hidden.splitlines())
+
+
+def removes_intent_to_add_only(words, directory):
+    """Whether a git rm with these words after it, run in the directory,
+    removes only intent-to-add entries from the index.
+    """
+    given, found = arguments(words)
+    if "--cached" not in found or not found <= {"--cached", *REMOVES_CACHED_ALSO}:
+        return False
+    end = given.index("--") if "--" in given else len(given)
+    paths = [word for word in given[:end] if not word.startswith("-")]
+    paths += given[end + 1 :]
+    if not paths:
+        return False
+    matched = git(directory, "ls-files", "--full-name", "--", *paths)
+    entries = intent_to_add_entries(directory)
+    if matched is None or entries is None:
+        return False
+    listed = set(matched.splitlines())
+    return bool(listed) and listed <= entries
+
+
+def changes_index(command, directory=None):
+    """Whether the shell command may change what's staged: stage the
+    working tree, as stages() says, or commit, which a hook may see as
+    either. Given the directory it runs in, with a commit at HEAD, adding
+    or removing only intent-to-add entries doesn't count.
+    """
+    words = words_of(command)
+    if words is None:
+        return True
+    committed = directory is not None and git(
+        directory, "rev-parse", "--verify", "--quiet", "HEAD"
+    )
+    for name, rest, moved in git_commands(words):
+        if name in ("checkout", "restore") and restores(name, rest):
+            continue
+        if committed and not moved:
+            if name in ("add", "stage") and intent_to_add_only(rest):
+                continue
+            if name == "rm" and removes_intent_to_add_only(rest, directory):
+                continue
+        if name in STAGES or name == "commit":
             return True
     return False
 
@@ -433,8 +542,9 @@ def loosenings(directory, *, working_tree=True):
 
 def main():
     args = sys.argv[1:]
-    if args == ["--changes-index"]:
-        return 0 if changes_index(sys.stdin.read()) else 1
+    if args[:1] == ["--changes-index"] and len(args) <= 2:
+        directory = args[1] if len(args) == 2 else None
+        return 0 if changes_index(sys.stdin.read(), directory) else 1
     from_command = args[:1] == ["--command"]
     if from_command:
         args = args[1:]

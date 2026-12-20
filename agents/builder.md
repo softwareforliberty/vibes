@@ -174,8 +174,10 @@ Build each entry in your batch, in the plan's order:
   version. Leave out `scripts/check` and `scripts/check-file`, which every
   rule reads, and the code the rule checks: a change to that is what the
   rule is for, not a change to the rule. Make the patch with `git diff`,
-  or `git add -N` and `git diff` for a new file, then remove the breach
-  itself and never commit it. Commit the patch with its rule. The gate
+  or `git add -N` and `git diff` for a new file, then `git rm --cached`
+  the new file and remove the breach itself, and never commit it. Both
+  steps may run while a commit's gate runs: they change only
+  intent-to-add entries, which never reach the commit. Commit the patch with its rule. The gate
   then runs `bin/rules-bite`, which applies each breach that the commit
   affects to a copy and checks the rule still catches it, checks every
   breach still fits the code, and refuses the commit if one doesn't.
@@ -369,7 +371,9 @@ exception to one, to make it pass on the base's findings.
   commit reports, since the gate stops and refuses a commit whose staged
   files change. A hook refuses staging, and another commit, until a check
   has failed. `git rm` and `git mv` stage too, so delete and move files
-  with plain `rm` and `mv`, and stage them with the next commit.
+  with plain `rm` and `mv`, and stage them with the next commit. The
+  one exception is making a breach patch for a new file: `git add -N`,
+  and `git rm --cached` of a file only so added, go through.
   - **When `watch-gate` reports `FAILED <k>`,** the commit will be
     refused, but the gate goes on, to find any other failure. Fix the one
     reported now, in the working tree, without staging it: reproduce it

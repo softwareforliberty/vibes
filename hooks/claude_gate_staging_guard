@@ -8,7 +8,9 @@
 # would run a second gate beside it. It holds even once a check has
 # failed: the run goes to its end, so one run finds every failure, while
 # the agent fixes each one bin/watch-gate reports in the working tree, and
-# stages the fixes once the commit reports.
+# stages the fixes once the commit reports. Adding or removing only
+# intent-to-add entries, as a new file's breach patch needs, goes
+# through: they never reach the commit, and the gate ignores them.
 
 set -euo pipefail
 
@@ -26,10 +28,11 @@ refuse() {
   exit 2
 }
 
-# Returns 0 when the command may stage something or commit.
+# Returns 0 when the command, run in the directory given, may stage
+# something or commit.
 changes_index() {
   command -v python3 >/dev/null || return 1
-  python3 -I -S "${LIB}/gate_loosening.py" --changes-index <<<"$1"
+  python3 -I -S "${LIB}/gate_loosening.py" --changes-index "$2" <<<"$1"
 }
 
 main() {
@@ -47,7 +50,7 @@ main() {
   [[ "${pid:-}" =~ ^[0-9]+$ ]] || exit 0
   # ps, not kill -0, which fails on another user's process.
   ps -p "${pid}" >/dev/null 2>&1 || exit 0
-  changes_index "${raw}" || exit 0
+  changes_index "${raw}" "${cwd:-${PWD}}" || exit 0
   refuse "a commit's gate is running in ${root}. Staging now, or starting" \
     "another commit, would stop it before it has found every failure." \
     "Fix what bin/watch-gate reports in the working tree, without" \
