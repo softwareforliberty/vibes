@@ -8,6 +8,8 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-20
+
 ### Changed
 
 - **A gate-tree file can name the checks it feeds,** as `# Gate check:
@@ -1232,7 +1234,8 @@ The first versioned release.
 - **A worked example** of a large, unattended run, in
   [`docs/example/`](docs/example/README.md).
 
-[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/softwareforliberty/vibes/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/softwareforliberty/vibes/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/softwareforliberty/vibes/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/softwareforliberty/vibes/compare/v0.10.6...v0.11.0
