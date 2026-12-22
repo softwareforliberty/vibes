@@ -8,6 +8,20 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Changed
+
+- **`scripts/check-file` runs clang-tidy on one translation unit** in
+  C++, Objective-C and Objective-C++ projects: the file written, or one
+  source file that includes a header written, limited to that file's
+  findings. In Solibre, three commits in a row were each refused after
+  about 23 minutes for one clang-tidy finding in a file the builder had
+  just written. The commit-gate skill's template now catches such a
+  finding as the file is written. Clang-tidy across the project stays in
+  the gate.
+- **The file-check hook waits up to 5 minutes** after a write, not 1, so
+  a clang-tidy run, or a shell command that wrote several files, isn't
+  cut off.
+
 ## [0.14.0] - 2026-12-20
 
 ### Changed

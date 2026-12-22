@@ -1043,8 +1043,11 @@ Alongside it, `scripts/check-file` runs the per-file checks, formatting in
 rewrite mode and linting, on the files it's given. The plugin runs it on
 each file an agent writes, with the Write and Edit tools or a shell
 command, except on `spike/*` branches and for the spiker, so a format or
-lint error is fixed straight away rather than at the commit. Type checks
-and tests need the whole project, so they stay in `scripts/check`.
+lint error is fixed straight away rather than at the commit. In C++ and
+Objective-C it runs clang-tidy on the one translation unit, the file
+written or one that includes a header written. Type checks, tests and
+clang-tidy across the project need the whole project, so they stay in
+`scripts/check`.
 
 `scripts/test-one <test>...` runs only the tests it's given, such as a test
 file or a single test function, built and run as the gate runs them. The

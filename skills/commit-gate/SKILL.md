@@ -402,7 +402,8 @@ main "$@"
 
 `scripts/check-file` runs the **per-file** checks from `scripts/check` on
 the files it's given, as paths from the repository root. The plugin's hook
-runs it on each file an agent writes, so it must take a second or two:
+runs it on each file an agent writes, so it must take a second or two,
+or, for one translation unit's clang-tidy, under a minute:
 
 - **Formatting,** in rewrite mode, such as `ruff format <file>` or
   `shfmt -w <file>`. Unlike `scripts/check`, it fixes the formatting rather
@@ -413,9 +414,20 @@ runs it on each file an agent writes, so it must take a second or two:
 - **Spelling,** with `typos --force-exclude --format brief -- <file>`, on
   every file, whatever its kind. `--force-exclude` applies
   `_typos.toml`'s exclusions to a file named.
+- **clang-tidy on one translation unit,** for C++, Objective-C and
+  Objective-C++: the source file written, or, for a header, one source
+  file that includes it, with `--header-filter` limited to that header,
+  using the gate's `.clang-tidy` and compilation database. That takes
+  seconds to a minute, where across a whole project clang-tidy takes the
+  longest of any check, and a finding the gate is first to report costs a
+  whole gate run. Skip a file the database has no command for yet, or a
+  header no source file includes, and skip them all when there's no
+  database: the gate lints them.
 - **Nothing that needs the whole project:** no type checker, tests,
-  coverage or architecture tests. Changing one file can break another, so
-  those stay with `scripts/check`, which runs them on every commit.
+  coverage or architecture tests, and no clang-tidy beyond the one
+  translation unit. Changing one file can break another, such as a header
+  every app includes, so those stay with `scripts/check`, which runs them
+  on every commit.
 - A file no check covers passes. It prints nothing when every check
   passes, and each failing check's output otherwise, and exits non-zero
   when any fails.
@@ -463,6 +475,49 @@ main() {
 }
 
 main "$@"
+```
+
+For C++, add a case that formats the file and lints one translation unit,
+with the compilation database in `build/`:
+
+```bash
+# Prints the source file to lint for the file given: the file itself, or
+# for a header, the first source file that includes it, if the database
+# has a command for it.
+translation_unit() {
+  local path="$1" source
+  case "${path}" in
+    *.h | *.hh | *.hpp)
+      source="$(git grep -l -F -e "/${path##*/}\"" -e "\"${path##*/}\"" \
+        -- '*.cc' '*.cpp' | while IFS= read -r candidate; do
+        grep -q -F -- "/${candidate}\"" build/compile_commands.json \
+          && printf '%s\n' "${candidate}" && break
+      done)" || true
+      ;;
+    *) source="${path}" ;;
+  esac
+  [[ -n "${source}" ]] || return 0
+  grep -q -F -- "/${source}\"" build/compile_commands.json || return 0
+  printf '%s\n' "${source}"
+}
+
+# Lints the translation unit for the file given, reporting only the
+# file's own findings.
+tidy_one() {
+  local path="$1" source
+  [[ -f build/compile_commands.json ]] || return 0
+  source="$(translation_unit "${path}")"
+  [[ -n "${source}" ]] || return 0
+  check clang-tidy --quiet -p build \
+    --header-filter="${path//./\\.}$" "${source}"
+}
+```
+
+```bash
+      *.cc | *.cpp | *.h | *.hh | *.hpp)
+        check clang-format -i -- "${path}"
+        tidy_one "${path}"
+        ;;
 ```
 
 ## Step 4: write scripts/test-one
