@@ -64,8 +64,8 @@ bare_runs() {
     fi
     # A wrapper, its options and a timeout's duration come before the
     # program.
-    while ((i < n)) && [[ "${WRAPPERS}" == *" ${words[i]##*/} "* ||
-      "${words[i]}" == -* || "${words[i]}" =~ ^[0-9.]+[smhd]?$ ]]; do
+    while ((i < n)) && [[ "${WRAPPERS}" == *" ${words[i]##*/} "*
+      || "${words[i]}" == -* || "${words[i]}" =~ ^[0-9.]+[smhd]?$ ]]; do
       ((i += 1))
     done
     ((i < n)) || continue

@@ -63,8 +63,8 @@ waits() {
     read -r -a words <<<"${segment//[(){\}]/ }"
     n="${#words[@]}"
     i=0
-    while ((i < n)) && [[ "${WRAPPERS}" == *" ${words[i]##*/} "* ||
-      "${words[i]}" =~ ${ASSIGNMENT_RE} ]]; do
+    while ((i < n)) && [[ "${WRAPPERS}" == *" ${words[i]##*/} "*
+      || "${words[i]}" =~ ${ASSIGNMENT_RE} ]]; do
       i=$((i + 1))
     done
     ((i < n)) && [[ "${words[i]##*/}" == sleep ]] || continue

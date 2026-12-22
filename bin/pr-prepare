@@ -194,11 +194,11 @@ record_forgejo() {
     2>>"${LOG}" || die "tea couldn't read pull request ${number}"
   while ((page <= MOST_PAGES)); do
     file="${meta}/commits-${page}.json"
-    tea api "/repos/{owner}/{repo}/pulls/${number}/commits?page=${page}&limit=${PAGE_SIZE}&files=false" \
-      >"${file}" 2>>"${LOG}" || {
+    if ! tea api "/repos/{owner}/{repo}/pulls/${number}/commits?page=${page}&limit=${PAGE_SIZE}&files=false" \
+      >"${file}" 2>>"${LOG}"; then
       rm -f -- "${file}"
       break
-    }
+    fi
     # A page shorter than the rest is the last.
     (($(grep -o '"sha":' "${file}" | wc -l) >= PAGE_SIZE)) || break
     page=$((page + 1))

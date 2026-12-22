@@ -67,11 +67,11 @@ shellcheck_wizard() {
       return 1
     }
   elif command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
-    output="$(docker run --rm -v "$(dirname -- "${wizard}"):/mnt:ro" \
-      "${SHELLCHECK_IMAGE}" "/mnt/$(basename -- "${wizard}")" 2>&1)" || {
+    if ! output="$(docker run --rm -v "$(dirname -- "${wizard}"):/mnt:ro" \
+      "${SHELLCHECK_IMAGE}" "/mnt/$(basename -- "${wizard}")" 2>&1)"; then
       printf 'SHELLCHECK PROBLEMS\n%s\n' "${output}"
       return 1
-    }
+    fi
   else
     printf 'SHELLCHECK NOT AVAILABLE\n'
     return 0
