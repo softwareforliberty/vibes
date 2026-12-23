@@ -18,6 +18,12 @@ guides behave, and says so under **Changed**.
   just written. The commit-gate skill's template now catches such a
   finding as the file is written. Clang-tidy across the project stays in
   the gate.
+- **`.vibes-entry-points` can name a `quick` script,** which runs the
+  gate's quick checks and boundary rules in one go, and the builder then
+  runs it once before each commit instead of picking checks from the last
+  run's log. In Solibre a builder ran 9 checks it picked, missed a
+  boundary rule, and the gate refused the commit 25 minutes in. `quick`
+  has no default.
 - **The file-check hook waits up to 5 minutes** after a write, not 1, so
   a clang-tidy run, or a shell command that wrote several files, isn't
   cut off.

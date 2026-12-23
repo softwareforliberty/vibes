@@ -9,11 +9,14 @@
 #   test-one    scripts/by-hand/run-named-tests.bash
 #   audit       scripts/on-audit/audit.bash
 #   cleanup     scripts/on-worktree-removal/remove-instance.bash
+#   quick       scripts/on-commit/quick.bash
 #   gate-tree   scripts/on-commit/ scripts/lib/
 #
 # Each job runs the script its line names, from the repository's root, or,
 # without a line or the file, its default: scripts/check, scripts/check-file,
-# scripts/test-one, scripts/audit and scripts/check-cleanup. gate-tree names
+# scripts/test-one, scripts/audit and scripts/check-cleanup. quick, the
+# gate's quick checks in one run for the builder before each commit, has no
+# default: without a line, the project has none. gate-tree names
 # the files and folders, besides the gate's and file-check's scripts and this
 # file, whose changes change the gate. A line naming an unknown job, a job
 # named twice, a path outside the repository, or a script that isn't an
@@ -23,10 +26,10 @@
 # so they all agree.
 
 readonly ENTRY_POINTS_FILE=".vibes-entry-points"
-readonly ENTRY_POINTS_JOBS="gate file-check test-one audit cleanup"
+readonly ENTRY_POINTS_JOBS="gate file-check test-one audit cleanup quick"
 readonly ENTRY_POINTS_TREE="gate-tree"
 
-# Prints a job's default script.
+# Prints a job's default script, or nothing for quick, which has none.
 entry_points::default() {
   case "$1" in
     gate) echo scripts/check ;;
@@ -34,6 +37,7 @@ entry_points::default() {
     test-one) echo scripts/test-one ;;
     audit) echo scripts/audit ;;
     cleanup) echo scripts/check-cleanup ;;
+    quick) ;;
     *) return 1 ;;
   esac
 }

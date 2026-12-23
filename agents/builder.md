@@ -296,8 +296,13 @@ exception to one, to make it pass on the base's findings.
   them before you go on. Use the shell to run things, not to write code.
 - **Run the gate's quick checks before each commit,** so the gate's full
   run passes the first time, and a refusal for a line rule, a secret or a
-  type costs seconds, not a whole run. Read `scripts/check` once, and the
-  seconds each check took in the last gate run's log,
+  type costs seconds, not a whole run. When
+  `"${CLAUDE_PLUGIN_ROOT}/bin/entry-point" quick`, run from the root,
+  prints a script, run that script once, quietly, after staging
+  everything, instead of choosing checks as below: it runs all the
+  project's quick checks and boundary rules in one go. Otherwise read
+  `scripts/check` once, and the seconds each check took in the last gate
+  run's log,
   `.vibes/commit-gate/check.log` here or in the main checkout, such as
   `ok: secrets (1 s)`, or in an earlier run's, `check.log.1` to
   `check.log.5`, when the last stopped at its first failed check. Before each commit, run each check that took

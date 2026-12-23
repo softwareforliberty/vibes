@@ -730,12 +730,19 @@ file-check  scripts/on-file-write/check-one-file.bash
 test-one    scripts/by-hand/run-named-tests.bash
 audit       scripts/on-audit/audit.bash
 cleanup     scripts/on-worktree-removal/remove-instance.bash
+quick       scripts/on-commit/quick.bash
 gate-tree   scripts/on-commit/ scripts/lib/
 ```
 
 A job without a line keeps its name here: `gate` is `scripts/check`,
 `file-check` `scripts/check-file`, `test-one` `scripts/test-one`, `audit`
-`scripts/audit` and `cleanup` `scripts/check-cleanup`. Without the file,
+`scripts/audit` and `cleanup` `scripts/check-cleanup`. `quick` has no
+default: it names a script that runs, in one go and in seconds, every
+check of the gate that's quick, such as formatting, the line rules and
+the boundary rules, over what differs from `HEAD`, and the builder runs it
+before each commit instead of picking checks from the last run's log.
+Name one when the gate has such a mode, such as a script that runs
+`exec scripts/on-commit/gate.bash --only quick "$@"`. Without the file,
 every job does, so write it only for a project whose scripts are
 elsewhere. Each script takes the same arguments and prints the same lines
 as this skill says of the one it stands for. `gate-tree` names the files

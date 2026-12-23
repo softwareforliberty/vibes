@@ -962,6 +962,8 @@ Once it exists, the gate:
   `scripts/audit` and `scripts/check-cleanup`; its `gate-tree` line names
   the rest of the gate, such as the libraries the gate sources, so a
   change to them is noted as a change to the gate, as one to the file is.
+  Its `quick` line names a script that runs the gate's quick checks in
+  one go, which the builder then runs before each commit.
   The commit-gate skill's "Naming the scripts" section says how
 - runs `scripts/check` before each commit, and blocks the commit if it fails,
   showing the first and last lines of each failed check's output and

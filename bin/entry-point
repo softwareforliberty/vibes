@@ -5,15 +5,16 @@
 #
 #   entry-point <job> [<dir>]     the job's script, as a path from the root
 #                                 of the repository holding <dir>, or here
-#   entry-point --all [<dir>]     each job and its script, one a line, then
+#   entry-point --all [<dir>]     each job with a script and the script, then
 #                                 "gate-tree" and its paths, when named
 #   entry-point --gate [<dir>]    each path whose change changes the gate
 #   entry-point --form            checks only the form of a file's text, read
 #                                 on stdin, and prints its lines
 #
-# The jobs are gate, file-check, test-one, audit and cleanup; their
-# defaults are scripts/check, scripts/check-file, scripts/test-one,
-# scripts/audit and scripts/check-cleanup. hooks/lib/entry_points.sh says
+# The jobs are gate, file-check, test-one, audit, cleanup and quick; the
+# first five's defaults are scripts/check, scripts/check-file,
+# scripts/test-one, scripts/audit and scripts/check-cleanup, and quick has
+# none, so it prints nothing for a project that names no quick script. hooks/lib/entry_points.sh says
 # what the file holds. Run a job's script from the repository's root, such
 # as "$(entry-point test-one)" tests/x.bats.
 #
@@ -42,12 +43,14 @@ root_of() {
   printf '%s\n' "${root}"
 }
 
-# Prints each job and its script, then gate-tree and its paths, when named.
+# Prints each job that has a script and its script, then gate-tree and its
+# paths, when named.
 all() {
-  local root="$1" lines job
+  local root="$1" lines job script
   lines="$(entry_points::read "${root}")" || return 1
   for job in ${ENTRY_POINTS_JOBS}; do
-    printf '%s %s\n' "${job}" "$(entry_points::pick "${job}" <<<"${lines}")"
+    script="$(entry_points::pick "${job}" <<<"${lines}")"
+    [[ -z "${script}" ]] || printf '%s %s\n' "${job}" "${script}"
   done
   if [[ $'\n'"${lines}" == *$'\n'"${ENTRY_POINTS_TREE} "* ]]; then
     printf '%s %s\n' "${ENTRY_POINTS_TREE}" \

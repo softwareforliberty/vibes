@@ -108,6 +108,17 @@ class EntryPointTest(unittest.TestCase):
             self.out("--all").endswith("gate-tree scripts/on-commit/ scripts/lib\n")
         )
 
+    def test_quick_has_no_default(self) -> None:
+        # A project names its quick checks' script, or has none.
+        self.assertEqual(self.out("quick"), "")
+        self.script("scripts/on-commit/quick.bash")
+        self.entry_points("quick scripts/on-commit/quick.bash\n")
+        self.assertEqual(self.out("quick"), "scripts/on-commit/quick.bash\n")
+        self.assertEqual(
+            self.out("--all"), DEFAULTS + "quick scripts/on-commit/quick.bash\n"
+        )
+        self.assertNotIn("quick", self.out("--gate"))
+
     def test_from_another_folder(self) -> None:
         other = os.path.realpath(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, other)
