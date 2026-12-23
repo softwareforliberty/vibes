@@ -24,6 +24,10 @@ guides behave, and says so under **Changed**.
   run's log. In Solibre a builder ran 9 checks it picked, missed a
   boundary rule, and the gate refused the commit 25 minutes in. `quick`
   has no default.
+- **The gate keeps each refused run's output** in
+  `.vibes/commit-gate/refused/`, the newest 20, named for when it ended
+  and the branch. The six rotating logs lost why each commit was refused
+  within hours in a busy Solibre vibe.
 - **The file-check hook waits up to 5 minutes** after a write, not 1, so
   a clang-tidy run, or a shell command that wrote several files, isn't
   cut off.

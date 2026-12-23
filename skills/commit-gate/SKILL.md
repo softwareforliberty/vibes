@@ -60,6 +60,9 @@ for the script the project names.
    `==> <name> failed` line, or the run's last 60 lines when no line
    names one. It keeps all of it in `.vibes/commit-gate/check.log`, and
    the five runs before in `check.log.1` to `check.log.5`, newest first.
+   Each refused run's output is kept too, in
+   `.vibes/commit-gate/refused/<date>-<time>-<n>-<branch>.log`, the
+   newest 20, so why each commit was refused outlasts the rotating logs.
    Each run adds a line to `.vibes/commit-gate/runs.log`, with when it
    ended, the branch, whether it checked a copy or the checkout, full or
    static, its seconds and whether it passed.

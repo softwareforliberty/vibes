@@ -967,8 +967,9 @@ Once it exists, the gate:
   The commit-gate skill's "Naming the scripts" section says how
 - runs `scripts/check` before each commit, and blocks the commit if it fails,
   showing the first and last lines of each failed check's output and
-  keeping all of it in `.vibes/commit-gate/check.log`, and the five runs
-  before in `check.log.1` to `.5`; while it runs, `bin/watch-gate`
+  keeping all of it in `.vibes/commit-gate/check.log`, the five runs
+  before in `check.log.1` to `.5`, and each of the last 20 refused runs
+  in `.vibes/commit-gate/refused/`; while it runs, `bin/watch-gate`
   reports each failed check as it comes, and a `# Gate: fail-fast` line
   stops it at the first; for a commit of documents only, such as
   a spec or a license file, it runs `scripts/check --static`, without the

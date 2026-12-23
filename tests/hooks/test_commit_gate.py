@@ -1787,6 +1787,58 @@ class KeptLogsTest(unittest.TestCase):
         )
 
 
+class RefusedLogsTest(unittest.TestCase):
+    """Each refused run's output is kept in refused/, apart from the
+    rotating logs, the newest 20 of them."""
+
+    setUp = CopyTest.setUp
+    git = DocsOnlyTest.git
+    write = DocsOnlyTest.write
+    gate = FailFastTest.gate
+
+    def refused(self) -> list[str]:
+        folder = os.path.join(self.repo, ".vibes", "commit-gate", "refused")
+        if not os.path.isdir(folder):
+            return []
+        texts = []
+        for name in sorted(os.listdir(folder)):
+            with open(os.path.join(folder, name), encoding="utf-8") as stream:
+                texts.append(stream.read())
+        return texts
+
+    def test_keeps_each_refused_run_and_not_a_passed_one(self) -> None:
+        count = os.path.join(self.repo, ".git", "count")
+        for result in ("exit 1", "exit 1", "exit 0", "exit 1"):
+            self.gate(
+                "",
+                f'n=$(($(cat "{count}" 2>/dev/null || echo 0) + 1))\n'
+                f'echo "$n" > "{count}"; echo "run $n"; {result}\n',
+            )
+        self.assertEqual(self.refused(), ["run 1\n", "run 2\n", "run 4\n"])
+
+    def test_keeps_the_newest_twenty(self) -> None:
+        folder = os.path.join(self.repo, ".vibes", "commit-gate", "refused")
+        os.makedirs(folder)
+        # As the gate would have left it, so the folder isn't a change.
+        with open(
+            os.path.join(self.repo, ".vibes", ".gitignore"), "w", encoding="utf-8"
+        ) as stream:
+            stream.write("*\n")
+        for i in range(20):
+            with open(
+                os.path.join(folder, f"20000101-0000{i:02d}-old.log"),
+                "w",
+                encoding="utf-8",
+            ) as stream:
+                stream.write(f"old {i}\n")
+        self.gate("", 'echo "new run"; exit 1\n')
+        texts = self.refused()
+        self.assertEqual(len(texts), 20)
+        self.assertNotIn("old 0\n", texts)
+        self.assertEqual(texts[0], "old 1\n")
+        self.assertEqual(texts[-1], "new run\n")
+
+
 class FailedChecksShownTest(unittest.TestCase):
     """A failed run shows the first and last lines of each failed check's
     output, rather than only the run's last lines."""

@@ -64,6 +64,11 @@ readonly GATE_FAILED_CHECK_TAIL=50
 # runs before it are kept: check.log.1, the one before, to check.log.5.
 readonly GATE_LOG=".vibes/commit-gate/check.log"
 readonly GATE_LOGS_KEPT=5
+# Where each refused run's whole output is kept too, as
+# <date>-<time>-<n>-<branch>.log, the newest GATE_REFUSED_KEPT of them, so
+# why each commit was refused outlasts the rotating logs on a busy day.
+readonly GATE_REFUSED_DIR=".vibes/commit-gate/refused"
+readonly GATE_REFUSED_KEPT=20
 # A failed check's line, as the commit-gate skill's check function prints
 # it, perhaps after the time: the first ends a run with "# Gate:
 # fail-fast". GATE_REPORTED_RE also matches the variants other scripts
@@ -821,6 +826,31 @@ gate::save_output() {
   cp -- "${GATE_OUTPUT_FILE}" "${GATE_LOG}"
 }
 
+# Keeps a refused run's whole output, in GATE_OUTPUT_FILE, in
+# GATE_REFUSED_DIR, named for when it ended and the branch, and removes
+# the oldest once more than GATE_REFUSED_KEPT are kept.
+gate::save_refused() {
+  local stamp branch n=1 path
+  local -a kept
+  gate::log_folder || return 1
+  mkdir -p -- "${GATE_REFUSED_DIR}" || return 1
+  stamp="$(date '+%Y%m%d-%H%M%S')"
+  branch="$(git symbolic-ref --quiet --short HEAD || echo detached)"
+  branch="${branch//\//-}"
+  while [[ -n "$(find "${GATE_REFUSED_DIR}" -name "${stamp}-${n}-*" \
+    -print -quit)" ]]; do
+    n=$((n + 1))
+  done
+  cp -- "${GATE_OUTPUT_FILE}" \
+    "${GATE_REFUSED_DIR}/${stamp}-${n}-${branch}.log" || return 1
+  kept=()
+  while IFS= read -r path; do
+    kept+=("${path}")
+  done < <(find "${GATE_REFUSED_DIR}" -maxdepth 1 -name '*.log' | sort)
+  ((${#kept[@]} > GATE_REFUSED_KEPT)) || return 0
+  rm -f -- "${kept[@]:0:${#kept[@]}-GATE_REFUSED_KEPT}"
+}
+
 # Adds a line for a run to .vibes/commit-gate/runs.log: when it ended, the
 # branch, where and how it checked, its seconds and its result, so a slow
 # or failing gate shows at a glance.
@@ -955,6 +985,7 @@ gate::copy_checks() {
 gate::finish_check() {
   local status="$1"
   gate::save_output || true
+  ((status == 0)) || gate::save_refused || true
   ((status == 0)) || gate::report_failure "${GATE_OUTPUT_FILE}"
   gate::stop_check
   ((status == 0))
