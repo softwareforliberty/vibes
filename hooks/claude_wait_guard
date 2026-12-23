@@ -7,6 +7,12 @@
 # bin/watch-gate reports a running commit's failures, so a sleep only
 # holds the agent's turn and learns nothing. Shorter sleeps, a sleep in
 # the background, and the main agent and other tools are left alone.
+#
+# It also refuses, in either mode, pgrep -f or pkill -f with a pattern
+# that matches the command's own text: the shell running the command has
+# all of it on its command line, so the search always finds that shell,
+# and a loop waiting on it never ends that way. A pattern written not to
+# match itself, such as '[g]it commit', or one in a variable, goes through.
 
 set -euo pipefail
 
@@ -24,6 +30,11 @@ readonly SLEEP_RE='(^|[[:space:];&|({])sleep[[:space:]]'
 readonly LENGTH_RE='^([0-9]+)(\.[0-9]*)?([smhd]?)$'
 # A variable set before a command, as in JOBS=2 make.
 readonly ASSIGNMENT_RE='^[A-Za-z_][A-Za-z0-9_]*='
+# A process search on the full command line, with its quoted text gone,
+# and in the raw command with its pattern: its options, then the pattern,
+# quoted with " or ', or bare.
+readonly SEARCH_RE='(^|[[:space:];&|({])(pgrep|pkill)[[:space:]]+(-[A-Za-z]+[[:space:]]+)*-[A-Za-z]*f'
+readonly PATTERN_RE='(^|[[:space:];&|({])(pgrep|pkill)[[:space:]]+((-[A-Za-z]+[[:space:]]+)*)("([^"]*)"|'"'"'([^'"'"']*)'"'"'|([^[:space:];&|)]+))'
 
 # Blocks the call with a reason the agent sees.
 refuse() {
@@ -74,18 +85,44 @@ waits() {
   return 1
 }
 
+# Returns 0 when the command, given raw and with its quoted text stripped,
+# runs pgrep -f or pkill -f with a pattern that matches the command's own
+# text.
+finds_itself() {
+  local raw="$1" stripped="$2" rest pattern
+  [[ "${stripped}" =~ ${SEARCH_RE} ]] || return 1
+  rest="${raw}"
+  while [[ "${rest}" =~ ${PATTERN_RE} ]]; do
+    rest="${rest#*"${BASH_REMATCH[0]}"}"
+    [[ "${BASH_REMATCH[3]}" == *-*f* ]] || continue
+    pattern="${BASH_REMATCH[6]}${BASH_REMATCH[7]}${BASH_REMATCH[8]}"
+    [[ -n "${pattern}" && "${pattern}" != *'$'* ]] || continue
+    grep -qE -- "${pattern}" <<<"${raw}" 2>/dev/null && return 0
+  done
+  return 1
+}
+
 main() {
-  local input agent raw background
+  local input agent raw stripped background
   hook::read_input "$0"
   input="${HOOK_INPUT}"
   [[ "$(hook::json_field "${input}" '.tool_name')" == Bash ]] || exit 0
   agent="$(hook::json_field "${input}" '.agent_type')"
   [[ "${agent}" == vibes:* || "${agent}" == vibes-* ]] || exit 0
-  background="$(hook::json_field "${input}" '.tool_input.run_in_background')"
-  [[ "${background}" != true ]] || exit 0
   raw="$(hook::json_field "${input}" '.tool_input.command')"
   [[ -n "${raw}" ]] || exit 0
-  waits "$(hook::strip_text <<<"${raw}")" || exit 0
+  stripped="$(hook::strip_text <<<"${raw}")"
+  if finds_itself "${raw}" "${stripped}"; then
+    refuse "pgrep -f or pkill -f with a pattern your own command contains" \
+      "matches the shell running that command, so it always finds a" \
+      "process, and pkill would kill that shell. Wait on a pid, with wait" \
+      "or kill -0, or on what you're waiting for, such as the commit in" \
+      "git log, or write the pattern so it can't match itself, such as" \
+      "'[g]it commit'."
+  fi
+  background="$(hook::json_field "${input}" '.tool_input.run_in_background')"
+  [[ "${background}" != true ]] || exit 0
+  waits "${stripped}" || exit 0
   refuse "don't wait by sleeping, or by a loop that sleeps: it holds your" \
     "turn and learns nothing. Run what you're waiting for in the shell's" \
     "background mode and end your turn saying what you're waiting for:" \

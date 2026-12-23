@@ -356,7 +356,11 @@ exception to one, to make it pass on the base's findings.
   start a process yourself with `&`, `nohup` or `setsid` to run on after
   your command returns: if that process dies, nothing tells you, and you
   wait forever. Any other wait gets a deadline, and when it passes,
-  report what you were waiting for.
+  report what you were waiting for. Wait on a pid, or on what you're
+  waiting for, such as the commit landing in `git log`, never on
+  `pgrep -f` of text your own command contains: the shell running it has
+  that text on its command line, so the search always finds it, and a
+  hook refuses it.
 - **Keep track of the checks you start.** Never filter a check's
   progress or time lines out of its output, such as with `grep -v`:
   they show it's still working. Never judge whether a check is still

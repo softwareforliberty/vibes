@@ -28,6 +28,11 @@ guides behave, and says so under **Changed**.
   `.vibes/commit-gate/refused/`, the newest 20, named for when it ended
   and the branch. The six rotating logs lost why each commit was refused
   within hours in a busy Solibre vibe.
+- **The wait hook refuses a process search that finds its own shell:**
+  `pgrep -f` or `pkill -f` from a vibes agent, in either mode, with a
+  pattern the command's own text matches. A Solibre builder's wait loop
+  on `pgrep -f "git commit"` could never end that way. A pattern such as
+  `[g]it commit`, which can't match itself, goes through.
 - **The file-check hook waits up to 5 minutes** after a write, not 1, so
   a clang-tidy run, or a shell command that wrote several files, isn't
   cut off.

@@ -836,7 +836,9 @@ The plugin provides:
   agents that sleeps for 30 seconds or more in the foreground, or polls in
   a loop that sleeps: a command run in the background reports when it
   ends, and `bin/watch-gate` reports a running commit's failures, so a
-  sleep only holds the agent's turn.
+  sleep only holds the agent's turn. It also refuses `pgrep -f` or
+  `pkill -f` with a pattern the command's own text matches, in either
+  mode, since the search always finds the shell running it.
 - **The guide check hook.** The first time an agent, or each subagent, writes a
   kind of file in a conversation without having read its guide, it names the
   guide for it, and warns when the project's gate doesn't check that guide yet.
