@@ -6,6 +6,7 @@ scripts/check --static, and any other commit runs all of it.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -1155,6 +1156,141 @@ class HeavySlotGateTest(unittest.TestCase):
         self.assertGreater(time.monotonic() - started, 1)
         self.assertIn("the commit gate in", result.stderr)
         self.assertIn("waits for one of 1 slots", result.stderr)
+
+
+class QuickBeforeSlotTest(unittest.TestCase):
+    """With every slot for heavy runs taken, the gate runs the project's
+    quick script first, and refuses at once when it fails, rather than
+    waiting for a slot to be refused by a check that takes seconds."""
+
+    setUp = CopyTest.setUp
+    git = DocsOnlyTest.git
+    write = DocsOnlyTest.write
+
+    def env(self) -> dict[str, str]:
+        env = {
+            **os.environ,
+            "VIBES_HEAVY_SLOTS": "1",
+            "VIBES_HEAVY_POLL_SECONDS": "0.2",
+            "RAN_LOG": os.path.join(self.repo, ".git", "ran.log"),
+        }
+        env.pop("VIBES_HEAVY_SLOT", None)
+        return env
+
+    def hold_slot(self, seconds: int) -> None:
+        """Holds the only slot, with an audit, for the seconds given."""
+        env = self.env()
+        tool = os.path.join(ROOT, "bin", "heavy-slot")
+        holder = subprocess.Popen(
+            [tool, "run", "audit", "--", "sleep", str(seconds)],
+            cwd=self.repo,
+            env=env,
+            start_new_session=True,
+        )
+        self.addCleanup(holder.wait)
+        self.addCleanup(self.stop_group, holder)
+        deadline = time.monotonic() + 5
+        while (
+            "audit"
+            not in subprocess.run(
+                [tool, "list"], cwd=self.repo, env=env, capture_output=True, text=True
+            ).stdout
+        ):
+            self.assertLess(time.monotonic(), deadline)
+            time.sleep(0.05)
+
+    @staticmethod
+    def stop_group(holder: subprocess.Popen) -> None:
+        """Stops a holder's whole process group while it runs, since bash
+        puts off its trap until its sleep ends."""
+        if holder.poll() is None:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(holder.pid, signal.SIGTERM)
+
+    def stage_scripts(self, quick: str, *, copy: bool = True) -> None:
+        """Stages a scripts/check that logs "full", and a quick script,
+        named in .vibes-entry-points, that logs "quick" and does `quick`."""
+        self.write(
+            "scripts/check",
+            "#!/bin/sh\n# Guides: languages/SH\n"
+            + ("# Gate: copy\n" if copy else "")
+            + 'echo full >>"${RAN_LOG}"\n',
+        )
+        self.write(
+            "scripts/quick",
+            '#!/bin/sh\n# Guides: languages/SH\necho quick >>"${RAN_LOG}"\n' + quick,
+        )
+        os.chmod(os.path.join(self.repo, "scripts", "quick"), 0o755)
+        self.write(".vibes-entry-points", "quick scripts/quick\n")
+        self.git("add", "scripts/check", "scripts/quick", ".vibes-entry-points")
+
+    def gate(self) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [HOOK], cwd=self.repo, capture_output=True, text=True, env=self.env()
+        )
+
+    def ran(self) -> list[str]:
+        try:
+            with open(self.env()["RAN_LOG"], encoding="utf-8") as stream:
+                return stream.read().splitlines()
+        except FileNotFoundError:
+            return []
+
+    def runs_log(self) -> list[str]:
+        path = os.path.join(self.repo, ".vibes", "commit-gate", "runs.log")
+        with open(path, encoding="utf-8") as stream:
+            return stream.read().splitlines()
+
+    def test_a_failed_quick_check_refuses_without_waiting(self) -> None:
+        self.hold_slot(60)
+        self.stage_scripts("echo '==> api docs failed (0 s)'\nexit 1\n")
+        started = time.monotonic()
+        result = self.gate()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertLess(time.monotonic() - started, 30)
+        self.assertEqual(self.ran(), ["quick"])
+        self.assertIn("api docs failed", result.stderr)
+        self.assertNotIn("waits for one of", result.stderr)
+        (line,) = self.runs_log()
+        self.assertRegex(line, r" main copy quick \d+s blocked$")
+        refused = os.path.join(self.repo, ".vibes", "commit-gate", "refused")
+        (kept,) = os.listdir(refused)
+        with open(os.path.join(refused, kept), encoding="utf-8") as stream:
+            self.assertIn("api docs failed", stream.read())
+
+    def test_a_passing_quick_check_then_waits_for_the_slot(self) -> None:
+        self.hold_slot(2)
+        self.stage_scripts("")
+        result = self.gate()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.ran(), ["quick", "full"])
+        self.assertIn("waits for one of 1 slots", result.stderr)
+        (line,) = self.runs_log()
+        self.assertRegex(line, r" main copy full \d+s passed$")
+
+    def test_runs_in_the_checkout_too(self) -> None:
+        self.hold_slot(60)
+        self.stage_scripts("exit 1\n", copy=False)
+        result = self.gate()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.ran(), ["quick"])
+        (line,) = self.runs_log()
+        self.assertRegex(line, r" main checkout quick \d+s blocked$")
+
+    def test_a_free_slot_skips_the_quick_script(self) -> None:
+        self.stage_scripts("exit 1\n")
+        result = self.gate()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.ran(), ["full"])
+
+    def test_without_a_quick_script_it_just_waits(self) -> None:
+        self.hold_slot(2)
+        self.stage_scripts("")
+        self.write(".vibes-entry-points", "# none\n")
+        self.git("add", ".vibes-entry-points")
+        result = self.gate()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.ran(), ["full"])
 
 
 class KeptCopyTest(unittest.TestCase):

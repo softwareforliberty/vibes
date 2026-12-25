@@ -965,7 +965,9 @@ Once it exists, the gate:
   the rest of the gate, such as the libraries the gate sources, so a
   change to them is noted as a change to the gate, as one to the file is.
   Its `quick` line names a script that runs the gate's quick checks in
-  one go, which the builder then runs before each commit.
+  one go, which the builder then runs before each commit, and which the
+  gate runs first when every slot for heavy runs is taken, refusing at
+  once if it fails rather than waiting for a slot.
   The commit-gate skill's "Naming the scripts" section says how
 - runs `scripts/check` before each commit, and blocks the commit if it fails,
   showing the first and last lines of each failed check's output and
@@ -977,9 +979,10 @@ Once it exists, the gate:
   a spec or a license file, it runs `scripts/check --static`, without the
   tests
 - adds a line for each run to `.vibes/commit-gate/runs.log`, with when it
-  ended, the branch, whether it checked a copy or the checkout, full or
-  static, its seconds and whether it passed, so a gate that has grown slow
-  shows at a glance
+  ended, the branch, whether it checked a copy or the checkout, full,
+  static or `quick` (refused by the quick script before a slot was free),
+  its seconds and whether it passed, so a gate that has grown slow shows
+  at a glance
 - refuses to commit while there are unstaged changes or untracked files, so
   the checks test exactly what's being committed, and refuses it too when
   a file changes while the checks run, such as an edit made while a slow

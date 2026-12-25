@@ -101,11 +101,13 @@ heavy::prune() {
   printf '%s' "${kept}" >"${dir}/holders"
 }
 
-# Takes a slot for a heavy run, named by what, waiting while every slot is
-# taken. Says once, on stderr, what it's waiting for. Does nothing when
-# runs don't wait, or this run is inside one that holds a slot.
-heavy::acquire() {
-  local what="$1" count dir holders said=0 began="${SECONDS}"
+# Prints how many slots there are and their folder, made if need be, as
+# "<count> <folder>", or nothing when this run needn't take one: runs
+# don't wait, this run holds one already, or it runs inside a run that
+# holds one.
+heavy::setup() {
+  local count dir
+  [[ -z "${HEAVY_HOLDER}" ]] || return 0
   count="$(heavy::count)"
   [[ -n "${count}" ]] || return 0
   dir="$(heavy::dir)" || return 0
@@ -114,20 +116,34 @@ heavy::acquire() {
     && grep -q "^${VIBES_HEAVY_SLOT} " "${dir}/holders" 2>/dev/null; then
     return 0
   fi
-  while :; do
-    heavy::lock "${dir}"
-    heavy::prune "${dir}"
-    holders=0
-    [[ ! -f "${dir}/holders" ]] || holders="$(wc -l <"${dir}/holders")"
-    if ((holders < count)); then
-      printf '%s %s %s\n' "${BASHPID}" "${what}" "${PWD}" >>"${dir}/holders"
-      heavy::unlock "${dir}"
-      HEAVY_HOLDER="${BASHPID}"
-      export VIBES_HEAVY_SLOT="${BASHPID}"
-      ((! said)) || printf 'vibes: %s has a slot after %d s\n' \
-        "${what}" "$((SECONDS - began))" >&2
-      return 0
-    fi
+  printf '%s %s\n' "${count}" "${dir}"
+}
+
+# Takes one of the count of slots given in the folder given, for the run
+# named, when one is free. Returns 1, with the lock on the holders' file
+# still held, when every slot is taken, so the caller can read the file
+# as it stands before it unlocks it.
+heavy::take() {
+  local what="$1" count="$2" dir="$3" holders=0
+  heavy::lock "${dir}"
+  heavy::prune "${dir}"
+  [[ ! -f "${dir}/holders" ]] || holders="$(wc -l <"${dir}/holders")"
+  ((holders < count)) || return 1
+  printf '%s %s %s\n' "${BASHPID}" "${what}" "${PWD}" >>"${dir}/holders"
+  heavy::unlock "${dir}"
+  HEAVY_HOLDER="${BASHPID}"
+  export VIBES_HEAVY_SLOT="${BASHPID}"
+}
+
+# Takes a slot for a heavy run, named by what, waiting while every slot is
+# taken. Says once, on stderr, what it's waiting for. Does nothing when
+# runs don't wait, or this run holds a slot or is inside one that does.
+heavy::acquire() {
+  local what="$1" setup count dir said=0 began="${SECONDS}"
+  setup="$(heavy::setup)"
+  [[ -n "${setup}" ]] || return 0
+  read -r count dir <<<"${setup}"
+  until heavy::take "${what}" "${count}" "${dir}"; do
     if ((! said)); then
       printf 'vibes: %s waits for one of %d slots for heavy runs, held by:\n' \
         "${what}" "${count}" >&2
@@ -137,6 +153,20 @@ heavy::acquire() {
     heavy::unlock "${dir}"
     sleep "${HEAVY_POLL_SECONDS}"
   done
+  ((! said)) || printf 'vibes: %s has a slot after %d s\n' \
+    "${what}" "$((SECONDS - began))" >&2
+}
+
+# Takes a slot for a heavy run, named by what, as heavy::acquire does, but
+# never waits: returns 1, holding nothing, when every slot is taken.
+heavy::try_acquire() {
+  local what="$1" setup count dir
+  setup="$(heavy::setup)"
+  [[ -n "${setup}" ]] || return 0
+  read -r count dir <<<"${setup}"
+  heavy::take "${what}" "${count}" "${dir}" && return 0
+  heavy::unlock "${dir}"
+  return 1
 }
 
 # Gives back the slot heavy::acquire took. Safe to run more than once.

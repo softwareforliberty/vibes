@@ -64,8 +64,9 @@ for the script the project names.
    `.vibes/commit-gate/refused/<date>-<time>-<n>-<branch>.log`, the
    newest 20, so why each commit was refused outlasts the rotating logs.
    Each run adds a line to `.vibes/commit-gate/runs.log`, with when it
-   ended, the branch, whether it checked a copy or the checkout, full or
-   static, its seconds and whether it passed.
+   ended, the branch, whether it checked a copy or the checkout, full,
+   static or `quick` (refused by the quick script before a slot was
+   free), its seconds and whether it passed.
    It blocks the commit too when a file changes while the checks run,
    unless they run in a copy, as [Checking a copy](#checking-a-copy) says.
    For a commit of documents only, such as a spec, it runs
@@ -744,7 +745,8 @@ default: it names a script that runs, in one go and in seconds, every
 check of the gate that's quick, such as formatting, the line rules and
 the boundary rules, over what differs from `HEAD`, and the builder runs it
 before each commit instead of picking checks from the last run's log.
-Name one when the gate has such a mode, such as a script that runs
+The gate runs it too, first, when every slot for heavy runs is taken, as
+[Sharing the machine](#sharing-the-machine) says. Name one when the gate has such a mode, such as a script that runs
 `exec scripts/on-commit/gate.bash --only quick "$@"`. Without the file,
 every job does, so write it only for a project whose scripts are
 elsewhere. Each script takes the same arguments and prints the same lines
@@ -942,7 +944,12 @@ repository's shared git folder, as many as `.vibes/capacity.json`'s
 `builders`, from `bin/capacity`, or `VIBES_HEAVY_SLOTS` says. A run
 that finds them all taken waits, and says which runs hold them; a
 commit's gate waits live and beating, so `bin/watch-gate` and a watch on
-the checkout know it's there. A run started inside one that holds a slot,
+the checkout know it's there. Before a commit's gate waits, it runs the
+project's `quick` script, when `.vibes-entry-points` names one, in the
+copy or the checkout it checks, and refuses the commit at once when that
+fails, so a commit a check of seconds would refuse doesn't wait many
+minutes for a slot first. With a slot free, it skips that step, since the
+full run starts at once. A run started inside one that holds a slot,
 such as an audit's own `check-all`, runs in its slot. With no capacity
 measured and no `VIBES_HEAVY_SLOTS`, nothing waits. `scripts/test-one`
 takes no slot: a single test is light, and runs beside anything.

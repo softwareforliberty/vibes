@@ -145,6 +145,10 @@ readonly GATE_BREACH_JOBS=2
 GATE_OUTPUT_FILE=""
 GATE_STOPPED_FILE=""
 GATE_LIVE_FILE=""
+# The quick script, as .vibes-entry-points names it, and "quick" once it
+# refuses the commit before the gate waits for a slot (gate::quick_first).
+GATE_QUICK_SCRIPT=""
+GATE_REFUSED_BY=""
 
 # The variables that point git at a repository, an index or its objects.
 # scripts/check runs without them, so the git commands in a project's tests
@@ -550,7 +554,9 @@ gate::stopped_early() {
 # subshell, so the trap sees both groups and a signal ends the wait at once.
 # Live and beating, it first waits for a slot for heavy runs
 # (hooks/lib/heavy_slots.sh), then starts proving the breaches beside the
-# check (gate::start_breaches).
+# check (gate::start_breaches). When every slot is taken, it runs the
+# project's quick script first (gate::quick_first), and returns its status
+# at once when that fails, without waiting.
 # Arguments:
 #   copy or checkout, then the arguments for scripts/check.
 gate::check_watched() {
@@ -563,6 +569,10 @@ gate::check_watched() {
   fi
   ! gate::fail_fast || fail_fast=1
   gate::begin_run || return 1
+  if gate::wants_quick_first "$@" \
+    && ! heavy::try_acquire "the commit gate in ${PWD}"; then
+    gate::quick_first "${place}" || return "$?"
+  fi
   # Live and beating while it waits, so a watch knows the gate is there.
   heavy::acquire "the commit gate in ${PWD}"
   gate::start_breaches
@@ -584,6 +594,36 @@ gate::check_watched() {
   if gate::stopped_early && ((status == 0)); then
     status=1
   fi
+  return "${status}"
+}
+
+# Returns 0 when the gate, run with the arguments given for scripts/check,
+# has a quick script to run before it waits for a slot, and sets
+# GATE_QUICK_SCRIPT to it. A static run checks too little to need it.
+gate::wants_quick_first() {
+  [[ " $* " != *" --static "* ]] || return 1
+  GATE_QUICK_SCRIPT="$(entry_points::path "${PWD}" quick 2>/dev/null)" \
+    || return 1
+  [[ -n "${GATE_QUICK_SCRIPT}" && -x "${GATE_QUICK_SCRIPT}" ]]
+}
+
+# Runs the quick script, GATE_QUICK_SCRIPT, in the copy or the checkout,
+# as given, as a process group of its own, as gate::check_watched runs
+# scripts/check, with its output in GATE_OUTPUT_FILE. Returns its status,
+# and sets GATE_REFUSED_BY to quick when it fails.
+gate::quick_first() {
+  local place="$1" status=0
+  local -a run=(gate::run_script "${GATE_QUICK_SCRIPT}")
+  [[ "${place}" != copy ]] || run=(gate::in_copy "./${GATE_QUICK_SCRIPT}")
+  gate::err "every slot for heavy runs is taken, so the gate runs"
+  gate::err "${GATE_QUICK_SCRIPT} first, and refuses at once if it fails."
+  set -m
+  "${run[@]}" </dev/null >"${GATE_OUTPUT_FILE}" 2>&1 &
+  GATE_CHECK_GROUP=$!
+  set +m
+  wait "${GATE_CHECK_GROUP}" || status=$?
+  GATE_CHECK_GROUP=""
+  ((status == 0)) || GATE_REFUSED_BY=quick
   return "${status}"
 }
 
@@ -855,7 +895,8 @@ gate::save_refused() {
 # branch, where and how it checked, its seconds and its result, so a slow
 # or failing gate shows at a glance.
 # Arguments:
-#   Where it checked (copy or checkout), its mode (full or static), its
+#   Where it checked (copy or checkout), its mode (full, static, or quick
+#   for one the quick script refused before a slot was free), its
 #   seconds and its result (passed or blocked).
 gate::record_run() {
   local branch kept
@@ -1076,7 +1117,15 @@ gate::common_dir() {
 # the hook was given. When it finds none, or another, as with --git-dir and
 # --work-tree, the variables are passed on.
 gate::run_check() {
-  local here found var
+  gate::run_script "${GATE_CHECK_SCRIPT}" "$@"
+}
+
+# Runs the script given, with the arguments after it, in the checkout,
+# unsigned, without git's repository variables when git finds the same
+# repository without them.
+gate::run_script() {
+  local script="$1" here found var
+  shift
   local -a unset_args=()
   for var in "${GATE_REPO_VARS[@]}"; do
     unset_args+=(-u "${var}")
@@ -1084,9 +1133,9 @@ gate::run_check() {
   if here="$(gate::common_dir)" \
     && found="$(gate::common_dir "${unset_args[@]}" 2>/dev/null)" \
     && [[ "${found}" == "${here}" ]]; then
-    gate::unsigned env "${unset_args[@]}" "./${GATE_CHECK_SCRIPT}" "$@"
+    gate::unsigned env "${unset_args[@]}" "./${script}" "$@"
   else
-    gate::unsigned "./${GATE_CHECK_SCRIPT}" "$@"
+    gate::unsigned "./${script}" "$@"
   fi
 }
 
@@ -1151,8 +1200,9 @@ gate::run() {
   else
     gate::check_in_checkout ${mode[@]+"${mode[@]}"} || result=blocked
   fi
-  gate::record_run "${place}" "${mode_name}" "$((SECONDS - started))" \
-    "${result}" || true
+  # A run the quick script refused before it waited is recorded as such.
+  gate::record_run "${place}" "${GATE_REFUSED_BY:-${mode_name}}" \
+    "$((SECONDS - started))" "${result}" || true
   [[ "${result}" == passed ]] || return 1
 
   [[ -z "${key}" ]] || printf '%s\n' "${key}" >"${passed}"

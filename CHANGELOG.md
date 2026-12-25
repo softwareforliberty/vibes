@@ -8,6 +8,15 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Changed
+
+- **With every slot for heavy runs taken, the gate runs the project's
+  `quick` script first,** and refuses the commit at once when it fails,
+  rather than waiting for a slot. In Solibre a commit waited 26 minutes
+  behind another checkout's gate, then was refused in 41 seconds by a
+  documentation check that took none. With a slot free it skips the
+  step. runs.log records a commit it refuses as `quick`.
+
 ## [0.15.0] - 2026-12-23
 
 ### Changed
