@@ -64,7 +64,8 @@ while holding it to the standards of careful, experienced developers.
 - **`bin/heavy-slot`:** runs a heavy command, such as an audit, in one of
   the slots that heavy runs share across every worktree of a repository,
   waiting while all are taken, so runs queue rather than slow each other
-  down. The commit gate and `bin/check-all` take a slot the same way.
+  down. Waiting runs take slots in the order they came. The commit gate
+  and `bin/check-all` take a slot the same way.
   There are as many as `.vibes/capacity.json`'s `builders`, or
   `VIBES_HEAVY_SLOTS`; with neither, nothing waits. It's in
   `bin/heavy-slot`, on `hooks/lib/heavy_slots.sh`, and its tests in

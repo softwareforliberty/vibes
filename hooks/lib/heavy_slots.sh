@@ -10,8 +10,15 @@
 # that holds a slot, such as an audit's own check-all, runs in its slot:
 # VIBES_HEAVY_SLOT names the holder's process.
 #
-# The holders are listed in a file, one "<pid> <what> <checkout>" a line,
-# changed only while holding a lock made with mkdir, held for a moment.
+# The holders are listed in a file, holders, one "<pid> <what> <checkout>"
+# a line. A run that finds every slot taken joins the queue, a file of the
+# same form, and slots go to waiters in the order they joined it: a run
+# takes a free slot only when fewer live waiters are ahead of it than
+# slots are free, so one that comes later, or doesn't wait at all, never
+# jumps the line. A run that gives its slot back and takes another joins
+# the back. Both files are changed only while holding a lock made with
+# mkdir, held for a moment, and a dead process's line in either is
+# dropped.
 
 readonly HEAVY_DIR="vibes-heavy-slots"
 # How often, in seconds, a waiting run looks for a free slot;
@@ -25,6 +32,8 @@ readonly HEAVY_LOCK_STALE_SECONDS=30
 
 # The process holding this run's slot, while it holds one.
 HEAVY_HOLDER=""
+# The process waiting in the queue for this run, while it waits.
+HEAVY_WAITER=""
 
 # Prints the repository's shared folder for the slots.
 heavy::dir() {
@@ -88,17 +97,34 @@ heavy::alive() {
   ps -p "$1" >/dev/null 2>&1
 }
 
-# Rewrites the holders' file without dead processes, and the holder given,
-# when there's one. Run with the lock held.
+# Rewrites the folder's file named, holders or queue, without dead
+# processes, and the process given, when there's one. Run with the lock
+# held.
 heavy::prune() {
-  local dir="$1" drop="${2:-}" pid rest kept=""
-  [[ -f "${dir}/holders" ]] || return 0
+  local dir="$1" file="$2" drop="${3:-}" pid rest kept=""
+  [[ -f "${dir}/${file}" ]] || return 0
   while read -r pid rest; do
     [[ -n "${pid}" && "${pid}" != "${drop}" ]] || continue
     heavy::alive "${pid}" || continue
     kept+="${pid} ${rest}"$'\n'
-  done <"${dir}/holders"
-  printf '%s' "${kept}" >"${dir}/holders"
+  done <"${dir}/${file}"
+  printf '%s' "${kept}" >"${dir}/${file}"
+}
+
+# Prints how many waiters are ahead of the process given in the folder's
+# queue: all of them when it isn't in it. Run with the lock held, after
+# pruning. It runs in a subshell, so it's told the process, not BASHPID.
+heavy::ahead() {
+  local dir="$1" me="$2" pid rest ahead=0
+  if [[ ! -f "${dir}/queue" ]]; then
+    echo 0
+    return 0
+  fi
+  while read -r pid rest; do
+    [[ "${pid}" != "${me}" ]] || break
+    ahead=$((ahead + 1))
+  done <"${dir}/queue"
+  echo "${ahead}"
 }
 
 # Prints how many slots there are and their folder, made if need be, as
@@ -120,19 +146,47 @@ heavy::setup() {
 }
 
 # Takes one of the count of slots given in the folder given, for the run
-# named, when one is free. Returns 1, with the lock on the holders' file
-# still held, when every slot is taken, so the caller can read the file
-# as it stands before it unlocks it.
+# named, when one is free for it: when fewer live waiters are ahead of it
+# in the queue than slots are free. It then leaves the queue. Returns 1,
+# with the lock still held, when there's none, so the caller can read the
+# files as they stand, or join the queue, before it unlocks it.
 heavy::take() {
-  local what="$1" count="$2" dir="$3" holders=0
+  local what="$1" count="$2" dir="$3" holders=0 ahead me="${BASHPID}"
   heavy::lock "${dir}"
-  heavy::prune "${dir}"
+  heavy::prune "${dir}" holders
+  heavy::prune "${dir}" queue
   [[ ! -f "${dir}/holders" ]] || holders="$(wc -l <"${dir}/holders")"
-  ((holders < count)) || return 1
+  ahead="$(heavy::ahead "${dir}" "${me}")"
+  ((ahead < count - holders)) || return 1
   printf '%s %s %s\n' "${BASHPID}" "${what}" "${PWD}" >>"${dir}/holders"
+  heavy::prune "${dir}" queue "${BASHPID}"
+  HEAVY_WAITER=""
   heavy::unlock "${dir}"
   HEAVY_HOLDER="${BASHPID}"
   export VIBES_HEAVY_SLOT="${BASHPID}"
+}
+
+# Says, on stderr, that the run named waits for one of the count of slots
+# given, which runs hold them and which wait ahead of it in the folder's
+# queue. A slot can be free while waiters ahead are due it.
+heavy::say_waiting() {
+  local what="$1" count="$2" dir="$3" line
+  printf 'vibes: %s waits for one of %d slots for heavy runs, held by:\n' \
+    "${what}" "${count}" >&2
+  if [[ -s "${dir}/holders" ]]; then
+    sed 's/^/  /' "${dir}/holders" >&2
+  else
+    echo "  (none)" >&2
+  fi
+  [[ -f "${dir}/queue" ]] || return 0
+  local -a ahead=()
+  while IFS= read -r line; do
+    [[ "${line}" != "${BASHPID} "* ]] || break
+    ahead+=("${line}")
+  done <"${dir}/queue"
+  ((${#ahead[@]} > 0)) || return 0
+  echo "  and behind these waiting runs:" >&2
+  printf '  %s\n' "${ahead[@]}" >&2
 }
 
 # Takes a slot for a heavy run, named by what, waiting while every slot is
@@ -145,9 +199,9 @@ heavy::acquire() {
   read -r count dir <<<"${setup}"
   until heavy::take "${what}" "${count}" "${dir}"; do
     if ((! said)); then
-      printf 'vibes: %s waits for one of %d slots for heavy runs, held by:\n' \
-        "${what}" "${count}" >&2
-      sed 's/^/  /' "${dir}/holders" >&2
+      printf '%s %s %s\n' "${BASHPID}" "${what}" "${PWD}" >>"${dir}/queue"
+      HEAVY_WAITER="${BASHPID}"
+      heavy::say_waiting "${what}" "${count}" "${dir}"
       said=1
     fi
     heavy::unlock "${dir}"
@@ -158,7 +212,8 @@ heavy::acquire() {
 }
 
 # Takes a slot for a heavy run, named by what, as heavy::acquire does, but
-# never waits: returns 1, holding nothing, when every slot is taken.
+# never waits, nor joins the queue: returns 1, holding nothing, when every
+# slot is taken or a waiter is due the free one.
 heavy::try_acquire() {
   local what="$1" setup count dir
   setup="$(heavy::setup)"
@@ -169,14 +224,17 @@ heavy::try_acquire() {
   return 1
 }
 
-# Gives back the slot heavy::acquire took. Safe to run more than once.
+# Gives back the slot heavy::acquire took, or the run's place in the queue
+# while it waits for one. Safe to run more than once.
 heavy::release() {
   local dir
-  [[ -n "${HEAVY_HOLDER}" ]] || return 0
+  [[ -n "${HEAVY_HOLDER}${HEAVY_WAITER}" ]] || return 0
   if dir="$(heavy::dir)"; then
     heavy::lock "${dir}"
-    heavy::prune "${dir}" "${HEAVY_HOLDER}"
+    [[ -z "${HEAVY_HOLDER}" ]] || heavy::prune "${dir}" holders "${HEAVY_HOLDER}"
+    [[ -z "${HEAVY_WAITER}" ]] || heavy::prune "${dir}" queue "${HEAVY_WAITER}"
     heavy::unlock "${dir}"
   fi
   HEAVY_HOLDER=""
+  HEAVY_WAITER=""
 }

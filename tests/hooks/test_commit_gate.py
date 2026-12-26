@@ -1277,6 +1277,19 @@ class QuickBeforeSlotTest(unittest.TestCase):
         (line,) = self.runs_log()
         self.assertRegex(line, r" main checkout quick \d+s blocked$")
 
+    def test_a_waiter_ahead_keeps_the_free_slot(self) -> None:
+        ahead = subprocess.Popen(["sleep", "60"])
+        self.addCleanup(ahead.wait)
+        self.addCleanup(ahead.kill)
+        slots = os.path.join(self.repo, ".git", "vibes-heavy-slots")
+        os.makedirs(slots)
+        with open(os.path.join(slots, "queue"), "w", encoding="utf-8") as stream:
+            stream.write(f"{ahead.pid} audit {self.repo}\n")
+        self.stage_scripts("exit 1\n")
+        result = self.gate()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.ran(), ["quick"])
+
     def test_a_free_slot_skips_the_quick_script(self) -> None:
         self.stage_scripts("exit 1\n")
         result = self.gate()

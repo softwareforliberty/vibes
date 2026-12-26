@@ -102,6 +102,72 @@ class HeavySlotTest(unittest.TestCase):
         self.assertEqual(self.run_tool("run", "x", "--", "true").returncode, 0)
         self.assertLess(time.monotonic() - started, 3)
 
+    def queue_path(self) -> str:
+        return os.path.join(self.repo, ".git", "vibes-heavy-slots", "queue")
+
+    def queued(self) -> str:
+        try:
+            with open(self.queue_path(), encoding="utf-8") as stream:
+                return stream.read()
+        except FileNotFoundError:
+            return ""
+
+    def wait_for(self, name: str, poll: str, log: str) -> subprocess.Popen[str]:
+        """A run, polling every `poll` seconds, that waits in the queue
+        and then adds its name to the log."""
+        env = {**self.env, "VIBES_HEAVY_SLOTS": "1", "VIBES_HEAVY_POLL_SECONDS": poll}
+        waiter = subprocess.Popen(
+            [TOOL, "run", name, "--", "sh", "-c", f'echo {name} >>"{log}"'],
+            cwd=self.repo,
+            env=env,
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+        self.addCleanup(waiter.wait)
+        self.addCleanup(waiter.kill)
+        deadline = time.monotonic() + 5
+        while f" {name} " not in self.queued():
+            self.assertLess(time.monotonic(), deadline)
+            time.sleep(0.05)
+        return waiter
+
+    def test_waiters_take_slots_in_the_order_they_came(self) -> None:
+        log = os.path.join(self.repo, ".git", "order.log")
+        self.hold(1)
+        # The first polls slowly, so it'd lose a race for the free slot.
+        first = self.wait_for("first", "1", log)
+        second = self.wait_for("second", "0.05", log)
+        self.assertEqual(first.wait(timeout=20), 0)
+        self.assertEqual(second.wait(timeout=20), 0)
+        with open(log, encoding="utf-8") as stream:
+            self.assertEqual(stream.read().splitlines(), ["first", "second"])
+        self.assertEqual(self.queued(), "")
+
+    def test_a_live_waiter_ahead_keeps_its_place_until_it_dies(self) -> None:
+        ahead = subprocess.Popen(["sleep", "30"])
+        self.addCleanup(ahead.wait)
+        self.addCleanup(ahead.kill)
+        os.makedirs(os.path.dirname(self.queue_path()), exist_ok=True)
+        with open(self.queue_path(), "w", encoding="utf-8") as stream:
+            stream.write(f"{ahead.pid} audit {self.repo}\n")
+        env = {**self.env, "VIBES_HEAVY_SLOTS": "1"}
+        later = subprocess.Popen(
+            [TOOL, "run", "later", "--", "true"],
+            cwd=self.repo,
+            env=env,
+            text=True,
+            stderr=subprocess.PIPE,
+        )
+        self.addCleanup(later.kill)
+        time.sleep(1)
+        self.assertIsNone(later.poll())
+        ahead.kill()
+        ahead.wait()
+        _, stderr = later.communicate(timeout=10)
+        self.assertEqual(later.returncode, 0, stderr)
+        self.assertIn("later waits for one of 1 slots", stderr)
+        self.assertIn("audit", stderr)
+
     def test_slots_from_capacity(self) -> None:
         os.makedirs(os.path.join(self.repo, ".vibes"))
         with open(

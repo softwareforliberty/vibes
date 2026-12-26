@@ -8,6 +8,19 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Changed
+
+- **Heavy runs take slots in the order they started waiting.** A run that
+  finds every slot taken joins a queue, and a free slot goes to the first
+  live waiter, not to whichever polls next. In Solibre a commit's gate
+  that had waited longest lost the slot to one that started two minutes
+  later, then waited 20 more minutes. A run that doesn't wait, such as
+  the gate's check for a free slot before its quick script, never takes
+  a slot a waiter is due, and one that gives its slot back and takes
+  another joins the back. The queue is `queue` beside `holders` in the
+  slots folder, `.git/vibes-heavy-slots/`, one `<pid> <what> <checkout>`
+  a line, first in line first; a dead process's line is dropped.
+
 ## [0.16.0] - 2026-12-26
 
 ### Changed

@@ -942,7 +942,13 @@ heavy runs: two at once on a machine that fits one can take three times
 as long each. Each takes one of the slots `bin/heavy-slot` keeps in the
 repository's shared git folder, as many as `.vibes/capacity.json`'s
 `builders`, from `bin/capacity`, or `VIBES_HEAVY_SLOTS` says. A run
-that finds them all taken waits, and says which runs hold them; a
+that finds them all taken joins a queue and waits, and says which runs
+hold them and which wait ahead of it. Slots go to waiters in the order
+they came: a run that comes later, or doesn't wait, never takes a slot a
+waiter ahead of it is due. A run that gives its slot back between steps
+and takes one again joins the back. The queue is the file `queue` beside
+`holders` in the slots folder, one `<pid> <what> <checkout>` a line, in
+order; a dead process's line is dropped. A
 commit's gate waits live and beating, so `bin/watch-gate` and a watch on
 the checkout know it's there. Before a commit's gate waits, it runs the
 project's `quick` script, when `.vibes-entry-points` names one, in the
