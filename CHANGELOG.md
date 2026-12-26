@@ -8,6 +8,8 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-26
+
 ### Changed
 
 - **With every slot for heavy runs taken, the gate runs the project's
@@ -1274,7 +1276,8 @@ The first versioned release.
 - **A worked example** of a large, unattended run, in
   [`docs/example/`](docs/example/README.md).
 
-[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/softwareforliberty/vibes/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/softwareforliberty/vibes/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/softwareforliberty/vibes/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/softwareforliberty/vibes/compare/v0.12.0...v0.13.0
