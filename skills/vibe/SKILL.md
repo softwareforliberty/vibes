@@ -356,7 +356,7 @@ checks change: an estimate from before a slow step was dropped can be
 hours out, as Solibre's 8 to 12 hours was when its audits had come to
 take 7 to 98 minutes. Read:
 
-- each earlier run's `.vibes/*/audit.log`: its first line, `start`, and
+- each earlier run's `.vibes/*/audit*.log`: its first line, `start`, and
   its last, `exit <status> <time>`, give the audit's time, and status 0
   means it passed;
 - each `.vibes/*/check-all.log`'s last lines, with the seconds it took;
@@ -671,11 +671,9 @@ apply to it.
    small task's spec, which you wrote, decide on and fix the findings
    yourself. In the rebuild phase, once the round's last fixer is done,
    check its commits are on the right branch and the working tree is
-   clean, then start the slow tests at its head, unless the branch is
-   still documents only (Phase 6 step 5), once any earlier run of
-   them has ended, in a worktree of their own as Phase 6 step 5 says.
-   Start the next round alongside them, without waiting, and give a
-   `FAILED` to that round's fixer.
+   clean. Don't start the slow tests or the audit again for the round's
+   fixes, and never stop or restart one that's running because of a new
+   commit: the finish's last run, Phase 8 step 3, checks every fix.
 5. **Start the next round** with only the reviewers whose verdict was
    `CHANGES REQUESTED`, to check the fixes to their BLOCKER and MAJOR
    findings and any rejections. A fix to a MINOR finding isn't reviewed
@@ -892,35 +890,52 @@ below that mention one don't apply.
    what the user asked for, which you ask the user about. Then carry on
    with the next batch.
 
-5. **Start the slow tests,** when every batch is built and joined, and go
-   straight on to Phase 7: they run alongside review round 1, so the
-   review doesn't wait most of an hour for them. Run them in a worktree of
-   their own at the rebuild branch's head, so the fixers' commits don't
-   change what they check, with the second command in the shell's
-   background mode:
+5. **Start the finish's first run,** when every batch is built and
+   joined, and go straight on to Phase 7: it runs alongside review round
+   1, so its failures are fixed in the review rounds, not after them. A
+   small task skips it: the run at the finish, Phase 8 step 3, is its
+   only one. It runs once here and once at the finish, never after each
+   round: on a machine with one slot for heavy runs, each run holds the
+   slot, and every fixer's commit waits behind it. Which run it is
+   depends on the project's audit:
 
-   ```sh
-   git worktree add --detach .vibes/<name>/check-all <head>
-   "${CLAUDE_PLUGIN_ROOT}/bin/check-all" --tree .vibes/<name>/check-all \
-     > .vibes/<name>/check-all.log 2>&1
-   ```
+   - **An audit that runs the full check itself** has a
+     `# Audit: runs-check` line, and
+     `"${CLAUDE_PLUGIN_ROOT}/bin/check-all" --covered-by-audit` prints its
+     script. Start only the audit, as Phase 7's **Run the audit**
+     paragraph says: `check-all` would
+     run the same tests first, and on Solibre took 1.9 hours to the
+     audit's 51 minutes for them. When the audit passes, the command
+     records its tree with `check-all --record`, so `check-all` later
+     counts those files as passed.
+   - **Otherwise, start the slow tests,** and the audit once they end, as
+     Phase 7 says. Run them in a worktree of their own at the rebuild
+     branch's head, so the fixers' commits don't change what they check,
+     with the second command in the shell's background mode:
 
-   It runs `scripts/check --all`, unless it already passed on the same
-   files, and its log ends with `PASSED` or `FAILED`. Record the commit it
-   checks in `state.md`, and when its background task reports, remove the
-   worktree with
+     ```sh
+     git worktree add --detach .vibes/<name>/check-all <head>
+     "${CLAUDE_PLUGIN_ROOT}/bin/check-all" --tree .vibes/<name>/check-all \
+       > .vibes/<name>/check-all.log 2>&1
+     ```
+
+     It runs `scripts/check --all`, unless it already passed on the same
+     files, and its log ends with `PASSED` or `FAILED`.
+
+   Record the commit the run checks in `state.md`. When the slow tests'
+   background task reports, remove their worktree with
    `"${CLAUDE_PLUGIN_ROOT}/bin/remove-worktree" .vibes/<name>/check-all`,
    which runs the project's `scripts/check-cleanup` in it first, so the
    containers and volumes its checks started go with it. When
    `scripts/check` has a `# Gate: copy keep` line, keep that worktree
-   instead, and the audit's, for the next round: move it to the next
-   round's head with `git -C .vibes/<name>/check-all checkout -q --detach
-   <head>`, which rewrites only the files that differ, so what its checks
-   built stays warm, and remove both only at the finish. On `FAILED`,
-   give the log to the round's fixer with its findings. If that fixer has
-   started, or the round needs none, give it to a fresh `vibes:builder` in
-   `fix` mode once no other fixer is running, since two on the branch
-   would clash. The next run, after the round's fixes, checks the fix.
+   instead, and the audit's, for the finish: move it to the finish's head
+   with `git -C .vibes/<name>/check-all checkout -q --detach <head>`,
+   which rewrites only the files that differ, so what its checks built
+   stays warm, and remove both only at the end. On `FAILED`, or an audit
+   that fails, give the log to the round's fixer with its findings. If
+   that fixer has started, or the round needs none, give it to a fresh
+   `vibes:builder` in `fix` mode once no other fixer is running, since
+   two on the branch would clash. The finish's run checks the fix.
    Builders don't run the slow tests per batch: on a project whose slow
    tests take most of an hour, one run here replaces one for every batch.
    If they fail in the worktree on something missing there, such as
@@ -938,8 +953,9 @@ below that mention one don't apply.
    the user, in the progress line. Run `docs-only` again before each of
    those: once the branch changes any other file, they run as usual.
 
-By the end of the build, every entry is ticked off, the slow tests are
-running, and the spec and design hold every change from the spike phase.
+By the end of the build, every entry is ticked off, the finish's first
+run is running, unless the task is small, and the spec and design hold
+every change from the spike phase.
 
 ## Phase 7: Review the rebuild
 
@@ -958,17 +974,31 @@ that passes at once, checked as the test-driven development skill says and
 named in the builder's report as code no test drove. The spec reviewer's
 final verdict must be `APPROVED`, with every requirement met and tested.
 
-**Run the audit alongside the review.** If the project has `scripts/audit`,
-and the branch isn't documents only (Phase 6 step 5), start it once the slow tests from Phase 6 step 5 end, so the two heaviest
-runs don't slow each other, on the very commit those slow tests just
-passed, as `state.md` records, not the branch's head by then: a fixer
-may have committed since, and on a commit `check-all` hasn't passed the
-audit would run the slow tests again itself. Run it in a worktree of its
-own so the fixers' commits don't change what it checks:
+**Run the audit alongside the review.** If the project has an audit,
+and the branch isn't documents only (Phase 6 step 5), it's part of the
+finish's first run, unless the task is small. Run it in a worktree of its
+own so the fixers' commits don't change what it checks, with `<audit>`
+the audit's script as `"${CLAUDE_PLUGIN_ROOT}/bin/entry-point" audit`
+prints it.
+
+When `check-all --covered-by-audit` printed it, the audit runs the slow
+tests itself: start it at once, on the commit Phase 6 step 5 recorded,
+and record its pass when it passes:
+
+```sh
+git worktree add --detach .vibes/<name>/audit <the commit recorded>
+cd .vibes/<name>/audit && date '+start %F %T' > ../audit.log && "${CLAUDE_PLUGIN_ROOT}/bin/heavy-slot" run audit -- <audit> >> ../audit.log 2>&1; status=$?; [ "${status}" -ne 0 ] || "${CLAUDE_PLUGIN_ROOT}/bin/check-all" --record >> ../audit.log 2>&1; echo "exit ${status} $(date '+%F %T')" >> ../audit.log
+```
+
+Otherwise, start it once the slow tests from Phase 6 step 5 end, so the
+two heaviest runs don't slow each other, on the very commit those slow
+tests just passed, as `state.md` records, not the branch's head by then:
+a fixer may have committed since, and on a commit `check-all` hasn't
+passed the audit would run the slow tests again itself:
 
 ```sh
 git worktree add --detach .vibes/<name>/audit <the commit check-all passed>
-cd .vibes/<name>/audit && date '+start %F %T' > ../audit.log && VIBES_CHECK_ALL_PASSED="$("${CLAUDE_PLUGIN_ROOT}/bin/check-all" --passed)" "${CLAUDE_PLUGIN_ROOT}/bin/heavy-slot" run audit -- scripts/audit >> ../audit.log 2>&1; echo "exit $? $(date '+%F %T')" >> ../audit.log
+cd .vibes/<name>/audit && date '+start %F %T' > ../audit.log && VIBES_CHECK_ALL_PASSED="$("${CLAUDE_PLUGIN_ROOT}/bin/check-all" --passed)" "${CLAUDE_PLUGIN_ROOT}/bin/heavy-slot" run audit -- <audit> >> ../audit.log 2>&1; echo "exit $? $(date '+%F %T')" >> ../audit.log
 ```
 
 `check-all --passed` prints the tree when the slow tests already passed
@@ -1024,14 +1054,10 @@ until someone fixes the base.
 
 ## Phase 8: Finish
 
-1. **Finish the audit** from Phase 7, if one ran: wait for it if it's still running,
-   and have its failures fixed if they haven't been, apart from those in
-   `already-on-base.md`. Once step 3's `check-all` has passed the
-   branch's head, run it again, the same way, on that head, when any
-   commit since the audited one changed anything but documents: the
-   slow tests passed there, so it runs only its own checks, such as
-   complexity, duplication and the dependencies' advisories, and every
-   commit is audited.
+1. **Finish the first run** from Phase 6 step 5 and Phase 7, if one ran:
+   wait for the slow tests and the audit if they're still running, and
+   have their failures fixed if they haven't been, apart from those in
+   `already-on-base.md`.
 2. **Measure the quality targets left to the finish,** each entry marked
    `Measured at the finish:` in the rebuild plan, once, on the branch's
    head, now that the last round's fixes are in: give them to a fresh
@@ -1041,11 +1067,28 @@ until someone fixes the base.
    fixed through the gate, then measure again only the targets whose
    measured code the fixes changed. Done when every one meets its target,
    or the user accepts the miss.
-3. Once any run of the slow tests has ended, check `git status` is clean
-   and `"${CLAUDE_PLUGIN_ROOT}/bin/check-all"` prints `PASSED` (at once,
-   when nothing changed since its last run; for a branch of documents
-   only, skip it: the gate's static checks on its last commit cover it),
-   and that every boundary rule the branch could have affected still
+3. **Run the finish's last run** on the branch's head, once every fix,
+   the review rounds', step 1's and step 2's, is committed and
+   `git status` is clean. Skip it when the first run checked this very
+   head and passed, or every commit since changed only documents; for a
+   branch of documents only, skip it too. For a small task, it's the only
+   run. Run it as the first run ran, in worktrees of its own at the head,
+   or the kept ones moved there, with `audit-final.log` in place of
+   `audit.log`:
+   - **an audit that runs the full check itself** runs alone, and records
+     its pass with `check-all --record`;
+   - **otherwise** `check-all` runs, which runs only the slow tests,
+     `--slow`, on a tree the gate passed in full, then the audit, which
+     skips them.
+
+   A project's own records of tests that passed, where it keeps them,
+   let both skip the tests no commit since touched. Have its failures
+   fixed through the gate, apart from those in `already-on-base.md`, and
+   run it again on the fixes. Then check `git status` is clean and
+   `"${CLAUDE_PLUGIN_ROOT}/bin/check-all"` prints `PASSED`, at once, as
+   that run recorded it (for a branch of documents only, skip it: the
+   gate's static checks on its last commit cover it), and that every
+   boundary rule the branch could have affected still
    bites: `"${CLAUDE_PLUGIN_ROOT}/bin/rules-bite" --changed <base>`
    prints `BITES` or `UNCHANGED` for each breach, or `NO BREACHES`. It
    proves again only the breaches whose rules the branch's commits could

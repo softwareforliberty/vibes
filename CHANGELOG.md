@@ -10,6 +10,20 @@ guides behave, and says so under **Changed**.
 
 ### Changed
 
+- **The vibe's finish runs the slow tests and the audit twice, not once
+  per review round:** a first run beside round 1, and a last run on the
+  head once every fix is committed. A new commit never stops or restarts
+  a run already going. A small task has only the last run. On a machine
+  with one slot for heavy runs, each per-round run held the slot while
+  every fixer's commit waited: Solibre vibes ran 2 or 3 audits each.
+- **An audit with a `# Audit: runs-check` line runs without `check-all`
+  first,** since it runs the slow tests itself, and when it passes the
+  vibe records its tree with the new `check-all --record`.
+  `check-all --covered-by-audit` says whether the audit has the line. On
+  Solibre, `check-all` took 1.9 hours for the slow tests and the audit's
+  own run of them 51 minutes. Three new evals check where the finish
+  starts each run.
+
 - **The vibe says how long a run will take from the project's measured
   runs:** earlier audits' logs, check-all's logs, the gate's runs.log
   and earlier runs' state.md times, as the range of the last five that

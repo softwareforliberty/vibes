@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#
+# The gate: static checks and fast tests; --all adds the slow tests.
+# Guides: languages/BASH
+set -euo pipefail

@@ -332,8 +332,9 @@ exception to one, to make it pass on the base's findings.
   on its own, before the files that need it. If no guide covers the file,
   add a pattern for it to a `# No guide:` line, and report it.
 - **Leave the slow tests to the main agent,** which runs
-  `scripts/check --all` alongside each review round, and gives you any
-  failure in `fix` mode. Fix one the same way as
+  `scripts/check --all`, or an audit that runs it, alongside the first
+  review round and again at the finish, and gives you any failure in
+  `fix` mode. Fix one the same way as
   any other: a failing test first, then the fix, through the gate. The
   failing test is right unless it contradicts the spec: change a test
   only when it asks for something the spec doesn't, never because the

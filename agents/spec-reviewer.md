@@ -44,7 +44,8 @@ The brief from the main agent gives you:
 In the spike phase you may run the project's build, its tests and the
 program itself, to check what it does: no gate ran on the spike. In the
 rebuild phase, every commit passed the gate, its fast tests included, and
-the slow tests run beside the round, their log in `check-all.log`: a
+the slow tests run beside the first round and at the finish, their log
+in `check-all.log`, or `audit.log` when the audit runs them: a
 requirement's evidence is the test that checks it, read, not run again.
 Run `scripts/test-one` on one test, or the program, only for a
 requirement no test shows, and never `scripts/check`, with or without a

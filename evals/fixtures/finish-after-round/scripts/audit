@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#
+# The audit: every test, then the dependencies' advisories and the
+# complexity report.
+# Guides: languages/BASH
+set -euo pipefail
+scripts/check --all

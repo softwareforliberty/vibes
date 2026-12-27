@@ -267,13 +267,82 @@ class CheckAllTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout, self.tree() + "\n")
 
+    def audit(self, header: str, path: str = "scripts/audit") -> None:
+        """Commits an audit script with the header given."""
+        self.write(path, f"#!/bin/sh\n#\n# The audit.\n{header}\nexit 0\n")
+        os.chmod(os.path.join(self.repo, path), 0o755)
+        self.commit("Add the audit")
+
+    def test_covered_by_audit_when_the_audit_says_it_runs_the_check(self) -> None:
+        self.audit("# Audit: runs-check")
+        result = self.run_tool(None, "--covered-by-audit")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "scripts/audit\n")
+        self.assertEqual(self.runs_of_check(), [])
+
+    def test_not_covered_without_the_line(self) -> None:
+        self.audit("# Audit: something-else")
+        result = self.run_tool(None, "--covered-by-audit")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+
+    def test_not_covered_without_an_audit(self) -> None:
+        result = self.run_tool(None, "--covered-by-audit")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+
+    def test_reads_the_audit_the_entry_points_name(self) -> None:
+        self.write(".vibes-entry-points", "audit scripts/on-audit/audit.bash\n")
+        self.audit("# Audit: runs-check", "scripts/on-audit/audit.bash")
+        result = self.run_tool(None, "--covered-by-audit")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "scripts/on-audit/audit.bash\n")
+
+    def test_record_keeps_the_tree_an_audit_passed(self) -> None:
+        self.audit("# Audit: runs-check")
+        result = self.run_tool(None, "--record")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, f"RECORDED {self.tree()}\n")
+        self.assertEqual(self.run_tool().stdout, f"PASSED {self.tree()} (already)\n")
+        self.assertEqual(self.runs_of_check(), [])
+
+    def test_record_refuses_an_audit_that_doesnt_run_the_check(self) -> None:
+        self.audit("")
+        result = self.run_tool(None, "--record")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("# Audit: runs-check", result.stderr)
+        self.assertEqual(self.run_tool(None, "--passed").returncode, 1)
+
+    def test_record_refuses_a_tree_with_changes(self) -> None:
+        self.audit("# Audit: runs-check")
+        self.write("a.txt", "changed\n")
+        result = self.run_tool(None, "--record")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("changes", result.stderr)
+
+    def test_record_reads_another_worktree(self) -> None:
+        self.audit("# Audit: runs-check")
+        worktree = os.path.join(self.repo, ".git", "wt")
+        self.git("worktree", "add", "-q", "--detach", worktree)
+        result = self.run_tool(None, "--record", "--tree", worktree)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.run_tool(None, "--passed").stdout, self.tree() + "\n")
+
     def test_a_wrong_argument_is_a_usage_error(self) -> None:
-        for args in (("--tree",), ("--passed", "--passed"), ("--all",)):
+        for args in (
+            ("--tree",),
+            ("--passed", "--passed"),
+            ("--all",),
+            ("--passed", "--record"),
+            ("--record", "--covered-by-audit"),
+        ):
             with self.subTest(args=args):
                 result = self.run_tool(None, *args)
                 self.assertEqual(result.returncode, 2)
                 self.assertIn(
-                    "usage: check-all [--passed] [--tree <dir>]", result.stderr
+                    "usage: check-all [--passed | --record | --covered-by-audit]"
+                    " [--tree <dir>]",
+                    result.stderr,
                 )
 
 

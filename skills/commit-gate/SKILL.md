@@ -188,7 +188,7 @@ waits for them.
 | --- | --- | --- |
 | `scripts/check` | The static checks, then the fast tests | The gate, on every commit |
 | `scripts/check --static` | The static checks | The gate, on a commit of documents only |
-| `scripts/check --all` | The static checks, then every test | `bin/check-all`, alongside each review round of a rebuild and at the finish; `scripts/audit` |
+| `scripts/check --all` | The static checks, then every test | `bin/check-all`, alongside a rebuild's first review round and at the finish; `scripts/audit` |
 | `scripts/check --slow` | The slow tests only | `bin/check-all`, on files the gate already passed in full, so the static checks and fast tests don't run twice |
 | `scripts/check --only <name>` | The one check named, as its `check` line names it, and only the setup that check needs | `bin/rules-bite`, to prove a boundary rule again in seconds rather than with every check |
 
@@ -674,6 +674,18 @@ fi
 Anywhere else, such as in CI, it isn't set, and the audit runs them. A
 project whose slow tests take most of an hour runs them once a task
 instead of twice.
+
+**Or say the audit runs them itself.** A `# Audit: runs-check` line in
+the audit's header, beside its `# Guides:` line, says it always runs
+`scripts/check --all`, or the project's own equivalent of every check
+and test, and fails when any fails. The vibe then runs the audit alone,
+without `bin/check-all` first, and when it passes records its tree with
+`bin/check-all --record`, so the slow tests count as passed on those
+files. Add it when the audit's run of the slow tests is the faster one,
+such as when it reuses the project's own records of tests that passed.
+On Solibre, `check-all` took 1.9 hours for the slow tests, and the
+audit's own run of them 51 minutes. Without the line, the vibe runs
+`check-all` and then the audit, as above.
 
 The vibe workflow runs both `scripts/audit` and `scripts/check --all` in a
 fresh worktree of the repository, beside the checkout, so the review's

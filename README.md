@@ -55,11 +55,14 @@ while holding it to the standards of careful, experienced developers.
   `1`, so the project's checks can tell it from the gate's copy. It's in
   `lib/rules_bite/`, and its tests in `tests/rules_bite/`.
 - **`bin/check-all`:** runs `scripts/check --all`, unless the same files
-  already passed, as the workflows do alongside each review round of a
-  task's rebuild and at the finish. On files the commit gate already
+  already passed, as the workflows do alongside a task's first review
+  round and at the finish. On files the commit gate already
   passed in full, it runs `scripts/check --slow`, only the slow tests,
   so the static checks and fast tests don't run twice. With `--passed`, it
-  only says whether they did, so the audit can skip them. It's in `lib/check_all/`,
+  only says whether they did, so the audit can skip them. With
+  `--covered-by-audit`, it says whether the audit has a
+  `# Audit: runs-check` line, saying it runs them itself, and with
+  `--record` it records the files such an audit passed. It's in `lib/check_all/`,
   and its tests in `tests/check_all/`.
 - **`bin/heavy-slot`:** runs a heavy command, such as an audit, in one of
   the slots that heavy runs share across every worktree of a repository,
@@ -1042,10 +1045,11 @@ Once it exists, the gate:
 `scripts/check` runs its static checks first, and stops before the tests
 if any fail, since the tests are the slow part. It runs only the fast
 tests; the slow ones, such as boot or smoke tests, run with
-`scripts/check --all`, alongside each review round of a task's rebuild and
-before the task finishes. They run through vibes' `bin/check-all`,
-which remembers each set of files that passed, so a tree that already
-passed isn't run again. A task that changed only documents runs neither
+`scripts/check --all`, alongside the first review round of a task's
+rebuild and once more before the task finishes. They run through vibes'
+`bin/check-all`, which remembers each set of files that passed, so a
+tree that already passed isn't run again; an audit with a
+`# Audit: runs-check` line runs them itself, without `check-all`. A task that changed only documents runs neither
 them nor the audit.
 
 Alongside it, `scripts/check-file` runs the per-file checks, formatting in
