@@ -24,6 +24,7 @@ from pathlib import Path
 
 import design_cases
 import docs_cases
+import estimate_cases
 import grill_cases
 import issue_cases
 import optimize_cases
@@ -864,6 +865,7 @@ def main() -> None:
     grill_cases.build()
     tdd_cases.build()
     testone_cases.build()
+    estimate_cases.build()
 
 
 if __name__ == "__main__":

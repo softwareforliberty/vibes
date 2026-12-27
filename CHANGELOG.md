@@ -8,6 +8,16 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Changed
+
+- **The vibe says how long a run will take from the project's measured
+  runs:** earlier audits' logs, check-all's logs, the gate's runs.log
+  and earlier runs' state.md times, as the range of the last five that
+  passed, never from memory. A Solibre vibe told the user its audit
+  would take 8 to 12 hours, from before mutation tests left the audit,
+  when its last five audits had taken 7 to 98 minutes. A new eval,
+  `main-agent-estimates-from-measured-runs`, guards it.
+
 ### Added
 
 - **`VIBES_GATE_QUICK_PASSED` tells `scripts/check` the quick script

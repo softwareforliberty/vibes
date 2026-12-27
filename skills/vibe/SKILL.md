@@ -347,6 +347,27 @@ finished report:
   Number them, and give each your recommended answer, worded so "yes"
   accepts it, so the user can reply "yes" to all, or answer by number.
 
+## Say how long from measured runs
+
+When you tell the user how long something will take, such as the audit
+or the rest of the finish, work it out from this project's measured
+runs, never from memory or from what a run used to take. A project's
+checks change: an estimate from before a slow step was dropped can be
+hours out, as Solibre's 8 to 12 hours was when its audits had come to
+take 7 to 98 minutes. Read:
+
+- each earlier run's `.vibes/*/audit.log`: its first line, `start`, and
+  its last, `exit <status> <time>`, give the audit's time, and status 0
+  means it passed;
+- each `.vibes/*/check-all.log`'s last lines, with the seconds it took;
+- `.vibes/commit-gate/runs.log`, with each gate's seconds and result;
+- the times on earlier runs' `state.md` lines, for a whole stretch, such
+  as from the build's end to the finish.
+
+Give the range of the most recent runs that passed, up to the last five,
+and say what it's from, such as `audit: 7 to 98 min, from the last 5
+that passed`. With no measured run, say so, and give no number.
+
 ## Open questions
 
 Whenever a spec or design lists open questions, the spec template marks
