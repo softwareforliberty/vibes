@@ -746,7 +746,12 @@ check of the gate that's quick, such as formatting, the line rules and
 the boundary rules, over what differs from `HEAD`, and the builder runs it
 before each commit instead of picking checks from the last run's log.
 The gate runs it too, first, when every slot for heavy runs is taken, as
-[Sharing the machine](#sharing-the-machine) says. Name one when the gate has such a mode, such as a script that runs
+[Sharing the machine](#sharing-the-machine) says, and when it passes,
+the gate runs `scripts/check` with `VIBES_GATE_QUICK_PASSED` set to the
+tree it passed, the tree of what's staged; otherwise it's empty. Have
+`scripts/check` skip the checks the quick script runs when that's the
+tree it checks, `git write-tree` in the gate's copy or checkout, so they
+don't run twice. Name one when the gate has such a mode, such as a script that runs
 `exec scripts/on-commit/gate.bash --only quick "$@"`. Without the file,
 every job does, so write it only for a project whose scripts are
 elsewhere. Each script takes the same arguments and prints the same lines

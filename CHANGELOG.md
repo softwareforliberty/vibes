@@ -8,6 +8,14 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Added
+
+- **`VIBES_GATE_QUICK_PASSED` tells `scripts/check` the quick script
+  just passed** on the tree it's about to check, when the gate ran it
+  first because every slot was taken; otherwise it's empty. A
+  `scripts/check` can then skip its own quick checks rather than run
+  them twice: in Solibre, about 50 s each time a commit waited.
+
 ## [0.17.0] - 2026-12-26
 
 ### Changed

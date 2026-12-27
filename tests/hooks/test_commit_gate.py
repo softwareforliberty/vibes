@@ -1208,13 +1208,15 @@ class QuickBeforeSlotTest(unittest.TestCase):
                 os.killpg(holder.pid, signal.SIGTERM)
 
     def stage_scripts(self, quick: str, *, copy: bool = True) -> None:
-        """Stages a scripts/check that logs "full", and a quick script,
-        named in .vibes-entry-points, that logs "quick" and does `quick`."""
+        """Stages a scripts/check that logs "full", and what it was told
+        of the quick script's pass, and a quick script, named in
+        .vibes-entry-points, that logs "quick" and does `quick`."""
         self.write(
             "scripts/check",
             "#!/bin/sh\n# Guides: languages/SH\n"
             + ("# Gate: copy\n" if copy else "")
-            + 'echo full >>"${RAN_LOG}"\n',
+            + 'echo full >>"${RAN_LOG}"\n'
+            + 'echo "${VIBES_GATE_QUICK_PASSED:-}" >"${RAN_LOG}.told"\n',
         )
         self.write(
             "scripts/quick",
@@ -1235,6 +1237,20 @@ class QuickBeforeSlotTest(unittest.TestCase):
                 return stream.read().splitlines()
         except FileNotFoundError:
             return []
+
+    def told(self) -> str:
+        """What scripts/check was told of the quick script's pass."""
+        with open(self.env()["RAN_LOG"] + ".told", encoding="utf-8") as stream:
+            return stream.read().strip()
+
+    def staged_tree(self) -> str:
+        return subprocess.run(
+            ["git", "write-tree"],
+            cwd=self.repo,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
 
     def runs_log(self) -> list[str]:
         path = os.path.join(self.repo, ".vibes", "commit-gate", "runs.log")
@@ -1267,6 +1283,24 @@ class QuickBeforeSlotTest(unittest.TestCase):
         self.assertIn("waits for one of 1 slots", result.stderr)
         (line,) = self.runs_log()
         self.assertRegex(line, r" main copy full \d+s passed$")
+
+    def test_tells_the_full_check_the_quick_script_passed_its_tree(self) -> None:
+        self.hold_slot(2)
+        self.stage_scripts("")
+        tree = self.staged_tree()
+        result = self.gate()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.told(), tree)
+
+    def test_tells_the_full_check_nothing_when_quick_didnt_run(self) -> None:
+        self.stage_scripts("")
+        env = {**self.env(), "VIBES_GATE_QUICK_PASSED": "made-up"}
+        result = subprocess.run(
+            [HOOK], cwd=self.repo, capture_output=True, text=True, env=env
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.ran(), ["full"])
+        self.assertEqual(self.told(), "")
 
     def test_runs_in_the_checkout_too(self) -> None:
         self.hold_slot(60)

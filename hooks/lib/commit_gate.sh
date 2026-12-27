@@ -149,6 +149,9 @@ GATE_LIVE_FILE=""
 # refuses the commit before the gate waits for a slot (gate::quick_first).
 GATE_QUICK_SCRIPT=""
 GATE_REFUSED_BY=""
+# The tree the quick script passed, when it ran first: scripts/check is
+# told it in VIBES_GATE_QUICK_PASSED, so it can skip its own quick checks.
+GATE_QUICK_PASSED=""
 
 # The variables that point git at a repository, an index or its objects.
 # scripts/check runs without them, so the git commands in a project's tests
@@ -556,7 +559,9 @@ gate::stopped_early() {
 # (hooks/lib/heavy_slots.sh), then starts proving the breaches beside the
 # check (gate::start_breaches). When every slot is taken, it runs the
 # project's quick script first (gate::quick_first), and returns its status
-# at once when that fails, without waiting.
+# at once when that fails, without waiting; when it passes, scripts/check
+# gets the tree it passed in VIBES_GATE_QUICK_PASSED, which is otherwise
+# empty.
 # Arguments:
 #   copy or checkout, then the arguments for scripts/check.
 gate::check_watched() {
@@ -577,7 +582,8 @@ gate::check_watched() {
   heavy::acquire "the commit gate in ${PWD}"
   gate::start_breaches
   set -m
-  "${run[@]}" "$@" </dev/null >"${GATE_OUTPUT_FILE}" 2>&1 &
+  VIBES_GATE_QUICK_PASSED="${GATE_QUICK_PASSED}" "${run[@]}" "$@" \
+    </dev/null >"${GATE_OUTPUT_FILE}" 2>&1 &
   GATE_CHECK_GROUP=$!
   gate::watch_check "${GATE_CHECK_GROUP}" "${staged}" "${fail_fast}" \
     </dev/null >/dev/null 2>&1 &
@@ -610,20 +616,26 @@ gate::wants_quick_first() {
 # Runs the quick script, GATE_QUICK_SCRIPT, in the copy or the checkout,
 # as given, as a process group of its own, as gate::check_watched runs
 # scripts/check, with its output in GATE_OUTPUT_FILE. Returns its status,
-# and sets GATE_REFUSED_BY to quick when it fails.
+# and sets GATE_REFUSED_BY to quick when it fails, or GATE_QUICK_PASSED to
+# the tree it checked, what's staged, when it passes.
 gate::quick_first() {
-  local place="$1" status=0
+  local place="$1" status=0 tree
   local -a run=(gate::run_script "${GATE_QUICK_SCRIPT}")
   [[ "${place}" != copy ]] || run=(gate::in_copy "./${GATE_QUICK_SCRIPT}")
   gate::err "every slot for heavy runs is taken, so the gate runs"
   gate::err "${GATE_QUICK_SCRIPT} first, and refuses at once if it fails."
+  tree="$(git write-tree)" || return 1
   set -m
   "${run[@]}" </dev/null >"${GATE_OUTPUT_FILE}" 2>&1 &
   GATE_CHECK_GROUP=$!
   set +m
   wait "${GATE_CHECK_GROUP}" || status=$?
   GATE_CHECK_GROUP=""
-  ((status == 0)) || GATE_REFUSED_BY=quick
+  if ((status == 0)); then
+    GATE_QUICK_PASSED="${tree}"
+  else
+    GATE_REFUSED_BY=quick
+  fi
   return "${status}"
 }
 
