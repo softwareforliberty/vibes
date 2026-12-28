@@ -12,9 +12,9 @@
 # retrospective may write only its report, and may run commands that read
 # but none that change files or git. The surveyor may likewise write only
 # its survey and comparison, the interface designer only its design, the
-# researcher only its note, the pull request writer only its body and the
-# list of its sources, the issue reader only its brief and triage, and the
-# wizard writer only its wizard. On a host that can't take the shell away
+# researcher only its note, the mapper only its code map, the pull request
+# writer only its body and the list of its sources, the issue reader only
+# its brief and triage, and the wizard writer only its wizard. On a host that can't take the shell away
 # from an agent, such as Codex, an agent whose definition gives it no Bash
 # may run only commands that read. It guards against mistakes, not a
 # determined attacker: a program an agent runs can still write files.
@@ -42,6 +42,8 @@ readonly RETROSPECTIVES=" retrospective "
 readonly SURVEYORS=" interface-designer surveyor "
 # Agents that may write only a note in a run's research directory.
 readonly RESEARCHERS=" researcher "
+# Agents that may write only a code map in a run's maps directory.
+readonly MAPPERS=" mapper "
 # Agents that may write only the body and its sources in a pull request's
 # directory.
 readonly PR_WRITERS=" pr-writer "
@@ -51,7 +53,7 @@ readonly ISSUE_READERS=" issue-reader "
 readonly WIZARD_WRITERS=" wizard-writer "
 # Agents whose Bash commands may not change files or git state.
 READ_ONLY_SHELL=" commit-message-suggester retrospective spec-reviewer"
-READ_ONLY_SHELL+=" researcher surveyor wizard-writer "
+READ_ONLY_SHELL+=" mapper researcher surveyor wizard-writer "
 readonly READ_ONLY_SHELL
 # git subcommands that only read.
 GIT_READERS=" blame cat-file describe diff grep log ls-files ls-tree"
@@ -119,6 +121,15 @@ is_research_file() {
   [[ "${rest}" == */research/*.md && "${rest}" != */*/*/* ]]
 }
 
+# Succeeds when the path is a code map, .vibes/<run>/maps/<batch>.md.
+is_map_file() {
+  local path="$1" rest
+  [[ "${path}" == /* && "${path}" != *"/../"*
+    && "${path}" == */.vibes/*/maps/*.md ]] || return 1
+  rest="${path#*/.vibes/}"
+  [[ "${rest}" == */maps/*.md && "${rest}" != */*/*/* ]]
+}
+
 # Succeeds when the path is a pull request's body or the list of its
 # sources, .vibes/pr-<slug>/pr.md or sources.md.
 is_pr_file() {
@@ -150,12 +161,14 @@ is_wizard_file() {
 }
 
 # Succeeds when the path is the one file a read-only agent may write: a
-# reviewer's findings file, the retrospective's report, a survey's, or a
-# research note.
+# reviewer's findings file, the retrospective's report, a survey's, a
+# research note or a code map.
 is_own_file() {
   local path="$1" agent="$2"
   if [[ "${RESEARCHERS}" == *" ${agent} "* ]]; then
     is_research_file "${path}"
+  elif [[ "${MAPPERS}" == *" ${agent} "* ]]; then
+    is_map_file "${path}"
   elif [[ "${WIZARD_WRITERS}" == *" ${agent} "* ]]; then
     is_wizard_file "${path}"
   elif [[ "${RETROSPECTIVES}" == *" ${agent} "* ]]; then
@@ -322,6 +335,13 @@ main() {
     if ! is_research_file "${path}"; then
       printf 'vibes: %s is read-only. It may write only ' "${agent}" >&2
       printf 'its note, .vibes/<run>/research/<topic>.md.\n' >&2
+      exit 2
+    fi
+  elif [[ "${MAPPERS}" == *" ${agent} "* ]]; then
+    path="$(hook::json_field "${input}" '.tool_input.file_path')"
+    if ! is_map_file "${path}"; then
+      printf 'vibes: %s is read-only. It may write only ' "${agent}" >&2
+      printf 'its map, .vibes/<run>/maps/<batch>.md.\n' >&2
       exit 2
     fi
   elif [[ "${SURVEYORS}" == *" ${agent} "* ]]; then

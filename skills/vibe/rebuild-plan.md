@@ -14,7 +14,9 @@ The list of batches, under `## Batches`, is also the task graph. Under
 each batch, an `After:` line names the batches it needs finished first, or
 `none`, and a `Touches:` line names the files and directories, ending in
 `/`, that it changes, so batches that don't need each other can be built
-at once:
+at once. A `Reads:` line names the existing files the builder must read
+to change them: those it changes, and those that call or name what it
+changes:
 
 ```markdown
 ## Batches
@@ -22,9 +24,11 @@ at once:
 1. [Gate and the core](#batch-1-gate-and-the-core) (9 entries)
    After: none
    Touches: scripts/check, src/core/, tests/core/
+   Reads: scripts/check, src/core/parse.py, tests/core/test_parse.py
 2. [The file edge](#batch-2-the-file-edge) (8 entries)
    After: 1
    Touches: src/files/, tests/files/
+   Reads: src/files/, src/core/parse.py
 ```
 
 - **A batch waits only for what it needs:** the code it calls, the tests
@@ -101,3 +105,20 @@ in a fresh context, because each new builder reads the skills, the guides,
 the spec and the design again before it starts: about eight to twelve
 entries each. One command-line tool or one library feature is usually two
 or three batches, and a small task is one.
+
+**A batch reads at most about 6,000 lines of existing code,** counting
+the files on its `Reads:` line, since reading code fills a builder's
+context first: on Solibre, a quarter of the builders filled theirs and
+stopped, and code reading took 42% of it. Count a file's lines with
+Grep, the pattern `^` in count mode. `plan-graph`, which the main agent
+runs on the plan, lists a batch over it as a problem, and a batch over
+2,000 under `MAP:`, for a code map before its builder starts. Split a
+batch over it into batches that each read less.
+
+**An entry that changes code all through the project is several
+entries.** A change to a message or interface that every program uses,
+made in one commit, makes one builder read all of them: on Solibre, one
+such step named files holding about 35,000 lines. Make it three entries,
+each its own commit with the build green: add the new beside the old,
+move the users over a group at a time, in batches of their own when
+they read too much, then remove the old.

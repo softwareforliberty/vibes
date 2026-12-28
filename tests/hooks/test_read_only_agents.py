@@ -236,6 +236,41 @@ class ResearcherTest(unittest.TestCase):
                 self.assertEqual(hook(self.AGENT, "Bash", command=command), 2)
 
 
+class MapperTest(unittest.TestCase):
+    AGENT = "vibes:mapper"
+
+    def test_writes_its_map(self) -> None:
+        for tool in ("Write", "Edit"):
+            with self.subTest(tool=tool):
+                self.assertEqual(
+                    hook(
+                        self.AGENT, tool, file_path="/p/.vibes/file-tracking/maps/6.md"
+                    ),
+                    0,
+                )
+
+    def test_never_writes_anything_else(self) -> None:
+        for path in (
+            "/p/src/grid_view.cc",
+            "/p/.vibes/x/rebuild-plan.md",
+            "/p/.vibes/x/maps/deep/6.md",
+            "/p/.vibes/x/y/maps/6.md",
+            "/p/.vibes/x/maps/../../../src/a.cc",
+            "/p/.vibes/x/maps/6.txt",
+        ):
+            for tool in ("Write", "Edit"):
+                with self.subTest(path=path, tool=tool):
+                    self.assertEqual(hook(self.AGENT, tool, file_path=path), 2)
+
+    def test_reads_the_code_but_changes_nothing(self) -> None:
+        for command in ("git rev-parse HEAD", "wc -l src/a.cc", "git grep -n Grid"):
+            with self.subTest(command=command):
+                self.assertEqual(hook(self.AGENT, "Bash", command=command), 0)
+        for command in ("git checkout -b x", "echo x > src/a.cc", "sed -i s/a/b/ x.cc"):
+            with self.subTest(command=command):
+                self.assertEqual(hook(self.AGENT, "Bash", command=command), 2)
+
+
 class PrWriterTest(unittest.TestCase):
     AGENT = "vibes:pr-writer"
 

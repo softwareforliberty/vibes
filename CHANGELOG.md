@@ -8,6 +8,33 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Added
+
+- **`vibes:mapper` maps the code a batch will change before its builder
+  starts,** for a batch that reads more than 2,000 lines of existing
+  code: each entry's lines to change, every place that uses them, the
+  tests, the code to copy and the files needing a line, at a named
+  commit. The builder reads the ranges it names instead of searching. On
+  Solibre, a quarter of the builders filled their context and stopped;
+  code reading took 42% of it, and most of that went to files they had
+  already read.
+
+### Changed
+
+- **A rebuild plan says what each batch reads, and no batch reads more
+  than a builder holds.** Each batch has a `Reads:` line, and
+  `bin/plan-graph --root <checkout>` counts its lines: a batch over about
+  6,000 is a problem the designer fixes by splitting it, and one over
+  2,000 is listed under `MAP:`. A change all through the project, such
+  as a message every program handles, is three entries: add the new
+  beside the old, move the users over in groups, remove the old. On
+  Solibre, one such step named files holding about 35,000 lines and took
+  seven builders.
+- **The main agent runs `plan-graph` on a new plan itself,** and gives
+  its problems to the designer, which has no shell to run it.
+- **Builders read by line ranges and search for a name once,** looking
+  back in their context rather than reading a file again.
+
 ## [0.19.1] - 2026-12-28
 
 ### Fixed

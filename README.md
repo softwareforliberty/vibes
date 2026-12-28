@@ -107,9 +107,11 @@ while holding it to the standards of careful, experienced developers.
   holds two gates, so one writes code while the other's gate runs. It's
   in `lib/capacity/`, and its tests in `tests/capacity/`.
 - **`bin/plan-graph`:** reads the task graph in a rebuild plan: which
-  batches can start, how many could run at once, and any two that could
-  run at once but touch the same files. It's in `lib/plan_graph/`, and its
-  tests in `tests/plan_graph/`.
+  batches can start, how many could run at once, any two that could run
+  at once but touch the same files, and how many lines of existing code
+  each batch reads: one that reads more than a builder's context holds is
+  a problem, and one that reads a lot gets a code map first. It's in
+  `lib/plan_graph/`, and its tests in `tests/plan_graph/`.
 - **`bin/session-digest`:** prints a compact digest of a Claude Code
   session's transcript, for a retrospective. It's in
   `lib/session_digest/`, and its tests in `tests/session_digest/`.
@@ -813,8 +815,8 @@ The plugin provides:
   `/vibes:survey`, `/vibes:review`, `/vibes:review-pr` and `/vibes:retro`,
   plus `vibes:test-driven-development`, `vibes:atomic-commits` and
   `vibes:commit-gate`, which agents use on their own when they apply.
-- **Agents:** `vibes:designer`, `vibes:spiker`, `vibes:builder`,
-  `vibes:profiler`, `vibes:optimizer`, `vibes:diagnoser`, `vibes:researcher`,
+- **Agents:** `vibes:designer`, `vibes:spiker`, `vibes:mapper`,
+  `vibes:builder`, `vibes:profiler`, `vibes:optimizer`, `vibes:diagnoser`, `vibes:researcher`,
   `vibes:surveyor`,
   `vibes:interface-designer`, `vibes:commit-message-suggester`,
   `vibes:retrospective` and the reviewers, such as `vibes:security-reviewer` and

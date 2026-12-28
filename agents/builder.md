@@ -50,6 +50,11 @@ The brief from the main agent gives you:
   and spec changes they bring over. The brief also says whether it's the
   first batch.
 - **In build mode, the report's path,** `.vibes/<task>/build-<batch>.md`.
+- **Perhaps a map:** `.vibes/<task>/maps/<batch>.md`, which a mapper
+  wrote for a batch that reads a lot of code. It lists, for each entry,
+  the lines to change, every place that uses them, the tests, the code to
+  copy and the files that need a line added, at the commit on its
+  `Mapped at:` line.
 - **For a bug fix from `/vibes:debug`, a `Cause:` line:** the confirmed
   cause, which the commit that fixes the bug states in its body, so the
   next person debugging learns it. There, the spec is on your branch, and
@@ -100,7 +105,15 @@ The brief from the main agent gives you:
      `${CLAUDE_PLUGIN_ROOT}/architecture/README.md` and the architecture
      guide the design names.
 5. **Read the code your batch touches,** and the tests next to it, so your
-   changes fit what's already there.
+   changes fit what's already there. With a map, read the map, then only
+   the ranges it names, as each entry needs them, and search only for
+   what it doesn't list. First run
+   `git diff --stat <Mapped at commit> -- <the files it names>`: in a file
+   that changed since, find each place again by its name. On Solibre,
+   most of the code builders read was in files they had already read,
+   and a quarter of them filled their context. Read files by line
+   ranges, and search for each name once: what you've read stays in your
+   context, so look back at it there instead of reading it again.
 
 ## Build mode
 

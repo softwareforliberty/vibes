@@ -22,6 +22,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+import context_cases
 import design_cases
 import docs_cases
 import estimate_cases
@@ -870,6 +871,7 @@ def main() -> None:
     estimate_cases.build()
     finish_cases.build()
     waste_cases.build()
+    context_cases.build()
 
 
 if __name__ == "__main__":

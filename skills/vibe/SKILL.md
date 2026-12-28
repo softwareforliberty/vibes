@@ -63,6 +63,7 @@ prints the one for a job: `gate`, `file-check`, `test-one`, `audit` or
 | `vibes:wizard-writer` | Writes a wizard for settings only the user can provide, at the end of a run |
 | `vibes:prototyper` | Builds a throwaway prototype, when the user wants one, for a decision hard to judge in words |
 | `vibes:spiker` | Builds the spike to the spec and design, and tries out a design change the spike review makes |
+| `vibes:mapper` | Maps the code a batch will change, before its builder starts, when the batch reads a lot |
 | `vibes:builder` | Builds the task test-first, a batch at a time, and decides on and fixes its review findings |
 | `vibes:spec-reviewer` | The spec's completeness, then whether the code meets it |
 | `vibes:architecture-reviewer` | The design, then module boundaries, coupling, API design |
@@ -883,6 +884,17 @@ there are no lessons or spec changes from a spike to list. For a small
 task, write it yourself. Where there was no spike, the steps
 below that mention one don't apply.
 
+**Check the plan fits the builders.** Run
+`"${CLAUDE_PLUGIN_ROOT}/bin/plan-graph" .vibes/<name>/rebuild-plan.md --root <checkout>`,
+with the checkout of the branch the builders start from. It counts the
+lines of existing code each batch's `Reads:` line names, and lists a
+batch that reads more than one builder's context holds as a problem. Give
+every problem it lists to the designer, in plan mode, to fix, and run it
+again, until it lists none. On Solibre, a quarter of the builders filled
+their context and stopped, mostly on reading code, and one step that
+changed files holding about 35,000 lines took seven builders, one of
+them only to split it.
+
 1. **The first batch enforces the boundaries.** Where the task has a
    design, it starts by adding the design's boundary rules to
    `scripts/check`, as architecture tests or build structure from each
@@ -905,12 +917,24 @@ below that mention one don't apply.
    user asked for it. Its brief gives the task, the
    branches, the paths of the spec, design and rebuild plan, the batch's
    section in the plan, its guides and any the gate doesn't check yet,
-   whether it's the first batch, and its report's path,
-   `.vibes/<name>/build-<batch>.md`. The spec and design are the source of
+   whether it's the first batch, its map if it has one, and its report's
+   path, `.vibes/<name>/build-<batch>.md`. The spec and design are the source of
    truth: for a large task, as the spike phase left them. Give each
    builder its whole batch, never an entry or two of it: each new builder
    reads the standards again first, and waits through its last commit's
    gate.
+
+   **Map a batch that reads a lot before its builder starts.** For each
+   batch `plan-graph` lists under `MAP:`, spawn `vibes:mapper` in the
+   background once every batch it waits for has started building, so the
+   map is ready when its builder is due; a batch that waits for none is
+   mapped first, and its builder starts when the map is done. Its brief gives the run's name, the
+   branch, the plan's path, the batch's number and section, the spec and
+   design paths, and the map's path, `.vibes/<name>/maps/<batch>.md`. It
+   replies `MAPPED`, and the builder's brief names the map; or
+   `TOO BIG: entry <n>`, and the designer splits that entry in plan mode
+   before the batch starts. When a batch's builder is due and its map
+   isn't ready, start the builder without it.
 
    **Start the next builder while the last one's commit is in its gate.**
    A builder replies with its report as soon as its batch's last commit
