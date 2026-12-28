@@ -8,12 +8,17 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-28
+
 ### Fixed
 
 - **A commit of documents only no longer waits for a heavy slot.** Its
   `scripts/check --static` run builds and tests nothing, yet it queued
   behind every gate, check-all and audit: on Solibre, a 46-second check
   of a CLAUDE.md change waited 42 minutes behind another checkout's gate.
+- **`bin/watch-agent` stops quietly when its mark goes mid-touch,**
+  printing `STOPPED`, where a mark removed between its check and its
+  touch raised an error.
 
 ## [0.19.0] - 2026-12-28
 
@@ -1375,7 +1380,8 @@ The first versioned release.
 - **A worked example** of a large, unattended run, in
   [`docs/example/`](docs/example/README.md).
 
-[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.19.1...HEAD
+[0.19.1]: https://github.com/softwareforliberty/vibes/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/softwareforliberty/vibes/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/softwareforliberty/vibes/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/softwareforliberty/vibes/compare/v0.16.0...v0.17.0
