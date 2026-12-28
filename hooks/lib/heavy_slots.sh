@@ -4,9 +4,10 @@
 # audit, share the machine with every worktree of the repository. Each
 # takes one of a few slots, kept in the repository's shared git folder,
 # and waits while all are taken, so runs queue rather than slow each other
-# down. There are as many slots as VIBES_HEAVY_SLOTS says, or as builders
-# as the main checkout's .vibes/capacity.json, from bin/capacity, says the
-# machine fits; with neither, runs don't wait. A run started inside one
+# down. There are as many slots as VIBES_HEAVY_SLOTS says, or as the main
+# checkout's .vibes/capacity.json, from bin/capacity, says the machine
+# fits: its slots, or in a cache from before it counted them apart, its
+# builders; with neither, runs don't wait. A run started inside one
 # that holds a slot, such as an audit's own check-all, runs in its slot:
 # VIBES_HEAVY_SLOT names the holder's process.
 #
@@ -45,7 +46,7 @@ heavy::dir() {
 
 # Prints how many slots there are, or nothing when runs don't wait.
 heavy::count() {
-  local common main capacity builders
+  local common main capacity slots
   if [[ "${VIBES_HEAVY_SLOTS:-}" =~ ^[1-9][0-9]*$ ]]; then
     printf '%s\n' "${VIBES_HEAVY_SLOTS}"
     return 0
@@ -57,15 +58,16 @@ heavy::count() {
   for capacity in "${main}/.vibes/capacity.json" \
     "$(git rev-parse --show-toplevel 2>/dev/null)/.vibes/capacity.json"; do
     [[ -f "${capacity}" ]] || continue
-    builders="$(python3 -I -S -c '
+    slots="$(python3 -I -S -c '
 import json, sys
 try:
-    print(int(json.load(open(sys.argv[1])).get("builders") or 0))
+    cache = json.load(open(sys.argv[1]))
+    print(int(cache.get("slots") or cache.get("builders") or 0))
 except (OSError, ValueError, TypeError, AttributeError):
     print(0)
 ' "${capacity}")"
-    if ((builders > 0)); then
-      printf '%s\n' "${builders}"
+    if ((slots > 0)); then
+      printf '%s\n' "${slots}"
     fi
     return 0
   done

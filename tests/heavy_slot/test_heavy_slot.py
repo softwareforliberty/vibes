@@ -169,11 +169,17 @@ class HeavySlotTest(unittest.TestCase):
         self.assertIn("audit", stderr)
 
     def test_slots_from_capacity(self) -> None:
+        self.check_one_slot_from({"builders": 1})
+
+    def test_slots_apart_from_builders(self) -> None:
+        self.check_one_slot_from({"slots": 1, "builders": 2})
+
+    def check_one_slot_from(self, capacity: dict[str, int]) -> None:
         os.makedirs(os.path.join(self.repo, ".vibes"))
         with open(
             os.path.join(self.repo, ".vibes", "capacity.json"), "w", encoding="utf-8"
         ) as stream:
-            json.dump({"builders": 1}, stream)
+            json.dump(capacity, stream)
         holder = subprocess.Popen(
             [TOOL, "run", "holder", "--", "sleep", "1.5"],
             cwd=self.repo,

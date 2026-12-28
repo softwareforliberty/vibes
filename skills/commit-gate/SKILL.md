@@ -958,7 +958,10 @@ The gate's checks, `bin/check-all`'s slow tests and the audit are the
 heavy runs: two at once on a machine that fits one can take three times
 as long each. Each takes one of the slots `bin/heavy-slot` keeps in the
 repository's shared git folder, as many as `.vibes/capacity.json`'s
-`builders`, from `bin/capacity`, or `VIBES_HEAVY_SLOTS` says. A run
+`slots`, from `bin/capacity`, or `VIBES_HEAVY_SLOTS` says: in a cache
+from before it counted slots, its `builders`. With one slot, `bin/capacity`
+may still allow two builders, since a builder runs its gate only part of
+the time, and their gates take turns. A run
 that finds them all taken joins a queue and waits, and says which runs
 hold them and which wait ahead of it. Slots go to waiters in the order
 they came: a run that comes later, or doesn't wait, never takes a slot a

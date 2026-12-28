@@ -13,8 +13,12 @@ processes and of any Docker containers it starts (never less than the
 kernel's own peak for the command, which samples miss when macOS
 compresses idle pages under memory pressure), and records the wall
 time, the CPU time and the peaks in the cache. `decide` works out how many
-builders fit: what memory and CPU allow, never more than 4, and 1 when two
-at once ran little faster than one after the other. `check` prints
+heavy runs, such as gates, fit at once: what memory and CPU allow, never
+more than 4, and 1 when two at once ran little faster than one after the
+other. Those are the heavy slots bin/heavy-slot hands out. Builders are as
+many, except that with one slot, two builders fit when memory holds two
+gates: a builder runs its gate only part of the time, so one writes code
+while the other's gate runs, and their gates take turns. `check` prints
 `BUILDERS <n>` from the cache, lowered to what's free now, or
 `MEASURE: <why>` when the cache is missing or stale: the machine, the
 project's gate or the project's size changed, or it's over 30 days old.
@@ -262,21 +266,14 @@ def measure(trees: list[str], command: list[str]) -> dict[str, Any]:
     }
 
 
-def decide(cache: dict[str, Any]) -> tuple[int, list[str]]:
-    """How many builders fit, and why."""
-    single = cache.get("single")
-    if not single:
-        return 1, ["not measured yet"]
-    info = cache["machine"]
-    wall = max(single["runs"][0]["wall"], 0.01)
-    limits: list[tuple[int, str]] = [(CEILING, f"the ceiling of {CEILING}")]
+def memory_limits(cache: dict[str, Any]) -> list[tuple[int, str]]:
+    """How many gates the machine's memory, and Docker's, hold at once."""
+    single, info = cache["single"], cache["machine"]
+    limits: list[tuple[int, str]] = []
     if single["memory"]:
         limits.append(
             (math.floor(info["memory"] * HEADROOM / single["memory"]), "memory")
         )
-    host_cores = single["runs"][0]["cpu"] / wall
-    if host_cores >= 0.5:
-        limits.append((math.floor(info["cpus"] / host_cores), "CPU"))
     docker = info.get("docker")
     if docker and single.get("docker_memory"):
         limits.append(
@@ -285,6 +282,22 @@ def decide(cache: dict[str, Any]) -> tuple[int, list[str]]:
                 "Docker's memory",
             )
         )
+    return limits
+
+
+def decide(cache: dict[str, Any]) -> tuple[int, list[str]]:
+    """How many heavy slots fit, and why."""
+    single = cache.get("single")
+    if not single:
+        return 1, ["not measured yet"]
+    info = cache["machine"]
+    wall = max(single["runs"][0]["wall"], 0.01)
+    limits: list[tuple[int, str]] = [(CEILING, f"the ceiling of {CEILING}")]
+    limits += memory_limits(cache)
+    host_cores = single["runs"][0]["cpu"] / wall
+    if host_cores >= 0.5:
+        limits.append((math.floor(info["cpus"] / host_cores), "CPU"))
+    docker = info.get("docker")
     docker_cores = single.get("docker_cpu", 0) / wall
     if docker and docker_cores >= 0.5:
         limits.append((math.floor(docker["cpus"] / docker_cores), "Docker's CPUs"))
@@ -309,6 +322,42 @@ def decide(cache: dict[str, Any]) -> tuple[int, list[str]]:
         0, f"{builders} builders; limited by {why}" if builders > 1 else "1 builder"
     )
     return builders, reasons
+
+
+def builders_for(slots: int, cache: dict[str, Any]) -> int:
+    """How many builders fit beside that many heavy slots.
+
+    One more than a single slot, when memory holds two gates and nothing
+    lowered it.
+    """
+    if slots != 1 or not cache.get("single"):
+        return slots
+    lowered = cache.get("lowered")
+    if lowered and lowered["to"] < 2:
+        return 1
+    if min((n for n, _ in memory_limits(cache)), default=CEILING) < 2:
+        return 1
+    return 2
+
+
+def summary(cache: dict[str, Any], free: int) -> str:
+    """The line `check` prints.
+
+    The builders, lowered to what free memory holds now, and the heavy
+    slots when there are fewer.
+    """
+    slots, _ = decide(cache)
+    builders = builders_for(slots, cache)
+    now = builders
+    per_builder = cache["single"]["memory"]
+    if per_builder and free:
+        now = max(1, min(builders, math.floor(free * 0.9 / per_builder)))
+    line = f"BUILDERS {builders}"
+    if now < builders:
+        line += f", {now} now: memory is in use"
+    elif slots < builders:
+        line += f", {slots} heavy slot: their gates take turns"
+    return line
 
 
 def stale(
@@ -411,16 +460,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not cache.get("single"):
             print("capacity: measure a single run first", file=sys.stderr)
             return 2
-        builders, reasons = decide(cache)
+        slots, reasons = decide(cache)
+        builders = builders_for(slots, cache)
+        cache["slots"] = slots
         cache["builders"] = builders
         _save(options.cache, cache)
         print(f"BUILDERS {builders}")
+        if builders > slots:
+            reasons.append(
+                f"{slots} heavy slot, so their gates take turns: one builder"
+                " writes code while the other's gate runs"
+            )
         for reason in reasons:
             print(f"- {reason}")
         return 0
     if options.command == "lower":
         cache["lowered"] = {"to": max(1, options.to), "reason": options.reason}
         cache["builders"] = min(cache.get("builders", 1), max(1, options.to))
+        cache["slots"] = min(cache.get("slots", cache["builders"]), cache["builders"])
         _save(options.cache, cache)
         print(f"BUILDERS {cache['builders']}")
         return 0
@@ -429,13 +486,5 @@ def main(argv: Sequence[str] | None = None) -> int:
     if why:
         print(f"MEASURE: {why}")
         return NEED_MEASURE
-    builders = cache["builders"]
-    per_builder = cache["single"]["memory"]
-    now = builders
-    if per_builder and info["free"]:
-        now = max(1, min(builders, math.floor(info["free"] * 0.9 / per_builder)))
-    print(
-        f"BUILDERS {builders}"
-        + (f", {now} now: memory is in use" if now < builders else "")
-    )
+    print(summary(cache, info["free"]))
     return 0

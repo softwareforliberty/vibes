@@ -83,8 +83,8 @@ prints the one for a job: `gate`, `file-check`, `test-one`, `audit` or
 
 6. **Decide:**
    `"${CLAUDE_PLUGIN_ROOT}/bin/capacity" decide --cache .vibes/capacity.json`.
-7. **Report:** the number of builders, each limit it gives with its
-   reason, and the measurements: one gate run's wall time and peak memory,
+7. **Report:** the number of builders and of heavy slots, each limit it
+   gives with its reason, and the measurements: one gate run's wall time and peak memory,
    Docker's too, and how much faster two at once were than one after the
    other. When a cache existed before, say what changed. Leave the worker
    worktrees in place: runs reuse them.

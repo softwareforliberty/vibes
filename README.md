@@ -69,7 +69,7 @@ while holding it to the standards of careful, experienced developers.
   waiting while all are taken, so runs queue rather than slow each other
   down. Waiting runs take slots in the order they came. The commit gate
   and `bin/check-all` take a slot the same way.
-  There are as many as `.vibes/capacity.json`'s `builders`, or
+  There are as many as `.vibes/capacity.json`'s `slots`, or
   `VIBES_HEAVY_SLOTS`; with neither, nothing waits. It's in
   `bin/heavy-slot`, on `hooks/lib/heavy_slots.sh`, and its tests in
   `tests/heavy_slot/`.
@@ -100,8 +100,10 @@ while holding it to the standards of careful, experienced developers.
   commands it names in `.vibes-tracker`, only as you approved them, as
   [Your issue tracker](#your-issue-tracker) says. It's in `lib/tracker/`,
   and its tests in `tests/tracker/`.
-- **`bin/capacity`:** measures how many builders the machine can run at
-  once for the project, from runs of its gate, and caches the answer. It's
+- **`bin/capacity`:** measures how many gates the machine can run at
+  once for the project, from runs of its gate, and caches the answer: the
+  heavy slots, and the builders, which with one slot are two when memory
+  holds two gates, so one writes code while the other's gate runs. It's
   in `lib/capacity/`, and its tests in `tests/capacity/`.
 - **`bin/plan-graph`:** reads the task graph in a rebuild plan: which
   batches can start, how many could run at once, and any two that could

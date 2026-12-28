@@ -94,6 +94,59 @@ class DecideTest(unittest.TestCase):
         self.assertIn("ran out of memory", reasons[-1])
 
 
+class BuildersTest(unittest.TestCase):
+    ROOMY: ClassVar[dict[str, int]] = {
+        "memory": 64 * GIB,
+        "single_memory": GIB,
+        "cpus": 32,
+    }
+
+    def test_one_slot_still_lets_a_second_builder_write_code(self) -> None:
+        data = cache(**self.ROOMY, pair_wall=110)
+        self.assertEqual(cli.decide(data)[0], 1)
+        self.assertEqual(cli.builders_for(1, data), 2)
+
+    def test_not_when_memory_holds_only_one_gate(self) -> None:
+        data = cache(memory=2 * GIB, single_memory=GIB, pair_wall=110)
+        self.assertEqual(cli.builders_for(1, data), 1)
+
+    def test_not_when_dockers_memory_holds_only_one_gate(self) -> None:
+        data = cache(
+            **self.ROOMY,
+            docker={"cpus": 10, "memory": 4 * GIB},
+            docker_memory=3 * GIB,
+            pair_wall=110,
+        )
+        self.assertEqual(cli.builders_for(1, data), 1)
+
+    def test_not_once_lowered_to_one(self) -> None:
+        data = cache(**self.ROOMY, pair_wall=110)
+        data["lowered"] = {"to": 1, "reason": "a gate ran out of memory"}
+        self.assertEqual(cli.builders_for(1, data), 1)
+
+    def test_more_slots_are_as_many_builders(self) -> None:
+        data = cache(**self.ROOMY, pair_wall=62)
+        self.assertEqual(cli.builders_for(4, data), 4)
+
+    def test_says_the_gates_take_turns(self) -> None:
+        data = cache(**self.ROOMY, pair_wall=110)
+        self.assertEqual(
+            cli.summary(data, free=32 * GIB),
+            "BUILDERS 2, 1 heavy slot: their gates take turns",
+        )
+
+    def test_says_how_many_fit_now(self) -> None:
+        data = cache(**self.ROOMY, pair_wall=62)
+        self.assertEqual(
+            cli.summary(data, free=2 * GIB), "BUILDERS 4, 1 now: memory is in use"
+        )
+
+    def test_an_old_cache_gets_its_second_builder(self) -> None:
+        data = cache(**self.ROOMY, pair_wall=110)
+        data["builders"] = 1
+        self.assertTrue(cli.summary(data, free=32 * GIB).startswith("BUILDERS 2,"))
+
+
 class SizeTest(unittest.TestCase):
     def test_reads_dockers_sizes(self) -> None:
         self.assertEqual(cli.size("12MiB"), 12 * 2**20)
