@@ -1,0 +1,201 @@
+#!/usr/bin/env bash
+#
+# Runs the project's full gate on a branch's newest commit, for a project
+# whose commits on a vibe/ branch run only its light gate
+# (hooks/lib/commit_gate.sh):
+#
+#   full-gate --since <commit> [<commit>]
+#
+# It checks the commit given, HEAD by default, in a copy whose files are
+# that commit's but whose HEAD is the last commit it passed on this branch,
+# or the commit --since names when it has passed none since, so the gate
+# sees every change since then as the commit it checks. It runs the script
+# .vibes-entry-points names for gate-handoff, or the gate's, unsigned,
+# with VIBES_GATE_CHECKOUT naming the checkout, in a slot for heavy runs,
+# as the commit gate does. Only one runs at a time in a repository: the
+# next run checks the newer commits.
+#
+# Its whole output goes to .vibes/commit-gate/full-gate.log. It prints
+# PASSED or FAILED, the commit and the commits it covered; on a failure,
+# the part of the output that says why. A pass is recorded, for the next
+# run to start from, and its tree for bin/check-all, as a full commit
+# gate's is.
+#
+# Exits 0 when it passed, 1 when it failed, 2 on an error, and 3 when
+# another full gate is running in the repository, checking nothing.
+
+set -euo pipefail
+
+# shellcheck source=hooks/lib/commit_gate.sh
+source "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/../hooks/lib/commit_gate.sh"
+
+readonly FULL_GATE_LOG=".vibes/commit-gate/full-gate.log"
+# In the repository's shared git folder: the lock that lets one run at a
+# time, and the last commit each branch passed, one file a branch.
+readonly FULL_GATE_LOCK="vibes-full-gate.lock"
+readonly FULL_GATE_PASSED="vibes-full-gate-passed"
+# The most commits it lists as covered.
+readonly FULL_GATE_LISTED=40
+
+# Globals the EXIT trap uses.
+lock=""
+output=""
+
+usage() {
+  echo "usage: full-gate --since <commit> [<commit>]" >&2
+  exit 2
+}
+
+die() {
+  printf 'full-gate: %s\n' "$*" >&2
+  exit 2
+}
+
+# Takes the repository's lock, in the shared git folder given, or exits 3
+# naming what the running gate checks. A lock whose process has gone is
+# taken over.
+take_lock() {
+  local common="$1" target="$2" pid what
+  lock="${common}/${FULL_GATE_LOCK}"
+  if ! mkdir -- "${lock}" 2>/dev/null; then
+    read -r pid what <"${lock}/owner" 2>/dev/null || pid=""
+    if [[ -n "${pid}" ]] && ps -p "${pid}" >/dev/null 2>&1; then
+      lock=""
+      printf 'RUNNING: a full gate is already checking %s; run this again' \
+        "${what:-a commit}"
+      printf ' at the next handoff, for the newer commits.\n'
+      exit 3
+    fi
+    rm -rf -- "${lock:?}"
+    mkdir -- "${lock}" || die "couldn't take ${lock}"
+  fi
+  printf '%s %s\n' "${BASHPID}" "${target}" >"${lock}/owner"
+}
+
+# Stops what the run left going: the check, the copy, the slot, the lock.
+clean_up() {
+  gate::stop_check
+  gate::remove_copy
+  heavy::release
+  [[ -z "${output}" ]] || rm -f -- "${output}"
+  [[ -z "${lock}" ]] || rm -rf -- "${lock}"
+}
+
+# Prints the commit to check from: the last one this branch passed, when
+# it's an ancestor of the target, or the one --since named.
+start_of() {
+  local passed="$1" since="$2" target="$3" last
+  if [[ -f "${passed}" ]]; then
+    read -r last <"${passed}" || last=""
+    if [[ -n "${last}" ]] \
+      && git merge-base --is-ancestor "${since}" "${last}" 2>/dev/null \
+      && git merge-base --is-ancestor "${last}" "${target}" 2>/dev/null; then
+      printf '%s\n' "${last}"
+      return 0
+    fi
+  fi
+  printf '%s\n' "${since}"
+}
+
+# Prints the commits from the start, given, to the target, one a line,
+# newest first, and how many more there are.
+covered() {
+  local start="$1" target="$2" count
+  count="$(git rev-list --count "${start}..${target}")"
+  git log --format='  %h %s' -n "${FULL_GATE_LISTED}" "${start}..${target}"
+  ((count <= FULL_GATE_LISTED)) \
+    || printf '  ... and %d older\n' "$((count - FULL_GATE_LISTED))"
+}
+
+# Runs the handoff gate's script in the copy, its output to the file given,
+# and returns its status.
+run_gate() {
+  local script="$1" status=0
+  set -m
+  gate::in_copy "./${script}" </dev/null >"${output}" 2>&1 &
+  GATE_CHECK_GROUP=$!
+  set +m
+  wait "${GATE_CHECK_GROUP}" || status=$?
+  GATE_CHECK_GROUP=""
+  return "${status}"
+}
+
+main() {
+  local since="" target=HEAD root common branch passed start script
+  local status=0 began="${SECONDS}" result=passed
+  while (($# > 0)); do
+    case "$1" in
+      --since)
+        (($# >= 2)) || usage
+        since="$2"
+        shift 2
+        ;;
+      -*) usage ;;
+      *)
+        [[ "${target}" == HEAD ]] || usage
+        target="$1"
+        shift
+        ;;
+    esac
+  done
+  [[ -n "${since}" ]] || usage
+  root="$(git rev-parse --show-toplevel 2>/dev/null)" \
+    || die "not in a git repository"
+  cd -- "${root}"
+  target="$(git rev-parse --verify --quiet "${target}^{commit}")" \
+    || die "no commit ${target}"
+  since="$(git rev-parse --verify --quiet "${since}^{commit}")" \
+    || die "no commit ${since}"
+  git merge-base --is-ancestor "${since}" "${target}" \
+    || die "${since} isn't an ancestor of ${target}"
+  GATE_CHECK_SCRIPT="$(entry_points::path "${root}" gate)" \
+    || die "${ENTRY_POINTS_FILE} has the problems above"
+  [[ -x "${GATE_CHECK_SCRIPT}" ]] || die "the project has no gate"
+  GATE_RUN_SCRIPT="${GATE_CHECK_SCRIPT}"
+
+  common="$(gate::common_dir)" || die "no git folder"
+  branch="$(git symbolic-ref --quiet --short HEAD || echo detached)"
+  passed="${common}/${FULL_GATE_PASSED}/${branch//[^A-Za-z0-9_.-]/_}"
+  start="$(start_of "${passed}" "${since}" "${target}")"
+  if [[ "${start}" == "${target}" ]]; then
+    printf 'PASSED %s: it passed already.\n' "$(git rev-parse --short "${target}")"
+    return 0
+  fi
+
+  take_lock "${common}" "$(git rev-parse --short "${target}")"
+  trap clean_up EXIT
+  trap 'exit 1' HUP INT TERM
+  gate::log_folder || die "couldn't make ${FULL_GATE_LOG%/*}"
+  output="$(mktemp "${TMPDIR:-/tmp}/vibes-full-gate-XXXXXX")"
+  gate::remove_left_copies
+  gate::make_copy "${start}" "$(git rev-parse "${target}^{tree}")" \
+    || die "couldn't make a copy of ${target} to check"
+  # The copy's own entry points name its script: the target's.
+  script="$(entry_points::path "${GATE_COPY}" gate-handoff)" \
+    || die "${ENTRY_POINTS_FILE} in ${target} has the problems above"
+  [[ -x "${GATE_COPY}/${script}" ]] || die "${target} has no ${script}"
+
+  heavy::acquire "the full gate in ${root}"
+  run_gate "${script}" || status=$?
+  heavy::release
+  cp -- "${output}" "${FULL_GATE_LOG}"
+  ((status == 0)) || result=blocked
+  gate::record_run copy handoff "$((SECONDS - began))" "${result}" || true
+
+  if ((status == 0)); then
+    mkdir -p -- "${passed%/*}"
+    printf '%s\n' "${target}" >"${passed}"
+    gate::record_full_tree "$(git rev-parse "${target}^{tree}")" || true
+    printf 'PASSED %s, covering:\n' "$(git rev-parse --short "${target}")"
+    covered "${start}" "${target}"
+    return 0
+  fi
+  printf 'FAILED %s: %s failed on the changes in these commits:\n' \
+    "$(git rev-parse --short "${target}")" "${script}"
+  covered "${start}" "${target}"
+  printf 'Its whole output is in %s. What failed:\n' "${FULL_GATE_LOG}"
+  gate::failure_lines "${output}" "${FULL_GATE_LOG}"
+  return 1
+}
+
+main "$@"
