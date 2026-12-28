@@ -53,8 +53,8 @@ The brief from the main agent gives you:
 - **In revise mode, the round directory and its phase,** `spec`, `design`
   or `spike`, any decision the main agent has made about a finding, such as
   the user's answer to a question, and whether to add change log entries.
-- **In plan mode, the plan's path,** `.vibes/<task>/rebuild-plan.md`, and
-  for a task that had a spike, the spike's round directories and a patch of
+- **In plan mode, the plan's path,** `.vibes/<task>/rebuild-plan.md`, one
+  gate run's time, to size commits by, and for a task that had a spike, the spike's round directories and a patch of
   the spec and design changes the spike phase made.
 
 ## Rules

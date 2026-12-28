@@ -38,6 +38,7 @@ import retro_cases
 import survey_cases
 import tdd_cases
 import testone_cases
+import waste_cases
 import wizard_cases
 
 EVALS = Path(__file__).resolve().parent
@@ -868,6 +869,7 @@ def main() -> None:
     testone_cases.build()
     estimate_cases.build()
     finish_cases.build()
+    waste_cases.build()
 
 
 if __name__ == "__main__":

@@ -8,6 +8,47 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Changed
+
+- **A builder reports as soon as its batch's last commit is in the
+  gate,** and the vibe starts the next builder at once, with a
+  `Pending commit:` line: it reads and starts work, and stages nothing
+  until that commit lands. The finished builder wakes when the commit
+  ends, replies `LANDED`, or fixes a refusal itself, staging only what
+  it fixes. On Solibre, builders sat about 19 minutes each through that
+  last gate, 22 hours over 71 builders. Builders get their whole batch,
+  not an entry or two.
+- **A rebuild plan groups entries into commits of about an hour's work
+  when one gate run takes over 10 minutes,** marking them
+  `Commit: with the next`. The designer gets the gate's measured time.
+  One Solibre plan cut a single change into 16 commits, with gates
+  averaging 21 minutes.
+- **`bin/capacity` counts heavy slots apart from builders:** with one
+  slot, two builders fit when memory holds two gates, since a builder
+  runs its gate only part of the time and their gates take turns. The
+  cache gains `slots`, which `bin/heavy-slot` reads first; an older cache
+  keeps its slots and gets its second builder without measuring again.
+  Solibre's plans with two batches ready at once had built them one at
+  a time.
+- **No full gate after a clean rebase mid-run,** on the base or when
+  joining a parallel batch: only the quick checks and
+  `rules-bite --changed`, and the next commit's gate runs the full check.
+  A new section, "Bring the branch up to date mid-run", says how. On
+  Solibre, 11 such gates took 4,700 seconds and found nothing.
+- **A test with no red line goes back to the builder that wrote it,** by
+  message, which proves the red in a worktree with no commit, as a new
+  section of the builder's definition says, instead of to a fresh
+  builder.
+- **The finish's last run starts only once no builder runs and no commit
+  is in its gate,** and nothing but its own fixes commits while it runs;
+  the first run starts once the last batch's commit has landed. A Solibre
+  final audit was stopped a minute in and run again for a commit that
+  landed after it began.
+- **At a review round limit, a fixer that accepted every finding, with
+  none rejected or left to the user, gets one confirming round without
+  asking.** A Solibre design round waited 10 minutes for the user over a
+  one-line fix. Four new evals, tagged `waste`, check these.
+
 ## [0.18.0] - 2026-12-27
 
 ### Changed

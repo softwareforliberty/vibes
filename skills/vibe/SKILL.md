@@ -491,6 +491,32 @@ covers and no `# No guide:` line lists. The gate doesn't run on the spike
 branch, so there the check after the spiker reports is what catches a new
 guide.
 
+## Bring the branch up to date mid-run
+
+When the user asks you to rebase the branch on the base while the run
+goes on, do it between builders, once any commit still in its gate has
+landed. Never run the full gate after a rebase that had no conflicts: on
+Solibre, 11 such runs took 4,700 seconds, and found nothing that the next
+commit's gate wouldn't have.
+
+1. **Rebase:** `git rebase <base>`. On a conflict, run
+   `git rebase --abort`, and give a fresh `vibes:builder` in `fix` mode
+   the conflicting files and the task of rebasing without losing either
+   side's work. Once a rebase needed conflicts resolved, run
+   `scripts/check` on the result: the resolved code is new.
+2. **After a clean rebase, run only the fast checks:** the script
+   `"${CLAUDE_PLUGIN_ROOT}/bin/entry-point" quick` prints, or
+   `scripts/check --static` when there's none, then
+   `"${CLAUDE_PLUGIN_ROOT}/bin/rules-bite" --changed <base>`. Give any
+   failure to a builder in `fix` mode.
+3. **Tell the next builder** in its brief that the branch was just
+   rebased onto the base at `<commit>`. Its first commit's gate runs the
+   full check on the rebased code, so a failure there in code it didn't
+   change is the rebase's: it fixes that in a commit of its own, first.
+   When no builder follows, the finish's runs check it.
+
+Record the rebase and the base's commit in `state.md`.
+
 ## Resume an unfinished run
 
 Before Phase 0, look for a `.vibes/*/state.md` with `status: running`.
@@ -691,9 +717,15 @@ apply to it.
    another round. A BLOCKER or MAJOR one is fixed and checked once more,
    by its reviewer and the spec reviewer.
 7. **Stop at the round limit:** 3 rounds for the spec and design, and 5
-   for the rebuild. If any reviewer still requests changes, stop, read the
-   outstanding findings and their responses, and show the user them and
-   where the reviewers and the fixer disagree. Ask how to proceed.
+   for the rebuild. If any reviewer still requests changes, have the
+   fixer decide on its findings first, as step 4 says. When it accepts
+   every one, rejects none and leaves none to you, have it fix them, and
+   run one confirming round with those reviewers without asking: on
+   Solibre, a design round waited 10 minutes for the user to approve a
+   one-line fix. Otherwise, or if that round still requests changes,
+   stop, read the outstanding findings and their responses, and show the
+   user them and where the reviewers and the fixer disagree. Ask how to
+   proceed.
 
 ## Phase 1: Spec
 
@@ -843,7 +875,10 @@ context carries more than one batch of code.
 
 For a small or medium task, this is the first build, on the rebuild branch
 from Phase 1. Have `vibes:designer` write `.vibes/<name>/rebuild-plan.md`
-first, in `plan` mode, as [The rebuild plan](#the-rebuild-plan) describes;
+first, in `plan` mode, as [The rebuild plan](#the-rebuild-plan) describes,
+giving it one gate run's time, as
+[Say how long from measured runs](#say-how-long-from-measured-runs) finds
+it, so it can group entries into commits as that page says;
 there are no lessons or spec changes from a spike to list. For a small
 task, write it yourself. Where there was no spike, the steps
 below that mention one don't apply.
@@ -872,13 +907,36 @@ below that mention one don't apply.
    section in the plan, its guides and any the gate doesn't check yet,
    whether it's the first batch, and its report's path,
    `.vibes/<name>/build-<batch>.md`. The spec and design are the source of
-   truth: for a large task, as the spike phase left them.
+   truth: for a large task, as the spike phase left them. Give each
+   builder its whole batch, never an entry or two of it: each new builder
+   reads the standards again first, and waits through its last commit's
+   gate.
+
+   **Start the next builder while the last one's commit is in its gate.**
+   A builder replies with its report as soon as its batch's last commit
+   is in the gate, and replies again, `LANDED <hash>`, once it lands, as
+   its definition says: on Solibre, builders that waited sat about 19
+   minutes each through that gate, 22 hours over 71 builders. Spawn the
+   next batch's builder at once, with the commit's subject on a
+   `Pending commit:` line: it reads and starts meanwhile, and stages
+   nothing until that commit lands. Keep the finished builder's watch
+   running until it replies `LANDED`, and check its batch, step 3, then.
+   A refused commit wakes its builder, which fixes it and commits again
+   itself, staging only what it fixes; if it reports that a file it must
+   fix holds the next builder's changes, ask the next builder by message
+   to set its work aside in a named stash until the fix lands. Where the
+   host doesn't wake a finished agent when its background command ends,
+   builders wait for their last commit, and the next starts after.
 3. **Check each batch** before the next: its commits are on the rebuild
    branch, the working tree is clean, and the plan's entries are ticked
    off. Its report gives, for each new test, the failed assertion line it
    went red on, or for one that passed at once, why: a test with no red
-   line, or a build or import error given as red, goes back to a fresh
-   builder in fix mode, to be seen failing on its assertion. After the
+   line, or a build or import error given as red, goes back to the
+   builder that wrote it, by message, where the host lets you continue a
+   finished agent, as Claude Code's SendMessage does: it still knows the
+   code, and proves the red after the fact, which needs no commit, as its
+   definition says. Send them back as each report arrives, never saved up
+   for later. Elsewhere, give them to a fresh builder in fix mode. After the
    first batch, and any batch that creates a component, check its report
    proves each of the component's boundary rules with the line its breach
    failed on, and names its breach in `scripts/breaches/`. Don't run
@@ -891,7 +949,7 @@ below that mention one don't apply.
    with the next batch.
 
 5. **Start the finish's first run,** when every batch is built and
-   joined, and go straight on to Phase 7: it runs alongside review round
+   joined and its last commit has landed, and go straight on to Phase 7: it runs alongside review round
    1, so its failures are fixed in the review rounds, not after them. A
    small task skips it: the run at the finish, Phase 8 step 3, is its
    only one. It runs once here and once at the finish, never after each
@@ -1022,10 +1080,11 @@ on Solibre, a fixer's gate and its `scripts/test-one` runs took 13 to 20
 minutes while the audit ran, against 3 to 5 without it. Run
 `"${CLAUDE_PLUGIN_ROOT}/bin/capacity" check --cache .vibes/capacity.json`.
 The audit, `check-all` and every gate also take a slot for heavy runs,
-`bin/heavy-slot`, one for each builder the machine fits, so when you
+`bin/heavy-slot`, one for each gate the machine fits at once, so when you
 start more than fit, the extra ones wait their turn rather than slow the
-rest; a commit's gate says so while it waits. With `BUILDERS` 2 or more,
-overlap them freely. Otherwise, start the
+rest; a commit's gate says so while it waits. With `BUILDERS` 2 or more
+and as many heavy slots, overlap them freely. Otherwise, with one slot,
+which `BUILDERS 1` or `1 heavy slot` says, start the
 audit only while no builder is running: when the slow tests end during
 a fixer's work, start it as that fixer finishes, alongside the next
 round's reviewers, who run no gate and lose nothing to it. When a
@@ -1069,7 +1128,11 @@ until someone fixes the base.
    or the user accepts the miss.
 3. **Run the finish's last run** on the branch's head, once every fix,
    the review rounds', step 1's and step 2's, is committed and
-   `git status` is clean. Skip it when the first run checked this very
+   `git status` is clean, no builder is running, and no commit is still
+   in its gate: one that lands after the run starts leaves it checking a
+   head that's gone, and on Solibre a final audit was stopped a minute in
+   and started again for one. Commit nothing while it runs, except the
+   fixes for its own failures. Skip it when the first run checked this very
    head and passed, or every commit since changed only documents; for a
    branch of documents only, skip it too. For a small task, it's the only
    run. Run it as the first run ran, in worktrees of its own at the head,

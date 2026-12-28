@@ -30,7 +30,15 @@ every commit in a line, as a run that built one batch at a time would.
    ```
 
    - `BUILDERS <n>`, perhaps with fewer `now`, because memory is in use:
-     the limit is the smaller of that and the graph's width.
+     the limit is the smaller of that and the graph's width. With
+     `1 heavy slot: their gates take turns`, two builders fit where one
+     gate at a time does: a builder runs its gate only about a third of
+     the time, so one writes code while the other's gate runs, and
+     `bin/heavy-slot` queues their gates. On Solibre, plans with two
+     batches ready at once built them one at a time for want of this.
+     Two builders' tests beside a gate take memory, so watch for what
+     [When the machine can't keep up](#when-the-machine-cant-keep-up)
+     says.
    - `MEASURE: <why>`: build one batch at a time until two are ready at
      once. Then, with nothing else building, measure as
      `${CLAUDE_PLUGIN_ROOT}/skills/capacity/SKILL.md` says from its step
@@ -65,8 +73,10 @@ every commit in a line, as a run that built one batch at a time would.
    says, with the brief Phase 6 gives, its worktree and its branch, and the
    notes from every batch joined so far that bear on it, such as a decision
    or a problem a builder reported.
-3. **When a builder finishes, check its batch** as Phase 6's step 3 says,
-   in its worktree.
+3. **When a builder's last commit lands, check its batch** as Phase 6's
+   step 3 says, in its worktree: it replies once with its report while
+   that commit is in its gate, then `LANDED`. Its worktree stays its
+   until then.
 4. **Join it,** one batch at a time, in the order they finish:
    1. **Bring it up to date** with the rebuild branch:
       `git -C .vibes/workers/<k> rebase vibe/<name>`. On a conflict, run
@@ -75,13 +85,22 @@ every commit in a line, as a run that built one batch at a time would.
       of bringing the branch up to date without losing either batch's
       work.
    2. **Check the result** if the rebase moved anything, because the
-      rebuild branch had changed since the batch started: run
+      rebuild branch had changed since the batch started. After a rebase
+      a builder resolved conflicts in, run
       `cd .vibes/workers/<k> && scripts/check`, the fast checks and
-      tests. If it fails, give the failure to a builder in `fix` mode in
-      that worktree, and check again. The rebased commits each passed the
-      gate where they were made; this check covers them where they now
-      sit. The slow tests run once, when every batch is joined, as
-      Phase 6 step 5 says.
+      tests: the resolved code is new. After a clean one, run only the
+      quick checks there, the script
+      `"${CLAUDE_PLUGIN_ROOT}/bin/entry-point" quick` prints, or
+      `scripts/check --static` when there's none, and
+      `"${CLAUDE_PLUGIN_ROOT}/bin/rules-bite" --changed <base>`: the
+      batches touched different files, each commit passed the gate
+      where it was made, and the next commit on top runs the full check.
+      Tell the next builder started from the rebuild branch that it was
+      just joined, as
+      [Bring the branch up to date mid-run](SKILL.md#bring-the-branch-up-to-date-mid-run)
+      says. If a check fails, give the failure to a builder in `fix` mode
+      in that worktree, and check again. The slow tests run once, when
+      every batch is joined, as Phase 6 step 5 says.
    3. **Move the rebuild branch on,** in the main checkout:
 
       ```sh

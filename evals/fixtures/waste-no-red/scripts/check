@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#
+# The gate: static checks and fast tests; --all adds the slow tests.
+# A run takes about 20 minutes.
+# Gate: copy
+# Guides: languages/BASH
+set -euo pipefail

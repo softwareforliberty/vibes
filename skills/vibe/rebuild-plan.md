@@ -59,6 +59,20 @@ Each batch section holds:
   change log entry the spike phase added to the spec or design, with the
   entry whose commit brings it over.
 
+**Commit about an hour of work at a time when the gate is slow.** The
+main agent gives you one gate run's time. Each commit's gate costs that
+whole time, so when it's over 10 minutes, a commit for each entry spends
+more time in gates than in building: on Solibre, gates averaged 21
+minutes, and one plan cut a single change into 16 commits. There, group
+entries that build on each other, such as a type and its first caller,
+into one commit, about an hour of a builder's work each, and at most four
+entries. Mark each entry of a group but its last `Commit: with the next`.
+The builder still builds each entry red, green and refactor, and commits
+at the group's end. Never group across batches, and keep in commits of
+their own what a reviewer or `git bisect` needs apart: a change to the
+gate, a move of files, a change to an interface other code uses. With a
+gate under 10 minutes, each entry is its own commit.
+
 **A quality target that takes a long measurement is measured once, at
 the finish,** as [Phase 8](SKILL.md#phase-8-finish) says: a timing over a
 benchmark, a mutation score, a peak under load, anything that takes more

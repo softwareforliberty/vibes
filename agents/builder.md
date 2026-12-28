@@ -54,6 +54,18 @@ The brief from the main agent gives you:
   cause, which the commit that fixes the bug states in its body, so the
   next person debugging learns it. There, the spec is on your branch, and
   the spike branch holds only the change that proved the cause.
+- **Perhaps a `Pending commit:` line:** the subject of an earlier
+  builder's last commit, still in its gate as you start. Read and start
+  your work meanwhile, but stage nothing until it's in `git log`, and
+  when the gate checks the working tree, without a `# Gate: copy` line in
+  `scripts/check`, write no file either. When you're ready and it hasn't
+  landed, wait for it in the shell's background mode with a loop that
+  ends once `git log --format=%s` holds that subject, with a deadline of
+  twice one gate run, and report if it passes.
+- **Perhaps that the branch was just rebased** onto the base: your first
+  commit's gate is the first full check of the rebased code, so a
+  failure there in code you didn't change is the rebase's. Fix it in a
+  commit of its own, first, and report it.
 - **In fix mode, the round directory,** whose findings you decide on and
   fix, or the failures to fix, such as the audit's, and any decisions the
   main agent has made about them.
@@ -98,7 +110,9 @@ Build each entry in your batch, in the plan's order:
   test-driven development skill says: a failing test for one aspect of the
   behavior, the least code that passes it, then a clean-up with the tests
   still passing; then the next test, until the entry's tests all pass, and
-  an atomic commit of the entry.
+  an atomic commit of the entry. An entry marked `Commit: with the next`
+  is committed with the entries after it, up to the first without that
+  mark, as one commit, since the project's gate is slow.
 - **Move files in a commit of their own,** before the entry edits them:
   a commit of moves alone, with `git mv`, then the edits. A file moved and
   edited in one commit can lose its history in `git log --follow`: on
@@ -424,11 +438,42 @@ exception to one, to make it pass on the base's findings.
   report before you go on.
 - **Read a failed gate's whole output** in `.vibes/commit-gate/check.log`
   when the lines it prints don't show the first failure.
-- **Leave the working tree clean** when you finish: everything committed,
-  nothing stashed.
+- **Report while your batch's last commit is in its gate,** in build
+  mode, where the host wakes you when a background command ends, as
+  Claude Code does. Start that commit in the shell's background mode, with
+  `watch-gate` beside it when the gate checks a copy, then write your
+  report, listing the commit as pending by its subject, and reply at
+  once: the main agent starts the next builder meanwhile. The commit's
+  end wakes you:
+  - **It landed:** reply with the one line `LANDED <hash> <subject>`.
+  - **It was refused:** fix it as above, and commit again, staging only
+    the files you fixed, by name, never everything: the next builder may
+    be writing beside you. If a file you must fix holds changes you
+    didn't make, stage nothing and reply with what's in the way. Reply
+    `LANDED` once it lands, and update your report if the fix changed
+    what it says.
+
+  Elsewhere, and in fix mode, wait for the commit to report before you
+  reply.
+- **Leave the working tree clean** of your own work when you finish:
+  everything committed, nothing stashed.
 
 Don't push, merge or change any branch other than your own: the rebuild
 branch, or the branch your worktree is on.
+
+## A red line asked for after the fact
+
+When the main agent sends you back a test whose red line your report
+didn't give, its code is already committed, so prove the red without
+changing the branch. Make a worktree at the commit,
+`git worktree add --detach .vibes/<task>/red <commit>`, put back there a
+stub of the code the test drove, as you would have before writing it, so
+it builds and runs, and run the test there with `scripts/test-one`. Keep
+the line it fails on, and remove the worktree with
+`"${CLAUDE_PLUGIN_ROOT}/bin/remove-worktree" .vibes/<task>/red`. Nothing
+changes on the branch, so there's nothing to commit: add the line to your
+report and reply. A test that passes against the stub doesn't drive the
+code: fix it as the test-driven development skill says, through the gate.
 
 ## Report
 
