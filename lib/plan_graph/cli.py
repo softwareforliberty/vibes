@@ -1,6 +1,7 @@
 """plan-graph's command.
 
     plan-graph <rebuild-plan.md> [--done <batches>] [--running <batches>]
+               [--root <dir>]
 
 Reads the batch list at the top of a rebuild plan, under `## Batches`, where
 each batch says what it waits for and what it touches:
@@ -12,12 +13,17 @@ each batch says what it waits for and what it touches:
 `After:` names the batches it needs finished first, or `none`; without the
 line, a batch waits for the one before it. `Touches:` names the files and
 directories, ending in `/`, it changes; without the line, it touches
-everything, so it never runs beside another. Prints:
+everything, so it never runs beside another. A `Reads:` line names the
+files and directories of existing code it reads or changes, which are
+counted in `--root`, the current directory by default. Prints:
 
     READY: 2, 3        the batches that can start now
     WIDTH: 2           the most batches that could ever run at once
+    READS: 2=2500      the lines of existing code each batch reads
+    MAP: 2             the batches that read enough to need a code map
     PROBLEMS:          two batches that could run at once but touch the
-    - ...              same path, a cycle, or a batch that doesn't exist
+    - ...              same path, a cycle, a batch that doesn't exist, or
+                       one that reads more than a builder's context holds
 
 Batches done or running are given as comma-separated numbers. Exits 0, 1
 when there are problems, and 2 on an error.
@@ -25,20 +31,45 @@ when there are problems, and 2 on an error.
 
 from __future__ import annotations
 
+import os
 import re
 import sys
 from collections.abc import Sequence
 
 BATCH = re.compile(r"^(\d+)\.\s")
-FIELD = re.compile(r"^\s+(?:-\s+)?(After|Touches):\s*(.*)$", re.IGNORECASE)
+FIELD = re.compile(r"^\s+(?:-\s+)?(After|Touches|Reads):\s*(.*)$", re.IGNORECASE)
 EVERYTHING = "*"
+# The most lines of existing code one builder can read. On Solibre, a
+# builder's context held about 366,000 tokens, of which code reading took
+# about 42%; a quarter of the builders filled it and stopped, and most of
+# their code reading went to files they had already read. At about 12
+# tokens a line, each read two or three times, that share holds about
+# 6,000 lines.
+READ_BUDGET = 6000
+# A batch reading more than this gets a code map first.
+MAP_FROM = 2000
 
 
-def parse(text: str) -> tuple[list[int], dict[int, set[int]], dict[int, list[str]]]:
-    """The batches in order, what each waits for, and what each touches."""
-    order: list[int] = []
-    after: dict[int, set[int]] = {}
-    touches: dict[int, list[str]] = {}
+class Plan:
+    """A plan's batches in order, and what each waits for, touches and
+    reads.
+    """
+
+    def __init__(self) -> None:
+        self.order: list[int] = []
+        self.after: dict[int, set[int]] = {}
+        self.touches: dict[int, list[str]] = {}
+        self.reads: dict[int, list[str]] = {}
+
+
+def _paths(value: str) -> list[str]:
+    return [p.strip().strip("`") for p in value.split(",") if p.strip()]
+
+
+def parse(text: str) -> Plan:
+    """The plan's batch list."""
+    plan = Plan()
+    order, after, touches = plan.order, plan.after, plan.touches
     section = re.search(
         r"^## Batches\s*$(.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL
     )
@@ -56,16 +87,62 @@ def parse(text: str) -> tuple[list[int], dict[int, set[int]], dict[int, list[str
             name, value = field.group(1).lower(), field.group(2).strip()
             if name == "after":
                 after[current] = {int(n) for n in re.findall(r"\d+", value)}
+            elif name == "touches":
+                touches[current] = _paths(value)
             else:
-                touches[current] = [
-                    p.strip().strip("`") for p in value.split(",") if p.strip()
-                ]
+                plan.reads[current] = _paths(value)
     if not order:
         raise ValueError("no batches listed under `## Batches`")
     for index, batch in enumerate(order):
         after.setdefault(batch, {order[index - 1]} if index else set())
         touches.setdefault(batch, [EVERYTHING])
-    return order, after, touches
+    return plan
+
+
+def _lines_in(path: str) -> int:
+    """A text file's lines; a binary or unreadable file has none."""
+    try:
+        with open(path, "rb") as stream:
+            data = stream.read()
+    except OSError:
+        return 0
+    return 0 if b"\0" in data else data.count(b"\n")
+
+
+def lines_read(root: str, paths: list[str]) -> int:
+    """The lines in the files the paths name, each counted once, a
+    directory's files included and hidden ones skipped. A path that
+    doesn't exist yet has none.
+    """
+    files: set[str] = set()
+    for path in paths:
+        full = os.path.normpath(os.path.join(root, path))
+        if os.path.isfile(full):
+            files.add(full)
+        for top, dirs, names in os.walk(full):
+            dirs[:] = [d for d in dirs if not d.startswith(".")]
+            files.update(os.path.join(top, n) for n in names if not n.startswith("."))
+    return sum(_lines_in(f) for f in files)
+
+
+def reading(plan: Plan, root: str) -> tuple[list[str], list[str]]:
+    """The lines about what each batch reads, and the batches that read
+    too much.
+    """
+    counts = {b: lines_read(root, plan.reads[b]) for b in plan.order if b in plan.reads}
+    if not counts:
+        return [], []
+    mapped = [b for b, n in counts.items() if MAP_FROM < n <= READ_BUDGET]
+    lines = [f"READS: {', '.join(f'{b}={n}' for b, n in counts.items())}"]
+    if mapped:
+        lines.append(f"MAP: {', '.join(map(str, mapped))}")
+    problems = [
+        f"batch {b} reads {n} lines of existing code, over the {READ_BUDGET} "
+        "one builder's context holds: split it"
+        for b, n in counts.items()
+        if n > READ_BUDGET
+    ]
+    return lines, problems
 
 
 def overlap(a: list[str], b: list[str]) -> str | None:
@@ -122,9 +199,12 @@ def width(order: list[int], after: dict[int, set[int]]) -> int:
     return max(counts.values())
 
 
-def report(text: str, done: set[int], running: set[int]) -> tuple[list[str], list[str]]:
+def report(
+    text: str, done: set[int], running: set[int], root: str = "."
+) -> tuple[list[str], list[str]]:
     """The lines to print, and the problems found."""
-    order, after, touches = parse(text)
+    plan = parse(text)
+    order, after, touches = plan.order, plan.after, plan.touches
     problems = [
         f"batch {batch} waits for batch {need}, which isn't listed"
         for batch in order
@@ -159,7 +239,8 @@ def report(text: str, done: set[int], running: set[int]) -> tuple[list[str], lis
         f"READY: {', '.join(map(str, ready)) or 'none'}",
         f"WIDTH: {width(order, after)}",
     ]
-    return lines, problems
+    read_lines, read_problems = reading(plan, root)
+    return lines + read_lines, problems + read_problems
 
 
 def _numbers(value: str) -> set[int]:
@@ -171,14 +252,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not args or args[0].startswith("-"):
         print(
             "usage: plan-graph <rebuild-plan.md> [--done <batches>] "
-            "[--running <batches>]",
+            "[--running <batches>] [--root <dir>]",
             file=sys.stderr,
         )
         return 2
     path, rest = args[0], args[1:]
     options: dict[str, str] = {}
     while rest:
-        if rest[0] not in ("--done", "--running") or len(rest) < 2:
+        if rest[0] not in ("--done", "--running", "--root") or len(rest) < 2:
             print(f"plan-graph: unknown argument {rest[0]}", file=sys.stderr)
             return 2
         options[rest[0]] = rest[1]
@@ -190,6 +271,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             text,
             _numbers(options.get("--done", "")),
             _numbers(options.get("--running", "")),
+            options.get("--root", "."),
         )
     except (OSError, ValueError) as error:
         print(f"plan-graph: {error}", file=sys.stderr)

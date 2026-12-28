@@ -54,6 +54,13 @@ def plan_graph(text: str, *args: str) -> subprocess.CompletedProcess:
         os.remove(stream.name)
 
 
+def write_lines(root: str, path: str, count: int) -> None:
+    full = os.path.join(root, path)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, "w", encoding="utf-8") as stream:
+        stream.write("x\n" * count)
+
+
 class PlanGraphTest(unittest.TestCase):
     def test_follows_the_graph(self) -> None:
         cases = [
@@ -110,6 +117,58 @@ class PlanGraphTest(unittest.TestCase):
         self.assertIn("a cycle", plan_graph(cycle).stdout)
         unknown = DIAMOND.replace("After: 3, 4", "After: 3, 9")
         self.assertIn("batch 9, which isn't listed", plan_graph(unknown).stdout)
+
+    def test_counts_the_lines_each_batch_reads(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            write_lines(root, "src/core/a.cc", 1500)
+            write_lines(root, "src/core/b.h", 700)
+            write_lines(root, "src/render/fonts.cc", 300)
+            text = DIAMOND.replace(
+                "   Touches: src/core/\n",
+                "   Touches: src/core/\n   Reads: src/core/, src/render/fonts.cc\n",
+            ).replace(
+                "   Touches: src/render/, tests/render/\n",
+                "   Touches: src/render/, tests/render/\n"
+                "   Reads: src/render/fonts.cc, src/render/new.cc\n",
+            )
+            result = plan_graph(text, "--root", root)
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertIn("READS: 2=2500, 3=300\n", result.stdout)
+            self.assertIn("MAP: 2\n", result.stdout)
+
+    def test_a_batch_over_the_budget_is_a_problem(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            write_lines(root, "src/init/window_scene.cc", 4000)
+            write_lines(root, "src/init/worker.cc", 3000)
+            text = DIAMOND.replace(
+                "   Touches: src/init/, tests/init/\n",
+                "   Touches: src/init/, tests/init/\n   Reads: src/init/\n",
+            )
+            result = plan_graph(text, "--root", root)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn(
+                "batch 4 reads 7000 lines of existing code, over the 6000 "
+                "one builder's context holds: split it",
+                result.stdout,
+            )
+            self.assertNotIn("MAP: 4", result.stdout)
+
+    def test_skips_hidden_and_binary_files(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            write_lines(root, "src/core/a.cc", 10)
+            write_lines(root, "src/core/.cache/x.cc", 9000)
+            os.makedirs(os.path.join(root, "src/core"), exist_ok=True)
+            with open(os.path.join(root, "src/core/icon.png"), "wb") as stream:
+                stream.write(b"\x89PNG\x00" + b"\n" * 9000)
+            text = DIAMOND.replace(
+                "   Touches: src/core/\n",
+                "   Touches: src/core/\n   Reads: src/core/\n",
+            )
+            result = plan_graph(text, "--root", root)
+            self.assertIn("READS: 2=10\n", result.stdout)
+
+    def test_no_reads_lines_print_nothing_about_reading(self) -> None:
+        self.assertNotIn("READS", plan_graph(DIAMOND).stdout)
 
     def test_refuses_bad_input(self) -> None:
         self.assertEqual(plan_graph("# No batches\n").returncode, 2)
