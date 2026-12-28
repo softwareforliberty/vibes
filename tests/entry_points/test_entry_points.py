@@ -119,6 +119,31 @@ class EntryPointTest(unittest.TestCase):
         )
         self.assertNotIn("quick", self.out("--gate"))
 
+    def test_the_light_gate_has_no_default(self) -> None:
+        # Without a light gate, every commit runs the gate.
+        self.assertEqual(self.out("gate-light"), "")
+        self.assertEqual(
+            self.out("--gate"),
+            "scripts/check\nscripts/check-file\n.vibes-entry-points\n",
+        )
+
+    def test_the_light_gate_is_part_of_the_gate(self) -> None:
+        self.script("scripts/on-commit/light.bash")
+        self.entry_points("gate-light scripts/on-commit/light.bash\n")
+        self.assertEqual(self.out("gate-light"), "scripts/on-commit/light.bash\n")
+        self.assertIn("scripts/on-commit/light.bash\n", self.out("--gate"))
+
+    def test_the_handoff_gate_is_the_gate_unless_named(self) -> None:
+        self.assertEqual(self.out("gate-handoff"), "scripts/check\n")
+        self.assertEqual(self.out("--all"), DEFAULTS)
+        self.script("scripts/on-commit/handoff.bash")
+        self.entry_points("gate-handoff scripts/on-commit/handoff.bash\n")
+        self.assertEqual(self.out("gate-handoff"), "scripts/on-commit/handoff.bash\n")
+        self.assertIn("scripts/on-commit/handoff.bash\n", self.out("--gate"))
+        self.assertTrue(
+            self.out("--all").endswith("gate-handoff scripts/on-commit/handoff.bash\n")
+        )
+
     def test_from_another_folder(self) -> None:
         other = os.path.realpath(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, other)

@@ -1117,6 +1117,127 @@ class FullTreesTest(unittest.TestCase):
         self.assertEqual(self.recorded(), [])
 
 
+# Records which gate ran, and its arguments, and exits as STATUS says.
+LOGGED_CHECK = """#!/usr/bin/env bash
+#
+# Guides: languages/BASH
+set -euo pipefail
+printf '%s %s\\n' "${0##*/}" "${*:-<none>}" >>"${ARGS_LOG}"
+exit "${STATUS:-0}"
+"""
+
+
+class LightGateTest(unittest.TestCase):
+    """On a vibe/ branch, a project that names a light gate runs it on
+    each commit instead of scripts/check, which bin/full-gate runs at
+    each handoff."""
+
+    git = DocsOnlyTest.git
+    write = DocsOnlyTest.write
+
+    def setUp(self) -> None:
+        self.repo = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.repo)
+        self.log = os.path.join(self.repo, ".git", "args.log")
+        self.git("init", "-q", "-b", "main")
+        for script in ("scripts/check", "scripts/light"):
+            self.write(script, LOGGED_CHECK)
+            os.chmod(os.path.join(self.repo, script), 0o755)
+        self.write(".vibes-entry-points", "gate-light scripts/light\n")
+        self.git("add", ".")
+        self.git(
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "commit",
+            "-q",
+            "--no-verify",
+            "-m",
+            "Add the checks",
+        )
+        self.git("switch", "-q", "-c", "vibe/orders")
+
+    def gate(
+        self, path: str = "src/a.sh", **env: str
+    ) -> subprocess.CompletedProcess[str]:
+        self.write(path, f"text {time.monotonic()}\n")
+        self.git("add", path)
+        return subprocess.run(
+            [HOOK],
+            cwd=self.repo,
+            capture_output=True,
+            text=True,
+            env={**os.environ, "ARGS_LOG": self.log, **env},
+            check=False,
+        )
+
+    def ran(self) -> str:
+        with open(self.log, encoding="utf-8") as stream:
+            return stream.read().strip()
+
+    def test_a_vibe_branch_runs_the_light_gate(self) -> None:
+        result = self.gate()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.ran(), "light <none>")
+
+    def test_documents_run_the_light_gate_as_it_is(self) -> None:
+        self.gate("docs/a.md")
+        self.assertEqual(self.ran(), "light <none>")
+
+    def test_another_branch_runs_the_gate(self) -> None:
+        self.git("switch", "-q", "main")
+        self.gate()
+        self.assertEqual(self.ran(), "check <none>")
+
+    def test_asking_for_the_full_gate_runs_it(self) -> None:
+        self.gate(VIBES_GATE="full")
+        self.assertEqual(self.ran(), "check <none>")
+
+    def test_without_a_light_gate_the_gate_runs(self) -> None:
+        self.write(".vibes-entry-points", "# None.\n")
+        self.git("add", ".vibes-entry-points")
+        self.gate()
+        self.assertEqual(self.ran(), "check <none>")
+
+    def test_a_failed_light_gate_blocks_the_commit(self) -> None:
+        result = self.gate(STATUS="1")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("scripts/light failed, so the commit is blocked", result.stderr)
+
+    def test_the_guides_are_still_the_gates(self) -> None:
+        result = self.gate("src/a.py")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("scripts/check doesn't check every guide", result.stderr)
+
+    def test_takes_no_slot_for_heavy_runs(self) -> None:
+        env = {
+            **os.environ,
+            "VIBES_HEAVY_SLOTS": "1",
+            "VIBES_HEAVY_POLL_SECONDS": "0.2",
+        }
+        env.pop("VIBES_HEAVY_SLOT", None)
+        tool = os.path.join(ROOT, "bin", "heavy-slot")
+        holder = subprocess.Popen(
+            [tool, "run", "audit", "--", "sleep", "5"], cwd=self.repo, env=env
+        )
+        self.addCleanup(holder.wait)
+        deadline = time.monotonic() + 5
+        while (
+            "audit"
+            not in subprocess.run(
+                [tool, "list"], cwd=self.repo, env=env, capture_output=True, text=True
+            ).stdout
+        ):
+            self.assertLess(time.monotonic(), deadline)
+            time.sleep(0.05)
+        result = self.gate(VIBES_HEAVY_SLOTS="1", VIBES_HEAVY_POLL_SECONDS="0.2")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        # It finished while the audit still held the only slot.
+        self.assertIsNone(holder.poll())
+        self.assertNotIn("slot", result.stderr)
+
+
 class HeavySlotGateTest(unittest.TestCase):
     """The gate takes a slot for heavy runs, shared by every worktree of
     the repository, and waits, live, while another run holds the last."""

@@ -238,7 +238,8 @@ check_commit() {
 
 # Prints the reminder to start watch-gate beside a commit run in the
 # background in a directory, when its gate will check a copy inside git,
-# where watch-gate can report each failure as the gate prints it.
+# where watch-gate can report each failure as the gate prints it. A light
+# gate takes seconds, so a commit it checks needs no watch.
 watch_reminder() {
   local dir="$1" cwd="$2" root watch
   root="$(cd -- "${dir}" && git rev-parse --show-toplevel 2>/dev/null)" \
@@ -246,6 +247,9 @@ watch_reminder() {
   (
     cd -- "${root}" \
       && GATE_CHECK_SCRIPT="$(entry_points::path "${root}" gate 2>/dev/null)" \
+      && GATE_RUN_SCRIPT="${GATE_CHECK_SCRIPT}" \
+      && ! gate::light_script "${root}" \
+        "$(git symbolic-ref --quiet --short HEAD || true)" >/dev/null \
       && git_hook_is_gate \
       && gate::copy_mode
   ) || return 0

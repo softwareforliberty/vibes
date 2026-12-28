@@ -16,6 +16,16 @@
 # blocked if the rule no longer catches it. A commit is also refused when
 # files change while the checks run.
 #
+# On a vibe run's rebuild branch, vibe/<name>, a project whose
+# .vibes-entry-points names a gate-light script runs that instead of
+# scripts/check, so each commit waits seconds rather than for a build and
+# its tests: it takes no slot for heavy runs and no quick script first.
+# bin/full-gate runs scripts/check at each builder's handoff instead, on the
+# branch's newest commit, and the run folds the fixes for what it finds
+# into the commits they fix before it ends. VIBES_GATE=full runs
+# scripts/check anyway. The light gate's own "# Gate:" line says how it
+# runs; the guides are still scripts/check's.
+#
 # A scripts/check with a "# Gate: copy" line runs instead in a throwaway
 # copy of what's staged, with VIBES_GATE_CHECKOUT naming the checkout, so
 # the checkout may change while it runs; only a change to what's staged
@@ -53,6 +63,12 @@ source "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/heavy_slots.sh"
 # The project's scripts/check, as a path from its root, as its
 # .vibes-entry-points names it: gate::run sets it.
 GATE_CHECK_SCRIPT="scripts/check"
+# The script the gate runs: scripts/check, or the light gate on a vibe/
+# branch (gate::light_script). gate::run sets it, and GATE_LIGHT to 1 for
+# the light gate. Its own "# Gate:" line says how it runs; the guides come
+# from scripts/check's "# Guides:" line either way.
+GATE_RUN_SCRIPT="scripts/check"
+GATE_LIGHT=0
 # The lines of a failed run's output shown: its last ones, or, when it
 # names the checks that failed, the first and last of each failed check's,
 # since a check can print thousands, such as a formatter's diff, and say
@@ -460,20 +476,24 @@ gate::stop_check() {
 # Returns 0 when scripts/check asks, on a "# Gate: fail-fast" line, to be
 # stopped at its first failed check.
 gate::fail_fast() {
-  guides::covered fail-fast "$(guides::declared "${GATE_CHECK_SCRIPT}" 'Gate')"
+  guides::covered fail-fast "$(guides::declared "${GATE_RUN_SCRIPT}" 'Gate')"
 }
 
 # Returns 0 when scripts/check asks, on a "# Gate: copy keep" line, for the
 # copy to be kept between commits, so what its checks build stays warm.
 gate::keep_mode() {
-  guides::covered keep "$(guides::declared "${GATE_CHECK_SCRIPT}" 'Gate')"
+  guides::covered keep "$(guides::declared "${GATE_RUN_SCRIPT}" 'Gate')"
 }
 
-# Prints the path of the checkout's kept copy: one for each checkout.
+# Prints the path of the checkout's kept copy: one for each checkout, and
+# another for its light gate, so the light gate never undoes what the full
+# gate built in its copy.
 gate::kept_path() {
-  local key
+  local key suffix=""
   key="$(git hash-object --stdin <<<"${PWD}")" || return 1
-  printf '%s/vibes-gate-keep-%s\n' "${TMPDIR:-/tmp}" "${key:0:12}"
+  ((GATE_LIGHT == 0)) || suffix="-light"
+  printf '%s/vibes-gate-keep-%s%s\n' "${TMPDIR:-/tmp}" "${key:0:12}" \
+    "${suffix}"
 }
 
 # Prints the lock reason of the worktree at the path given, and returns 1
@@ -570,18 +590,19 @@ gate::check_watched() {
   shift
   if [[ "${place}" == copy ]]; then
     staged="$(gate::staged)" || return 1
-    run=(gate::in_copy "./${GATE_CHECK_SCRIPT}")
+    run=(gate::in_copy "./${GATE_RUN_SCRIPT}")
   fi
   ! gate::fail_fast || fail_fast=1
   gate::begin_run || return 1
-  if gate::wants_quick_first "$@" \
+  if ((GATE_LIGHT == 0)) && gate::wants_quick_first "$@" \
     && ! heavy::try_acquire "the commit gate in ${PWD}"; then
     gate::quick_first "${place}" || return "$?"
   fi
   # Live and beating while it waits, so a watch knows the gate is there.
-  # A static run, for a commit of documents only, builds and tests
-  # nothing, so it needs no slot, and doesn't wait behind a heavy run.
-  if [[ " $* " != *" --static "* ]]; then
+  # A static run, for a commit of documents only, and the light gate build
+  # and test nothing, so they need no slot, and don't wait behind a heavy
+  # run.
+  if ((GATE_LIGHT == 0)) && [[ " $* " != *" --static "* ]]; then
     heavy::acquire "the commit gate in ${PWD}"
   fi
   gate::start_breaches
@@ -660,9 +681,9 @@ gate::staged_as_checkout() {
 # the one staged is the one in the checkout, and so is .vibes-entry-points,
 # which names it.
 gate::copy_mode() {
-  gate::staged_as_checkout "${GATE_CHECK_SCRIPT}" || return 1
+  gate::staged_as_checkout "${GATE_RUN_SCRIPT}" || return 1
   gate::staged_as_checkout "${ENTRY_POINTS_FILE}" || return 1
-  guides::covered copy "$(guides::declared "${GATE_CHECK_SCRIPT}" 'Gate')"
+  guides::covered copy "$(guides::declared "${GATE_RUN_SCRIPT}" 'Gate')"
 }
 
 # Returns 1, saying how to fix it, when the checkout holds unstaged changes
@@ -727,11 +748,13 @@ gate::in_copy() {
 
 # Makes a worktree of what's staged, on HEAD with the commit's files staged,
 # as they are in the checkout, and sets GATE_COPY to it. A first commit
-# sits on an empty commit instead.
+# sits on an empty commit instead. Given a commit and a tree, as
+# bin/full-gate gives them, it holds that tree on that commit instead, so
+# the checks see every change since the commit as staged.
 gate::make_copy() {
-  local tree base empty
-  tree="$(git write-tree)" || return 1
-  if ! base="$(git rev-parse --quiet --verify HEAD)"; then
+  local tree="${2-}" base="${1-}" empty
+  [[ -n "${tree}" ]] || tree="$(git write-tree)" || return 1
+  if [[ -z "${base}" ]] && ! base="$(git rev-parse --quiet --verify HEAD)"; then
     empty="$(git hash-object -t tree /dev/null)" || return 1
     base="$(
       GIT_AUTHOR_NAME="vibes commit gate" \
@@ -911,8 +934,8 @@ gate::save_refused() {
 # branch, where and how it checked, its seconds and its result, so a slow
 # or failing gate shows at a glance.
 # Arguments:
-#   Where it checked (copy or checkout), its mode (full, static, or quick
-#   for one the quick script refused before a slot was free), its
+#   Where it checked (copy or checkout), its mode (full, static, light,
+#   or quick for one the quick script refused before a slot was free), its
 #   seconds and its result (passed or blocked).
 gate::record_run() {
   local branch kept
@@ -924,19 +947,20 @@ gate::record_run() {
   printf '%s\n' "${kept}" >"${GATE_RUNS_LOG}"
 }
 
-# Prints the part of a failed run's output, in the file given, to show:
+# Prints the part of a failed run's output, in the file given, to show,
+# naming the file that keeps all of it, GATE_LOG unless another is given:
 # each failed check's lines, from its failed check's line to the next, the
 # first GATE_FAILED_CHECK_HEAD and last GATE_FAILED_CHECK_TAIL of them,
 # saying how many are left out between; or, when no line names a failed
 # check, its last GATE_OUTPUT_LINES lines.
 gate::failure_lines() {
-  local output="$1"
+  local output="$1" saved="${2:-${GATE_LOG}}"
   if ! grep -qE -- "${GATE_REPORTED_RE}" "${output}"; then
     tail -n "${GATE_OUTPUT_LINES}" -- "${output}"
     return 0
   fi
   awk -v failed="${GATE_REPORTED_RE}" -v head="${GATE_FAILED_CHECK_HEAD}" \
-    -v tail="${GATE_FAILED_CHECK_TAIL}" -v saved="${GATE_LOG}" '
+    -v tail="${GATE_FAILED_CHECK_TAIL}" -v saved="${saved}" '
       # Prints the end of the check before: the lines after its head, kept
       # in last, which holds its final tail lines.
       function finish(i, from) {
@@ -961,7 +985,7 @@ gate::failure_lines() {
 # given, that says why.
 gate::report_failure() {
   local output="$1"
-  gate::err "${GATE_CHECK_SCRIPT} failed, so the commit is blocked."
+  gate::err "${GATE_RUN_SCRIPT} failed, so the commit is blocked."
   if gate::stopped_early; then
     gate::err "It was stopped at its first failed check, as its"
     gate::err "\"# Gate: fail-fast\" line asks, so later checks didn't run."
@@ -1133,7 +1157,7 @@ gate::common_dir() {
 # the hook was given. When it finds none, or another, as with --git-dir and
 # --work-tree, the variables are passed on.
 gate::run_check() {
-  gate::run_script "${GATE_CHECK_SCRIPT}" "$@"
+  gate::run_script "${GATE_RUN_SCRIPT}" "$@"
 }
 
 # Runs the script given, with the arguments after it, in the checkout,
@@ -1153,6 +1177,20 @@ gate::run_script() {
   else
     gate::unsigned "./${script}" "$@"
   fi
+}
+
+# Prints the light gate's script, and returns 0, when the commit should
+# run it rather than scripts/check: the project's .vibes-entry-points names
+# a gate-light script, the branch is a vibe run's rebuild branch, vibe/,
+# where bin/full-gate runs scripts/check at each builder's handoff, and
+# VIBES_GATE isn't "full", which asks for scripts/check, as the end of a
+# run does.
+gate::light_script() {
+  local root="$1" branch="$2" script
+  [[ "${VIBES_GATE:-}" != full && "${branch}" == vibe/* ]] || return 1
+  script="$(entry_points::path "${root}" gate-light 2>/dev/null)" || return 1
+  [[ -n "${script}" && -x "${script}" ]] || return 1
+  printf '%s\n' "${script}"
 }
 
 gate::run() {
@@ -1176,6 +1214,13 @@ gate::run() {
   if [[ "${branch}" == spike/* ]]; then
     return 0
   fi
+  GATE_RUN_SCRIPT="${GATE_CHECK_SCRIPT}"
+  GATE_LIGHT=0
+  if GATE_RUN_SCRIPT="$(gate::light_script "${root}" "${branch}")"; then
+    GATE_LIGHT=1
+  else
+    GATE_RUN_SCRIPT="${GATE_CHECK_SCRIPT}"
+  fi
 
   # A copy holds only what's staged, so only checks run in the checkout
   # need it to hold nothing else.
@@ -1196,7 +1241,10 @@ gate::run() {
 
   local key passed mode_name=full
   local -a mode=()
-  if gate::docs_only; then
+  # The light gate is quick whatever the commit holds, so it runs as it is.
+  if ((GATE_LIGHT)); then
+    mode_name=light
+  elif gate::docs_only; then
     mode=(--static)
     mode_name=static
   fi

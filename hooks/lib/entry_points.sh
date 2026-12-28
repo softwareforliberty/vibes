@@ -10,15 +10,23 @@
 #   audit       scripts/on-audit/audit.bash
 #   cleanup     scripts/on-worktree-removal/remove-instance.bash
 #   quick       scripts/on-commit/quick.bash
+#   gate-light  scripts/on-commit/light.bash
+#   gate-handoff scripts/on-commit/handoff.bash
 #   gate-tree   scripts/on-commit/ scripts/lib/
 #
 # Each job runs the script its line names, from the repository's root, or,
 # without a line or the file, its default: scripts/check, scripts/check-file,
 # scripts/test-one, scripts/audit and scripts/check-cleanup. quick, the
 # gate's quick checks in one run for the builder before each commit, has no
-# default: without a line, the project has none. gate-tree names
-# the files and folders, besides the gate's and file-check's scripts and this
-# file, whose changes change the gate. A line naming an unknown job, a job
+# default: without a line, the project has none. gate-light, the light gate
+# that a commit on a vibe/ branch runs instead of the gate, which
+# bin/full-gate then runs at each builder's handoff, has no default either:
+# without a line, every commit runs the gate. gate-handoff names what
+# bin/full-gate runs, when the project leaves some of the gate to the audit,
+# such as lint of files the change didn't touch; without a line it runs the
+# gate. gate-tree names the files and folders, besides the gate's, the light
+# and handoff gates' and file-check's scripts and this file, whose changes
+# change the gate. A line naming an unknown job, a job
 # named twice, a path outside the repository, or a script that isn't an
 # executable file is an error that names the line: nothing falls back.
 #
@@ -26,18 +34,19 @@
 # so they all agree.
 
 readonly ENTRY_POINTS_FILE=".vibes-entry-points"
-readonly ENTRY_POINTS_JOBS="gate file-check test-one audit cleanup quick"
+readonly ENTRY_POINTS_JOBS="gate file-check test-one audit cleanup quick"" gate-light gate-handoff"
 readonly ENTRY_POINTS_TREE="gate-tree"
 
-# Prints a job's default script, or nothing for quick, which has none.
+# Prints a job's default script, or nothing for quick and gate-light, which
+# have none. gate-handoff's is the gate's.
 entry_points::default() {
   case "$1" in
-    gate) echo scripts/check ;;
+    gate | gate-handoff) echo scripts/check ;;
     file-check) echo scripts/check-file ;;
     test-one) echo scripts/test-one ;;
     audit) echo scripts/audit ;;
     cleanup) echo scripts/check-cleanup ;;
-    quick) ;;
+    quick | gate-light) ;;
     *) return 1 ;;
   esac
 }
@@ -130,13 +139,17 @@ entry_points::path() {
 }
 
 # Prints the paths whose changes change a repository's gate, one a line:
-# the gate's and file-check's scripts, the file itself, and what gate-tree
-# names. Returns 1, with the file's problems on stderr, when it has any.
+# the gate's, the light and handoff gates' when it names them, and
+# file-check's scripts, the file itself, and what gate-tree names. Returns 1, with the file's problems on stderr, when it has any.
 entry_points::gate_files() {
   local root="$1" lines
   local -a tree
   lines="$(entry_points::read "${root}")" || return 1
   entry_points::pick gate <<<"${lines}"
+  entry_points::pick gate-light <<<"${lines}"
+  # Its default, the gate, is already listed.
+  [[ $'\n'"${lines}" != *$'\n'"gate-handoff "* ]] \
+    || entry_points::pick gate-handoff <<<"${lines}"
   entry_points::pick file-check <<<"${lines}"
   echo "${ENTRY_POINTS_FILE}"
   # With no gate-tree line, read meets only the end of its input.

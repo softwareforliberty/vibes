@@ -11,12 +11,14 @@
 #   entry-point --form            checks only the form of a file's text, read
 #                                 on stdin, and prints its lines
 #
-# The jobs are gate, file-check, test-one, audit, cleanup and quick; the
-# first five's defaults are scripts/check, scripts/check-file,
-# scripts/test-one, scripts/audit and scripts/check-cleanup, and quick has
-# none, so it prints nothing for a project that names no quick script. hooks/lib/entry_points.sh says
-# what the file holds. Run a job's script from the repository's root, such
-# as "$(entry-point test-one)" tests/x.bats.
+# The jobs are gate, file-check, test-one, audit, cleanup, quick, gate-light
+# and gate-handoff; the first five's defaults are scripts/check,
+# scripts/check-file, scripts/test-one, scripts/audit and
+# scripts/check-cleanup, quick and gate-light have none, so each prints
+# nothing for a project that doesn't name it, and gate-handoff's is the
+# gate's script.
+# hooks/lib/entry_points.sh says what the file holds. Run a job's script from
+# the repository's root, such as "$(entry-point test-one)" tests/x.bats.
 #
 # Exits 1, naming each line at fault, when the file has a problem, or <dir>
 # is in no repository, and 2 on a usage error.
@@ -44,11 +46,14 @@ root_of() {
 }
 
 # Prints each job that has a script and its script, then gate-tree and its
-# paths, when named.
+# paths, when named. gate-handoff is listed only when named: without a line
+# it's the gate.
 all() {
   local root="$1" lines job script
   lines="$(entry_points::read "${root}")" || return 1
   for job in ${ENTRY_POINTS_JOBS}; do
+    [[ "${job}" != gate-handoff || $'\n'"${lines}" == *$'\n'"${job} "* ]] \
+      || continue
     script="$(entry_points::pick "${job}" <<<"${lines}")"
     [[ -z "${script}" ]] || printf '%s %s\n' "${job}" "${script}"
   done
