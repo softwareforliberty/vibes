@@ -97,6 +97,17 @@ class HelperTest(unittest.TestCase):
             self.assertEqual(long_subjects("git commit -F msg", directory), [LONG])
             self.assertEqual(long_subjects("git commit --file=missing", directory), [])
 
+    def test_a_fixup_counts_only_the_subject_it_fixes(self) -> None:
+        # git commit --fixup writes "fixup! <subject>", which a 50-character
+        # subject can't keep under the limit.
+        for prefix in ("fixup! ", "squash! ", "amend! ", "fixup! fixup! "):
+            with self.subTest(prefix=prefix):
+                self.assertEqual(long_subjects(f'git commit -m "{prefix}{EXACT}"'), [])
+                self.assertEqual(
+                    long_subjects(f'git commit -m "{prefix}{LONG}"'),
+                    [prefix + LONG],
+                )
+
     def test_counts_characters_not_bytes(self) -> None:
         subject = "Ré" * 25
         self.assertEqual(long_subjects(f'git commit -m "{subject}"'), [])
@@ -192,7 +203,11 @@ class HookTest(unittest.TestCase):
     def test_git_hook_checks_the_message_file(self) -> None:
         hook = os.path.join(HOOKS, "git_commit_msg")
         message = os.path.join(self.repo, ".git", "COMMIT_EDITMSG")
-        for text, code in ((f"{LONG}\n", 1), (f"# comment\n{SHORT}\n", 0)):
+        for text, code in (
+            (f"{LONG}\n", 1),
+            (f"# comment\n{SHORT}\n", 0),
+            (f"fixup! {EXACT}\n", 0),
+        ):
             with self.subTest(text=text):
                 with open(message, "w", encoding="utf-8") as handle:
                     handle.write(text)

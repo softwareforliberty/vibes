@@ -4,7 +4,9 @@
     python3 -I -S commit_subject.py --file <path>     # git's message file
 
 Prints one line for each subject over the limit, its length, a tab and the
-subject, and nothing otherwise. A message it can't read for certain, such as
+subject, and nothing otherwise. A subject that git commit --fixup or --squash
+wrote, such as "fixup! <subject>", counts only what follows its prefix. A
+message it can't read for certain, such as
 one built from a variable or reused from another commit, passes: the check
 must never block a commit it misread.
 """
@@ -41,6 +43,7 @@ REUSE_OPTIONS = (
 HEREDOC = re.compile(
     r"<<-?[ \t]*(['\"]?)(\w+)\1[^\n]*\n(.*?)\n[ \t]*\2[ \t]*(?:\n|$)", re.DOTALL
 )
+AUTOSQUASH = re.compile(r"(?:(?:fixup|squash|amend)! )+")
 CAT_HEREDOC = re.compile(
     r"\A\$\(\s*cat\s+<<-?[ \t]*(['\"]?)(\w+)\1[ \t]*\n"
     r"(.*?)\n[ \t]*\2[ \t]*\n?\s*\)\s*\Z",
@@ -183,11 +186,22 @@ def split(command):
     return list(lexer)
 
 
+def without_autosquash(line):
+    """A subject without git's autosquash prefixes, such as "fixup! ".
+
+    git commit --fixup writes the subject of the commit it fixes after
+    "fixup! ", so a subject at the limit would always be over it. git
+    rebase --autosquash folds the commit away before it's merged.
+    """
+    match = AUTOSQUASH.match(line)
+    return line[match.end() :] if match else line
+
+
 def long_subjects(messages):
     found = []
     for message in messages:
         line = subject(message) if message is not None else None
-        if line is not None and len(line) > LIMIT:
+        if line is not None and len(without_autosquash(line)) > LIMIT:
             found.append(line)
     return found
 
