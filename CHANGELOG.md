@@ -8,6 +8,8 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-28
+
 ### Added
 
 - **A light gate for a project whose gate is slow.** A project can name
@@ -1431,7 +1433,8 @@ The first versioned release.
 - **A worked example** of a large, unattended run, in
   [`docs/example/`](docs/example/README.md).
 
-[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/softwareforliberty/vibes/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/softwareforliberty/vibes/compare/v0.19.1...v0.20.0
 [0.19.1]: https://github.com/softwareforliberty/vibes/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/softwareforliberty/vibes/compare/v0.18.0...v0.19.0
