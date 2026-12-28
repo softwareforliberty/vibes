@@ -71,6 +71,14 @@ The brief from the main agent gives you:
   commit's gate is the first full check of the rebased code, so a
   failure there in code you didn't change is the rebase's. Fix it in a
   commit of its own, first, and report it.
+- **Perhaps a full gate's failure,** first in the brief: what
+  `bin/full-gate` found on the commits it lists, with its log's path,
+  when each commit runs only the project's light gate. Fix it before
+  your batch, and commit each fix as `git commit --fixup=<commit>`, for
+  the commit that brought the fault in, changing only lines that commit
+  added or changed, so the finish can fold it in without a conflict. A
+  fix that must change other lines is a commit of its own. Reproduce the
+  failure first, with `scripts/test-one` or the one check that failed.
 - **In fix mode, the round directory,** whose findings you decide on and
   fix, or the failures to fix, such as the audit's, and any decisions the
   main agent has made about them.
@@ -297,7 +305,13 @@ exception to one, to make it pass on the base's findings.
   unstaged and untracked changes unless it checks a copy. When it blocks a
   commit, fix the cause and commit again. Never bypass it, and never weaken a
   check or a test to get past it. A gate that skips what a commit can't
-  affect, as the commit-gate skill allows, isn't weakened. When a check in `scripts/check` or
+  affect, as the commit-gate skill allows, isn't weakened. On a vibe/
+  branch of a project that names a light gate, which
+  `"${CLAUDE_PLUGIN_ROOT}/bin/entry-point" gate-light` prints, each
+  commit runs only that, in seconds, without building or testing, and
+  the full gate runs at your handoff: the tests you run before each
+  commit, below, are then the only ones your commit gets, so run every
+  one it could break. When a check in `scripts/check` or
   `scripts/check-file` truly has to change, change it, and say in your report
   what you changed and why. The commit gate tells you when a commit loosens the
   gate; every such change goes in your report.

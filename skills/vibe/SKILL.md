@@ -514,7 +514,10 @@ commit's gate wouldn't have.
    rebased onto the base at `<commit>`. Its first commit's gate runs the
    full check on the rebased code, so a failure there in code it didn't
    change is the rebase's: it fixes that in a commit of its own, first.
-   When no builder follows, the finish's runs check it.
+   When no builder follows, the finish's runs check it. With a light gate,
+   no commit's gate runs the full check: start `full-gate` instead, as
+   Phase 6 says, with `--since` the new merge base, so it checks the
+   whole rebased branch.
 
 Record the rebase and the base's commit in `state.md`.
 
@@ -951,6 +954,35 @@ them only to split it.
    to set its work aside in a named stash until the fix lands. Where the
    host doesn't wake a finished agent when its background command ends,
    builders wait for their last commit, and the next starts after.
+
+   **Run the full gate at each handoff when the project has a light
+   gate.** When `"${CLAUDE_PLUGIN_ROOT}/bin/entry-point" gate-light`
+   prints a script, each commit on the rebuild branch runs only that
+   light gate, in seconds, and the full gate runs here instead. On
+   Solibre, the full gate on every commit took 7.7 of a day's 13.5
+   working hours, and for 5.6 of them nothing else went on. Each time a
+   builder's last commit lands, start, in the shell's background mode:
+
+   ```sh
+   "${CLAUDE_PLUGIN_ROOT}/bin/full-gate" --since "$(git merge-base <base> HEAD)" \
+     > .vibes/<name>/full-gate.out 2>&1
+   ```
+
+   It checks the branch's newest commit, and every change since the last
+   commit it passed, in a copy, so the next builder works on meanwhile.
+   It runs the script `entry-point gate-handoff` prints, which is the
+   gate's unless the project leaves some of it to the audit. Only one
+   runs at a time: while one runs, another prints `RUNNING:` and does
+   nothing, and the next handoff's covers the newer commits. On `PASSED`,
+   note the commit in `state.md`. On `FAILED`, the output names what
+   failed and the commits it covered: make it the first item of the next
+   builder's brief, or, with no builder due, give it to a fresh
+   `vibes:builder` in `fix` mode. The builder fixes it as a
+   `git commit --fixup=<commit>` for the commit that brought the fault
+   in, touching only lines that commit added or changed, so the fold at
+   the finish meets no conflicts; a fix that can't be that small is a
+   commit of its own. A fault is found 15 to 40 minutes after its commit
+   this way, not at it: that's the trade.
 3. **Check each batch** before the next: its commits are on the rebuild
    branch, the working tree is clean, and the plan's entries are ticked
    off. Its report gives, for each new test, the failed assertion line it
@@ -973,7 +1005,10 @@ them only to split it.
    with the next batch.
 
 5. **Start the finish's first run,** when every batch is built and
-   joined and its last commit has landed, and go straight on to Phase 7: it runs alongside review round
+   joined and its last commit has landed, and, with a light gate, once
+   `full-gate` has passed on the branch's head: wait for one still running,
+   then run it again for the head, and have what it finds fixed. Then go
+   straight on to Phase 7: it runs alongside review round
    1, so its failures are fixed in the review rounds, not after them. A
    small task skips it: the run at the finish, Phase 8 step 3, is its
    only one. It runs once here and once at the finish, never after each
@@ -1186,12 +1221,34 @@ until someone fixes the base.
    them all, catches any it missed. It checks every breach still fits the code, which
    takes seconds, so a branch that moved code away from a rule shows as
    `STALE`. Have anything else fixed through the gate.
-4. **Write a wizard for what only the user can set up:** if
+4. **Fold the fixups into the commits they fix,** when
+   `git log --format=%s <base>..HEAD` lists any starting `fixup!`, as
+   builders make for what `full-gate` found, so each commit that reaches
+   the base holds its own fixes. If the branch has an upstream, ask the
+   user first: this rewrites commits that were pushed. Note the head,
+   then run, with the light gate's script for `<light>`:
+
+   ```sh
+   GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash \
+     --exec "./<light>" "$(git merge-base <base> HEAD)"
+   ```
+
+   A rebase runs no commit hooks, so `--exec` runs the light gate on
+   every commit it writes, each a tree no gate has seen. On a conflict,
+   or a commit the light gate fails, run `git rebase --abort`, and give
+   a fresh `vibes:builder` in `fix` mode the rebase to finish: fold each
+   fixup in so every commit passes the light gate and the head's tree
+   stays the same. Check that `git rev-parse HEAD^{tree}` is the noted
+   head's tree: step 3 proved that tree, so its runs still hold. If it
+   isn't, `git reset --keep <noted head>` and tell the user. The commits
+   between are lint- and rule-clean, but none but the head was built and
+   tested on its own: say so in the report.
+5. **Write a wizard for what only the user can set up:** if
    `"${CLAUDE_PLUGIN_ROOT}/bin/setup-needs" <base>` lists anything, such
    as an API key the code now reads, write `.vibes/<name>/wizard.sh` as
    the wizard skill's
    [At the end of a run](../wizard/SKILL.md#at-the-end-of-a-run) says.
-5. Report to the user:
+6. Report to the user:
    - for an unattended run, every unattended decision first, with the
      options not chosen
    - the wizard, if there is one: what it asks for, and
@@ -1202,7 +1259,8 @@ until someone fixes the base.
      made faster
    - the guides the task added to the gate, and any files no guide covers
    - the rebuild branch and its commits (`git log --oneline <base>..HEAD`),
-     and the commit the audit checked
+     and the commit the audit checked; after a fold, the head it became,
+     with the same tree
    - each audit failure in `already-on-base.md`: the check, how many
      findings the base and the branch had, and that it needs a task of its
      own on the base
@@ -1219,6 +1277,6 @@ until someone fixes the base.
      reviews and why, and any deferred MINOR findings
    - for a large task, the spike branch, kept for reference: ask whether to
      delete it
-6. Set `status: done` in `state.md`.
-7. Leave the branches where they are: push, merge or open a pull request
+7. Set `status: done` in `state.md`.
+8. Leave the branches where they are: push, merge or open a pull request
    only when the user asks.

@@ -64,6 +64,14 @@ while holding it to the standards of careful, experienced developers.
   `# Audit: runs-check` line, saying it runs them itself, and with
   `--record` it records the files such an audit passed. It's in `lib/check_all/`,
   and its tests in `tests/check_all/`.
+- **`bin/full-gate`:** runs the project's full gate at a builder's
+  handoff, for a project whose commits on a vibe run's branch run only
+  the light gate its `.vibes-entry-points` names as `gate-light`. It
+  checks the branch's newest commit in a copy, with every change since
+  the last commit it passed as the change, one run at a time, and prints
+  `PASSED`, or `FAILED` with the commits it covered and what failed.
+  It's in `bin/full-gate`, on `hooks/lib/commit_gate.sh`, and its tests
+  in `tests/full_gate/`.
 - **`bin/heavy-slot`:** runs a heavy command, such as an audit, in one of
   the slots that heavy runs share across every worktree of a repository,
   waiting while all are taken, so runs queue rather than slow each other

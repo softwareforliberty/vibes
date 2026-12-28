@@ -8,6 +8,28 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Added
+
+- **A light gate for a project whose gate is slow.** A project can name
+  a `gate-light` script in `.vibes-entry-points`: each commit on a vibe
+  run's `vibe/<name>` branch then runs it, in seconds and with no slot
+  for heavy runs, instead of the full gate. The new `bin/full-gate`
+  runs the full gate in the background at each builder's handoff, on
+  the branch's newest commit and every change since its last pass, one
+  run at a time; `gate-handoff` names what it runs, when the project
+  leaves some of the gate to the audit. Builders fix what it finds with
+  `fixup!` commits, and the finish folds them in with
+  `git rebase --autosquash`, running the light gate on every commit it
+  writes. On Solibre, the full gate on every commit took 7.7 of a day's
+  13.5 working hours. Every other branch, and `VIBES_GATE=full`, runs
+  the full gate as before.
+
+### Changed
+
+- **A `fixup!`, `squash!` or `amend!` subject counts only the subject
+  after its prefix** against the 50-character limit, so
+  `git commit --fixup` works for a subject at the limit.
+
 ## [0.20.0] - 2026-12-28
 
 ### Added

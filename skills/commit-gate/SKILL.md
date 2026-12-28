@@ -65,8 +65,10 @@ for the script the project names.
    newest 20, so why each commit was refused outlasts the rotating logs.
    Each run adds a line to `.vibes/commit-gate/runs.log`, with when it
    ended, the branch, whether it checked a copy or the checkout, full,
-   static or `quick` (refused by the quick script before a slot was
-   free), its seconds and whether it passed.
+   static, `light` (the light gate, as
+   [A light gate for a slow gate](#a-light-gate-for-a-slow-gate) says),
+   `handoff` (`bin/full-gate`) or `quick` (refused by the quick script
+   before a slot was free), its seconds and whether it passed.
    It blocks the commit too when a file changes while the checks run,
    unless they run in a copy, as [Checking a copy](#checking-a-copy) says.
    For a commit of documents only, such as a spec, it runs
@@ -747,6 +749,8 @@ test-one    scripts/by-hand/run-named-tests.bash
 audit       scripts/on-audit/audit.bash
 cleanup     scripts/on-worktree-removal/remove-instance.bash
 quick       scripts/on-commit/quick.bash
+gate-light  scripts/on-commit/light.bash
+gate-handoff scripts/on-commit/handoff.bash
 gate-tree   scripts/on-commit/ scripts/lib/
 ```
 
@@ -764,13 +768,18 @@ tree it passed, the tree of what's staged; otherwise it's empty. Have
 `scripts/check` skip the checks the quick script runs when that's the
 tree it checks, `git write-tree` in the gate's copy or checkout, so they
 don't run twice. Name one when the gate has such a mode, such as a script that runs
-`exec scripts/on-commit/gate.bash --only quick "$@"`. Without the file,
+`exec scripts/on-commit/gate.bash --only quick "$@"`. `gate-light` and
+`gate-handoff` are for a slow gate, as
+[A light gate for a slow gate](#a-light-gate-for-a-slow-gate) says:
+`gate-light` has no default, and `gate-handoff`'s is the gate's script.
+Without the file,
 every job does, so write it only for a project whose scripts are
 elsewhere. Each script takes the same arguments and prints the same lines
 as this skill says of the one it stands for. `gate-tree` names the files
 and folders of the gate, besides its own script, whose change should count
 as a change to the gate: a change to any of them, as to the gate's script,
-`file-check`'s or the file itself, is a change to the gate. The loosening
+the light and handoff gates', `file-check`'s or the file itself, is a
+change to the gate. The loosening
 note covers it, and `bin/rules-bite` proves every breach again. The project
 chooses what it names: it may leave out helpers, such as shared libraries
 or a rule engine whose breaches name it on their `Reads:` lines, so that
@@ -820,6 +829,41 @@ is a speed-up, not a loosening:
   runs a subset of the tests and a subset's coverage would mislead.
 - **`--all` and `--only` run everything they name,** never skipping by
   path, so `bin/check-all`, the audit and `bin/rules-bite` see every check.
+
+## A light gate for a slow gate
+
+When the gate takes more than about ten minutes, because it builds and
+runs tests no commit can skip, a vibe run spends much of its day waiting
+on it: on Solibre, 7.7 of 13.5 working hours, with 15 to 38 minutes a
+run. Such a project can name a light gate as `gate-light` in
+`.vibes-entry-points`. Each commit on a vibe run's rebuild branch,
+`vibe/<name>`, then runs it instead of `scripts/check`:
+
+- **It builds and tests nothing:** formatting, every linter over the
+  files that differ from `HEAD`, the boundary rules and the like, in
+  seconds. It takes no slot for heavy runs. Its own `# Gate:` line says
+  how it runs, such as in a copy; the guides are still those on
+  `scripts/check`'s `# Guides:` line, and the subject, spelling,
+  debug-tag and breach checks run as on any commit.
+- **The full gate runs at each builder's handoff** instead:
+  `"${CLAUDE_PLUGIN_ROOT}/bin/full-gate" --since <commit>` runs it in a
+  copy on the branch's newest commit, with every change since the last
+  commit it passed as the change it checks, while the next builder
+  works. Only one runs at a time. It runs the script `gate-handoff`
+  names, or the gate's: name one to leave to the audit what later work
+  doesn't build on, such as lint of files that include a changed header
+  but weren't changed, or fuzz builds, when the audit runs them.
+- **Its failures are fixed by `fixup!` commits,** and before the run
+  ends, `git rebase --autosquash`, with the light gate on every commit it
+  writes, folds each into the commit it fixes, so each commit that
+  reaches the base holds its fixes and passes the light gate, and the
+  head passes the full gate and the audit.
+
+The trade: a build or test failure outside the tests a builder ran is
+found at the next handoff, 15 to 40 minutes after its commit, not at
+it; and the commits between are no longer each proven to build and pass
+their tests, which only bisecting needs. Every other branch, and any
+commit with `VIBES_GATE=full` set, runs `scripts/check` as before.
 
 ## When the gate is older than this skill
 
