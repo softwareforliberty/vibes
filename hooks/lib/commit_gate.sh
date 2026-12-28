@@ -556,7 +556,7 @@ gate::stopped_early() {
 # when the gate is stopped. It runs in the gate's own shell, not a
 # subshell, so the trap sees both groups and a signal ends the wait at once.
 # Live and beating, it first waits for a slot for heavy runs
-# (hooks/lib/heavy_slots.sh), then starts proving the breaches beside the
+# (hooks/lib/heavy_slots.sh), except for a static run, then starts proving the breaches beside the
 # check (gate::start_breaches). When every slot is taken, it runs the
 # project's quick script first (gate::quick_first), and returns its status
 # at once when that fails, without waiting; when it passes, scripts/check
@@ -579,7 +579,11 @@ gate::check_watched() {
     gate::quick_first "${place}" || return "$?"
   fi
   # Live and beating while it waits, so a watch knows the gate is there.
-  heavy::acquire "the commit gate in ${PWD}"
+  # A static run, for a commit of documents only, builds and tests
+  # nothing, so it needs no slot, and doesn't wait behind a heavy run.
+  if [[ " $* " != *" --static "* ]]; then
+    heavy::acquire "the commit gate in ${PWD}"
+  fi
   gate::start_breaches
   set -m
   VIBES_GATE_QUICK_PASSED="${GATE_QUICK_PASSED}" "${run[@]}" "$@" \

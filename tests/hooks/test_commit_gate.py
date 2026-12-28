@@ -1257,6 +1257,21 @@ class QuickBeforeSlotTest(unittest.TestCase):
         with open(path, encoding="utf-8") as stream:
             return stream.read().splitlines()
 
+    def test_a_commit_of_documents_only_takes_no_slot(self) -> None:
+        self.stage_scripts("")
+        self.git("commit", "-qm", "the scripts")
+        self.write("README.md", "# Notes\n")
+        self.git("add", "README.md")
+        self.hold_slot(60)
+        started = time.monotonic()
+        result = self.gate()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertLess(time.monotonic() - started, 30)
+        self.assertEqual(self.ran(), ["full"])
+        self.assertNotIn("waits for one of", result.stderr)
+        (line,) = self.runs_log()
+        self.assertIn(" static ", line)
+
     def test_a_failed_quick_check_refuses_without_waiting(self) -> None:
         self.hold_slot(60)
         self.stage_scripts("echo '==> api docs failed (0 s)'\nexit 1\n")

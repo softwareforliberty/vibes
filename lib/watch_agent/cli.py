@@ -96,12 +96,14 @@ def watch(mark: Path, minutes: float, paths: Sequence[Path]) -> int:
     while True:
         try:
             since = mark.stat().st_mtime
+            changed = _changed_since(paths, since)
+            if changed:
+                os.utime(mark)
         except FileNotFoundError:
+            # Gone before the stat, or between it and the touch.
             print(f"STOPPED: {mark} is gone")
             return 0
-        if _changed_since(paths, since):
-            os.utime(mark)
-        elif time.time() - since >= minutes * 60:
+        if not changed and time.time() - since >= minutes * 60:
             places = " ".join(str(path) for path in paths)
             last = datetime.fromtimestamp(since).strftime("%H:%M")
             print(

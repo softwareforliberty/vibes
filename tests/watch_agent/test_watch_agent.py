@@ -5,17 +5,26 @@ python3 -I -m unittest discover -s tests/watch_agent -t tests/watch_agent
 
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
 import unittest
 from collections.abc import Callable
+from pathlib import Path
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TOOL = os.path.join(ROOT, "bin", "watch-agent")
+sys.path.insert(0, os.path.join(ROOT, "lib"))
+
+from watch_agent import cli  # noqa: E402
+
 # How often the tool looks, in seconds, so a test takes seconds, not hours.
 POLL = "0.05"
 # A stall of 0.75 seconds, in minutes.
@@ -144,6 +153,19 @@ class WatchAgentTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertLess(took, 3)
         self.assertIn("STOPPED", result.stdout)
+
+    def test_stops_when_the_mark_goes_as_it_counts_a_change(self) -> None:
+        def changed_and_gone(*_: object) -> bool:
+            os.remove(self.mark)
+            return True
+
+        out = io.StringIO()
+        with (
+            mock.patch.object(cli, "_changed_since", changed_and_gone),
+            contextlib.redirect_stdout(out),
+        ):
+            self.assertEqual(cli.watch(Path(self.mark), 10, [Path(self.tree)]), 0)
+        self.assertIn("STOPPED", out.getvalue())
 
     def test_refuses_a_missing_mark(self) -> None:
         os.remove(self.mark)

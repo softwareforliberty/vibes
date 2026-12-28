@@ -969,6 +969,9 @@ waiter ahead of it is due. A run that gives its slot back between steps
 and takes one again joins the back. The queue is the file `queue` beside
 `holders` in the slots folder, one `<pid> <what> <checkout>` a line, in
 order; a dead process's line is dropped. A
+commit of documents only, which runs `scripts/check --static`, takes no
+slot and never waits: it builds and tests nothing, and on Solibre one
+waited 42 minutes behind another checkout's gate for a 46-second check. A
 commit's gate waits live and beating, so `bin/watch-gate` and a watch on
 the checkout know it's there. Before a commit's gate waits, it runs the
 project's `quick` script, when `.vibes-entry-points` names one, in the

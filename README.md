@@ -68,7 +68,8 @@ while holding it to the standards of careful, experienced developers.
   the slots that heavy runs share across every worktree of a repository,
   waiting while all are taken, so runs queue rather than slow each other
   down. Waiting runs take slots in the order they came. The commit gate
-  and `bin/check-all` take a slot the same way.
+  and `bin/check-all` take a slot the same way, except a commit of
+  documents only, whose static checks don't wait.
   There are as many as `.vibes/capacity.json`'s `slots`, or
   `VIBES_HEAVY_SLOTS`; with neither, nothing waits. It's in
   `bin/heavy-slot`, on `hooks/lib/heavy_slots.sh`, and its tests in

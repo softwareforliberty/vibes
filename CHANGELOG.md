@@ -8,6 +8,13 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A commit of documents only no longer waits for a heavy slot.** Its
+  `scripts/check --static` run builds and tests nothing, yet it queued
+  behind every gate, check-all and audit: on Solibre, a 46-second check
+  of a CLAUDE.md change waited 42 minutes behind another checkout's gate.
+
 ## [0.19.0] - 2026-12-28
 
 ### Changed
