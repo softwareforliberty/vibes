@@ -852,7 +852,10 @@ run. Such a project can name a light gate as `gate-light` in
   works. Only one runs at a time. It runs the script `gate-handoff`
   names, or the gate's: name one to leave to the audit what later work
   doesn't build on, such as lint of files that include a changed header
-  but weren't changed, or fuzz builds, when the audit runs them.
+  but weren't changed, or fuzz builds, when the audit runs them. A
+  `# Gate: per-batch` line on that script has it run once each batch of
+  the rebuild plan has landed instead, for a machine the builders need
+  most of: a failure then surfaces up to a batch later.
 - **Its failures are fixed by `fixup!` commits,** and before the run
   ends, `git rebase --autosquash`, with the light gate on every commit it
   writes, folds each into the commit it fixes, so each commit that

@@ -961,7 +961,10 @@ them only to split it.
    light gate, in seconds, and the full gate runs here instead. On
    Solibre, the full gate on every commit took 7.7 of a day's 13.5
    working hours, and for 5.6 of them nothing else went on. Each time a
-   builder's last commit lands, start, in the shell's background mode:
+   builder's last commit lands, or, when
+   `"${CLAUDE_PLUGIN_ROOT}/bin/full-gate" --when` prints `batch`, only
+   once a batch's last entry has landed, start, in the shell's background
+   mode:
 
    ```sh
    "${CLAUDE_PLUGIN_ROOT}/bin/full-gate" --since "$(git merge-base <base> HEAD)" \
@@ -982,7 +985,13 @@ them only to split it.
    in, touching only lines that commit added or changed, so the fold at
    the finish meets no conflicts; a fix that can't be that small is a
    commit of its own. A fault is found 15 to 40 minutes after its commit
-   this way, not at it: that's the trade.
+   this way, not at it: that's the trade. Once a batch, the project's
+   choice, with a `# Gate: per-batch` line on the handoff gate's script,
+   finds it up to a batch later, so its fixups reach further back, for
+   far fewer runs competing with the builders for the machine: a
+   failure goes first in the next batch's first builder's brief. Review
+   rounds' fixes run no full gate in either: the finish's runs check
+   them.
 3. **Check each batch** before the next: its commits are on the rebuild
    branch, the working tree is clean, and the plan's entries are ticked
    off. Its report gives, for each new test, the failed assertion line it

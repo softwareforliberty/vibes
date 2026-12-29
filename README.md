@@ -70,6 +70,8 @@ while holding it to the standards of careful, experienced developers.
   checks the branch's newest commit in a copy, with every change since
   the last commit it passed as the change, one run at a time, and prints
   `PASSED`, or `FAILED` with the commits it covered and what failed.
+  With `--when`, it says whether the workflow runs it at every handoff or,
+  for a handoff gate with a `# Gate: per-batch` line, once a batch.
   It's in `bin/full-gate`, on `hooks/lib/commit_gate.sh`, and its tests
   in `tests/full_gate/`.
 - **`bin/heavy-slot`:** runs a heavy command, such as an audit, in one of

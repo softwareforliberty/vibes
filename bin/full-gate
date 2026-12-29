@@ -5,6 +5,7 @@
 # (hooks/lib/commit_gate.sh):
 #
 #   full-gate --since <commit> [<commit>]
+#   full-gate --when
 #
 # It checks the commit given, HEAD by default, in a copy whose files are
 # that commit's but whose HEAD is the last commit it passed on this branch,
@@ -20,6 +21,11 @@
 # the part of the output that says why. A pass is recorded, for the next
 # run to start from, and its tree for bin/check-all, as a full commit
 # gate's is.
+#
+# With --when, it only prints when the vibe workflow runs it: "batch", once
+# each batch of the rebuild plan has landed, when the handoff gate's script
+# has a "# Gate: per-batch" line, or else "handoff", each time a builder's
+# last commit lands.
 #
 # Exits 0 when it passed, 1 when it failed, 2 on an error, and 3 when
 # another full gate is running in the repository, checking nothing.
@@ -42,13 +48,27 @@ lock=""
 output=""
 
 usage() {
-  echo "usage: full-gate --since <commit> [<commit>]" >&2
+  echo "usage: full-gate --since <commit> [<commit>] | --when" >&2
   exit 2
 }
 
 die() {
   printf 'full-gate: %s\n' "$*" >&2
   exit 2
+}
+
+# Prints when the workflow runs the full gate in the repository whose root
+# is given: batch or handoff, as the handoff gate's "# Gate:" line says.
+when() {
+  local root="$1" script
+  script="$(entry_points::path "${root}" gate-handoff)" \
+    || die "${ENTRY_POINTS_FILE} has the problems above"
+  if guides::covered per-batch \
+    "$(guides::declared "${root}/${script}" 'Gate')"; then
+    echo batch
+  else
+    echo handoff
+  fi
 }
 
 # Takes the repository's lock, in the shared git folder given, or exits 3
@@ -123,6 +143,13 @@ run_gate() {
 main() {
   local since="" target=HEAD root common branch passed start script
   local status=0 began="${SECONDS}" result=passed
+  if [[ "${1-}" == --when ]]; then
+    (($# == 1)) || usage
+    root="$(git rev-parse --show-toplevel 2>/dev/null)" \
+      || die "not in a git repository"
+    when "${root}"
+    return 0
+  fi
   while (($# > 0)); do
     case "$1" in
       --since)

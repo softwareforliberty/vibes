@@ -8,6 +8,15 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Added
+
+- **A project can have the full gate run once a batch,** not at every
+  builder's handoff, with a `# Gate: per-batch` line on its handoff
+  gate's script; `bin/full-gate --when` says which. On files-app, that's
+  about 2 runs for the rest of the task instead of 10 to 25, each 10 to
+  35 minutes of machine time beside the builders. A failure surfaces up
+  to a batch later.
+
 ### Fixed
 
 - **`bin/full-gate` runs the gate `.vibes-entry-points` names when there's

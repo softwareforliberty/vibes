@@ -161,6 +161,24 @@ class FullGateTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(self.runs()[0].startswith("gate:"), self.runs())
 
+    def when(self) -> str:
+        return subprocess.run(
+            [TOOL, "--when"],
+            cwd=self.repo,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+
+    def test_runs_at_each_handoff_by_default(self) -> None:
+        self.assertEqual(self.when(), "handoff")
+
+    def test_runs_once_a_batch_when_the_handoff_gate_asks(self) -> None:
+        path = os.path.join(self.repo, "scripts", "check")
+        with open(path, "a", encoding="utf-8") as stream:
+            stream.write("# Gate: copy per-batch\n")
+        self.assertEqual(self.when(), "batch")
+
     def test_only_one_runs_at_a_time(self) -> None:
         self.commit("a.txt", "Add a")
         lock = os.path.join(self.repo, ".git", "vibes-full-gate.lock")
