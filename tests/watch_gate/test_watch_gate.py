@@ -19,9 +19,8 @@ FAILED_LINT = "[2026-12-14 10:00:00] ==> lint failed (0 s):\n"
 FAILED_TYPES = "[2026-12-14 10:00:01] ==> types failed (1 s):\n"
 
 
-class WatchGateTest(unittest.TestCase):
-    """A stand-in for the gate: a live file naming a process and an output
-    file that the test writes to."""
+class Watching(unittest.TestCase):
+    """A repository, and an output file that the test writes to."""
 
     def setUp(self) -> None:
         self.repo = os.path.realpath(tempfile.mkdtemp())
@@ -37,15 +36,6 @@ class WatchGateTest(unittest.TestCase):
         if self.gate is not None:
             self.gate.kill()
             self.gate.wait()
-
-    def start_gate(self) -> None:
-        """Starts the stand-in gate: a process, and the live file naming it
-        and its empty output."""
-        self.gate = subprocess.Popen(["sleep", "60"])
-        with open(self.output, "w", encoding="utf-8"):
-            pass
-        with open(self.live, "w", encoding="utf-8") as stream:
-            stream.write(f"{self.gate.pid}\n{self.output}\n")
 
     def say(self, text: str) -> None:
         with open(self.output, "a", encoding="utf-8") as stream:
@@ -68,6 +58,20 @@ class WatchGateTest(unittest.TestCase):
     def result(self, watcher: subprocess.Popen[str]) -> tuple[int, str]:
         out, _ = watcher.communicate(timeout=20)
         return watcher.returncode, out
+
+
+class WatchGateTest(Watching):
+    """A stand-in for the gate: a live file naming a process and its
+    output."""
+
+    def start_gate(self) -> None:
+        """Starts the stand-in gate: a process, and the live file naming it
+        and its empty output."""
+        self.gate = subprocess.Popen(["sleep", "60"])
+        with open(self.output, "w", encoding="utf-8"):
+            pass
+        with open(self.live, "w", encoding="utf-8") as stream:
+            stream.write(f"{self.gate.pid}\n{self.output}\n")
 
     def test_reports_the_first_failed_check_with_its_lines(self) -> None:
         self.start_gate()
@@ -188,6 +192,66 @@ class WatchGateTest(unittest.TestCase):
 
     def test_usage(self) -> None:
         for args in (("--seen",), ("--seen", "x"), ("--other",), ("a", "b")):
+            with self.subTest(args=args):
+                status, _ = self.result(self.watch(*args))
+                self.assertEqual(status, 2)
+
+
+class AuditLogTest(Watching):
+    """--log <file>: an audit's log, as the vibe writes it, which ends with
+    an "exit <status> <time>" line."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.output = os.path.join(self.repo, ".git", "audit.log")
+
+    def start_audit(self) -> None:
+        with open(self.output, "w", encoding="utf-8") as stream:
+            stream.write("start 2026-12-29 10:00:00\n")
+
+    def watch_log(self, *args: str) -> subprocess.Popen[str]:
+        return self.watch("--log", self.output, *args)
+
+    def test_reports_the_first_failed_check_while_it_runs(self) -> None:
+        self.start_audit()
+        watcher = self.watch_log()
+        self.say("[t] ok: build (0 s)\n" + FAILED_LINT + "bad style in a.sh\n")
+        status, out = self.result(watcher)
+        self.assertEqual(status, 1)
+        self.assertEqual(out, "FAILED 1: " + FAILED_LINT + "bad style in a.sh\n")
+
+    def test_skips_the_failures_already_seen(self) -> None:
+        self.start_audit()
+        self.say(FAILED_LINT + FAILED_TYPES + "wrong type\n")
+        status, out = self.result(self.watch_log("--seen", "1"))
+        self.assertEqual(status, 1)
+        self.assertEqual(out, "FAILED 2: " + FAILED_TYPES + "wrong type\n")
+
+    def test_ends_at_the_exit_line(self) -> None:
+        self.start_audit()
+        self.say(FAILED_LINT + "exit 1 2026-12-29 10:05:00\n")
+        status, out = self.result(self.watch_log("--seen", "1"))
+        self.assertEqual((status, out), (0, "ENDED\n"))
+
+    def test_a_failure_before_the_exit_line_is_reported(self) -> None:
+        self.start_audit()
+        self.say(FAILED_LINT + "bad\nexit 1 2026-12-29 10:05:00\n")
+        status, out = self.result(self.watch_log())
+        self.assertEqual(status, 1)
+        self.assertEqual(out, "FAILED 1: " + FAILED_LINT + "bad\n")
+
+    def test_waits_for_the_log(self) -> None:
+        watcher = self.watch_log()
+        time.sleep(0.3)
+        self.start_audit()
+        self.say("exit 0 2026-12-29 10:05:00\n")
+        self.assertEqual(self.result(watcher), (0, "ENDED\n"))
+
+    def test_no_log(self) -> None:
+        self.assertEqual(self.result(self.watch_log()), (3, "NO GATE\n"))
+
+    def test_usage(self) -> None:
+        for args in (("--log",), ("--log", "a", "b")):
             with self.subTest(args=args):
                 status, _ = self.result(self.watch(*args))
                 self.assertEqual(status, 2)

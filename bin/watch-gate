@@ -5,6 +5,7 @@
 # it while the gate goes on:
 #
 #   watch-gate [--seen <n>] [<checkout>]
+#   watch-gate [--seen <n>] --log <file>
 #
 # The checkout is the current repository's unless named. The gate names
 # its running check's output in .vibes/commit-gate/live there
@@ -12,8 +13,14 @@
 # appear, so it can start alongside the commit. It counts a failed check's
 # line as the commit-gate skill's check function prints it, such as
 # "[2026-12-13 10:00:00] ==> lint failed (3 s):", and with --seen, skips the
-# first n, those already reported. It prints nothing while it waits, then
-# one of:
+# first n, those already reported.
+#
+# With --log, it watches an audit's log instead, as the vibe skill writes
+# it, which ends with an "exit <status> <time>" line, so that a fixer can
+# start on the audit's first failed check while its other steps go on. It
+# waits up to a minute for the log, and ends at that line.
+#
+# It prints nothing while it waits, then one of:
 #
 #   FAILED <k>: <the failed check's line>, then the check's lines so far
 #   ENDED       the gate ended without another failed check
@@ -39,7 +46,7 @@ readonly START_SECONDS="${VIBES_WATCH_GATE_START_SECONDS:-60}"
 readonly SHOWN_LINES=200
 
 usage() {
-  printf 'usage: watch-gate [--seen <n>] [<checkout>]\n' >&2
+  printf 'usage: watch-gate [--seen <n>] [<checkout> | --log <file>]\n' >&2
   exit 2
 }
 
@@ -54,13 +61,14 @@ wait_for_start() {
 }
 
 # Prints the failed check whose line starts at the byte given of the output
-# file given: its lines up to the next failed check's, at most SHOWN_LINES.
+# file given: its lines up to the next failed check's, or an audit log's
+# exit line, at most SHOWN_LINES. The file named last keeps them all.
 show_failure() {
-  local output="$1" at="$2"
+  local output="$1" at="$2" saved="$3"
   tail -c +"$((at + 1))" -- "${output}" \
     | awk -v failed="${GATE_REPORTED_RE}" -v most="${SHOWN_LINES}" \
-      -v saved="${GATE_LOG}" '
-        NR > 1 && $0 ~ failed { exit }
+      -v saved="${saved}" -v ended="${EXIT_RE}" '
+        NR > 1 && ($0 ~ failed || $0 ~ ended) { exit }
         ++shown <= most { print; next }
         { more++ }
         END {
@@ -71,15 +79,31 @@ show_failure() {
       '
 }
 
-# Watches the run the live file given names, and reports the failed check
-# after the number given, or the run's end.
+# The last line of an audit's log, as the vibe skill writes it.
+readonly EXIT_RE='^exit [0-9]+ '
+
+# Whether the gate's process, named by its id, still runs.
+gate_runs() {
+  kill -0 "$1" 2>/dev/null
+}
+
+# Whether the audit's log, named by its path, has no exit line yet.
+audit_runs() {
+  local last
+  last="$(tail -n 1 -- "$1" 2>/dev/null)" || return 1
+  [[ ! "${last}" =~ ${EXIT_RE} ]]
+}
+
+# Watches the output file given while the command after it says the run
+# goes on, and reports the failed check after the number given, or the
+# run's end. It looks once more after the run ends, for a failure in its
+# last lines.
 watch() {
-  local live="$1" seen="$2" pid output scanned=0 size found
+  local output="$1" seen="$2" saved="$3" scanned=0 size found going=1
   local -a starts=() new=()
-  # BSD sed takes no --; the path is absolute, so it can't be an option.
-  pid="$(sed -n 1p "${live}")"
-  output="$(sed -n 2p "${live}")"
-  while kill -0 "${pid}" 2>/dev/null; do
+  shift 3
+  while ((going)); do
+    "$@" || going=0
     # The gate removes the output once its check ends, then goes on, such
     # as to prove the project's boundary rules, at any moment, so every
     # read of it is quiet when it's gone. Redirections apply in order, so
@@ -96,22 +120,27 @@ watch() {
         # The check's lines follow its failed line in a moment.
         sleep "${POLL_SECONDS}"
         printf 'FAILED %d: ' "$((seen + 1))"
-        show_failure "${output}" "${starts[seen]}" 2>/dev/null
+        show_failure "${output}" "${starts[seen]}" "${saved}" 2>/dev/null
         return 1
       fi
     fi
-    sleep "${POLL_SECONDS}"
+    ((going)) && sleep "${POLL_SECONDS}"
   done
   printf 'ENDED\n'
 }
 
 main() {
-  local seen=0 checkout="" live
+  local seen=0 checkout="" log="" live pid output
   while (($# > 0)); do
     case "$1" in
       --seen)
         (($# >= 2)) && [[ "$2" =~ ^[0-9]+$ ]] || usage
         seen="$2"
+        shift 2
+        ;;
+      --log)
+        (($# >= 2)) && [[ -z "${log}" ]] || usage
+        log="$2"
         shift 2
         ;;
       -*) usage ;;
@@ -122,6 +151,15 @@ main() {
         ;;
     esac
   done
+  if [[ -n "${log}" ]]; then
+    [[ -z "${checkout}" ]] || usage
+    if ! wait_for_start "${log}"; then
+      printf 'NO GATE\n'
+      return 3
+    fi
+    watch "${log}" "${seen}" "${log}" audit_runs "${log}"
+    return
+  fi
   if [[ -z "${checkout}" ]]; then
     checkout="$(git rev-parse --show-toplevel 2>/dev/null)" || usage
   fi
@@ -131,7 +169,10 @@ main() {
     printf 'NO GATE\n'
     return 3
   fi
-  watch "${live}" "${seen}"
+  # BSD sed takes no --; the path is absolute, so it can't be an option.
+  pid="$(sed -n 1p "${live}")"
+  output="$(sed -n 2p "${live}")"
+  watch "${output}" "${seen}" "${GATE_LOG}" gate_runs "${pid}"
 }
 
 main "$@"

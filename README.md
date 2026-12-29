@@ -99,7 +99,9 @@ while holding it to the standards of careful, experienced developers.
 - **`bin/watch-gate`:** waits while a commit's gate runs, and reports the
   next check that fails as soon as the gate prints it, so a builder can
   fix it while the gate goes on; the commit hook reminds an agent to
-  start it beside a commit run in the background. It's in
+  start it beside a commit run in the background. With `--log`, it
+  watches an audit's log the same way, so a fixer starts at the audit's
+  first failed check. It's in
   `bin/watch-gate`, on the gate's library, and its tests in
   `tests/watch_gate/`.
 - **`bin/entry-point`:** prints the script vibes runs for a job, such as
