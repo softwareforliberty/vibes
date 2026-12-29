@@ -8,6 +8,20 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Added
+
+- **`bin/watch-gate --log <file>` watches an audit's log,** and the vibe
+  starts a fixer at the audit's first failed check, not at its end. On
+  Solibre, a broken image build showed 3 minutes into an 89 minute
+  audit; its fix took 17 to 18 minutes, which now overlaps the rest.
+
+### Changed
+
+- **A builder that splits its work into several commits runs the quick
+  checks on each part,** not once over all of it, so a light gate can
+  reuse the pass. And it fixes every finding of a full gate's failure,
+  even in files it never opened.
+
 ## [0.21.2] - 2026-12-29
 
 ### Changed

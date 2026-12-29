@@ -74,7 +74,9 @@ The brief from the main agent gives you:
 - **Perhaps a full gate's failure,** first in the brief: what
   `bin/full-gate` found on the commits it lists, with its log's path,
   when each commit runs only the project's light gate. Fix it before
-  your batch, and commit each fix as `git commit --fixup=<commit>`, for
+  your batch, every finding it lists, even in files you never opened: the
+  next full gate stops at any you leave. Commit each fix as
+  `git commit --fixup=<commit>`, for
   the commit that brought the fault in, changing only lines that commit
   added or changed, so the finish can fold it in without a conflict. A
   fix that must change other lines is a commit of its own. Reproduce the
@@ -341,7 +343,11 @@ exception to one, to make it pass on the base's findings.
   `"${CLAUDE_PLUGIN_ROOT}/bin/entry-point" quick`, run from the root,
   prints a script, run that script once, quietly, after staging
   everything, instead of choosing checks as below: it runs all the
-  project's quick checks and boundary rules in one go. Otherwise read
+  project's quick checks and boundary rules in one go. When you split
+  your work into several commits, run it for each, with the rest set
+  aside, not once over all of them: a light gate can reuse a quick pass
+  only for the very files it checked, so each part it can't vouch for
+  runs the checks again in the gate, on Solibre 24 to 54 seconds each. Otherwise read
   `scripts/check` once, and the seconds each check took in the last gate
   run's log,
   `.vibes/commit-gate/check.log` here or in the main checkout, such as

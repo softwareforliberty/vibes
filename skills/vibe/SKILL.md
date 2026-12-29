@@ -1141,7 +1141,23 @@ background task reports, and its log ends with the `exit` line. A failure
 earlier in the log, such as `SMOKE TEST FAILED`, comes from one of its
 steps while the rest still run, so don't remove its worktree, or a
 container or anything else it started, before then: its later steps would
-fail on what's gone. When it finishes, give its failures to the next
+fail on what's gone.
+
+**Start fixing at the audit's first failed check.** Beside it, run
+`"${CLAUDE_PLUGIN_ROOT}/bin/watch-gate" --log .vibes/<name>/audit.log`
+in the background. It reports `FAILED <k>` and the check's lines as soon
+as a step prints its `==> <name> failed (` line, or `ENDED` at the log's
+`exit` line. On `FAILED`, give that failure at once to a builder in `fix`
+mode, the next one or one of its own, as **Keep the audit and a fixer
+apart** below allows, and run `watch-gate --seen <k> --log ...` again for
+the next. A later failure goes to the next fixer, or to the same one by
+message while it still works. The fix then overlaps the audit's other
+steps: on Solibre, a failed image build showed 3 minutes into an 89
+minute audit, and its fixers took 17 and 18 minutes. Leave the audit
+running: the next one reuses what it finished. A failure in another
+form, such as `SMOKE TEST FAILED`, waits for the audit's end.
+
+When it finishes, give its failures that no fixer has yet to the next
 builder in `fix` mode, with the round's findings, or to a builder of their
 own if the rounds are over, and remove the worktree with
 `"${CLAUDE_PLUGIN_ROOT}/bin/remove-worktree" .vibes/<name>/audit`, which
