@@ -227,6 +227,16 @@ class AuditLogTest(Watching):
         self.assertEqual(status, 1)
         self.assertEqual(out, "FAILED 2: " + FAILED_TYPES + "wrong type\n")
 
+    def test_an_indented_sub_step_isnt_a_check(self) -> None:
+        self.start_audit()
+        self.say(
+            "  [t] ==> sh -c make _compile failed (154 s)\n"
+            "[t] ==> build failed (155 s):\n"
+            "exit 1 2026-12-29 10:05:00\n"
+        )
+        status, out = self.result(self.watch_log("--seen", "1"))
+        self.assertEqual((status, out), (0, "ENDED\n"))
+
     def test_ends_at_the_exit_line(self) -> None:
         self.start_audit()
         self.say(FAILED_LINT + "exit 1 2026-12-29 10:05:00\n")
