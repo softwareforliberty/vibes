@@ -614,9 +614,8 @@ class FitTest(Project):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
-class ChangedTest(Project):
-    """--changed <base>: only the breaches whose inputs the branch changed
-    are proved again; every breach must still fit."""
+class OnABranch(Project):
+    """A rule that reads the core, and a task branch off main."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -628,6 +627,11 @@ class ChangedTest(Project):
         )
         self.git("commit", "-qam", "Read the core")
         self.git("switch", "-q", "-c", "task")
+
+
+class ChangedTest(OnABranch):
+    """--changed <base>: only the breaches whose inputs the branch changed
+    are proved again; every breach must still fit."""
 
     def change(self, path: str) -> subprocess.CompletedProcess:
         full = os.path.join(self.repo, path)
@@ -728,6 +732,74 @@ class ChangedTest(Project):
         self.write("src/core/entry.sh", "false\n")
         self.git("add", "src/core/entry.sh")
         self.assertIn("BITES", self.bite("--staged").stdout)
+
+
+class RebasedTest(OnABranch):
+    """--changed-between <old> <new>: after a clean rebase, only the
+    breaches whose inputs the base changed are proved again."""
+
+    def commit_change(self, path: str) -> None:
+        full = os.path.join(self.repo, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "a", encoding="utf-8") as stream:
+            stream.write("# More.\n")
+        self.git("add", path)
+        self.git("commit", "-qm", f"Change {path}")
+
+    def rebase_onto(self, path: str) -> subprocess.CompletedProcess:
+        """Changes the path on main, rebases the task onto it, and proves
+        what the base changed between the old fork point and the new.
+        """
+        self.git("tag", "old-base", "main")
+        self.git("switch", "-q", "main")
+        self.commit_change(path)
+        self.git("switch", "-q", "task")
+        self.git("rebase", "-q", "main")
+        return self.bite("--changed-between", "old-base", "main")
+
+    def test_the_base_changed_nothing_it_reads(self) -> None:
+        result = self.rebase_onto("src/edge/main.sh")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout, "UNCHANGED scripts/breaches/edge-entry-points.patch\n"
+        )
+        self.assertEqual(self.runs(), [])
+
+    def test_the_base_changed_a_file_it_reads(self) -> None:
+        self.assertIn("BITES", self.rebase_onto("src/core/entry.sh").stdout)
+
+    def test_the_base_changed_the_checks(self) -> None:
+        self.assertIn("BITES", self.rebase_onto("scripts/check").stdout)
+
+    def test_the_branch_s_own_changes_dont_count(self) -> None:
+        self.commit_change("scripts/check")
+        result = self.rebase_onto("src/edge/main.sh")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("UNCHANGED", result.stdout)
+
+    def test_a_breach_the_base_moved_away_from_is_stale(self) -> None:
+        self.git("tag", "old-base", "main")
+        self.git("switch", "-q", "main")
+        self.git("mv", "src/edge", "src/edges")
+        self.git("commit", "-qm", "Move the edge")
+        self.git("switch", "-q", "task")
+        self.git("rebase", "-q", "main")
+        result = self.bite("--changed-between", "old-base", "main")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("STALE", result.stdout)
+
+    def test_an_unknown_commit(self) -> None:
+        result = self.bite("--changed-between", "nowhere", "main")
+        self.assertEqual(result.returncode, 2)
+
+    def test_usage(self) -> None:
+        for args in (
+            ("--changed-between",),
+            ("--changed-between", "main"),
+            ("--changed-between", "main", "main", "main"),
+        ):
+            with self.subTest(args=args):
+                self.assertEqual(self.bite(*args).returncode, 2)
 
 
 # A check with two rules, as the commit-gate skill writes one, each run

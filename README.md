@@ -47,9 +47,9 @@ while holding it to the standards of careful, experienced developers.
 - **`bin/rules-bite`:** applies each breach that proved a boundary rule,
   kept in `scripts/breaches/`, to a throwaway copy, and checks the rule's
   own check, through `scripts/check --only` or `scripts/test-one` where
-  it can, still catches it. With `--staged` or `--changed <base>`, it
-  proves again only the breaches a commit or a branch could have
-  affected, and checks the rest still fit the code. It proves several
+  it can, still catches it. With `--staged`, `--changed <base>` or
+  `--changed-between <old> <new>`, it proves again only the breaches a
+  commit, a branch or a rebase's new base could have affected, and checks the rest still fit the code. It proves several
   at once, each in a copy of its own: one for each processor, at most 4,
   or as `VIBES_RULES_BITE_JOBS` says. In each, `VIBES_RULES_BITE` is
   `1`, so the project's checks can tell it from the gate's copy. It's in

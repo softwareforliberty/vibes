@@ -8,6 +8,16 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Changed
+
+- **After a clean mid-run rebase, `bin/rules-bite --changed-between
+  <fork point> <base>` proves again only the breaches the base's own
+  changes could affect,** not every one the branch could. A branch that
+  changed its gate's rules proved all of them at each rebase: on
+  files-app, 227 breaches, about 6 minutes and over an hour of machine
+  time each, beside a running builder. The finish's `--changed` still
+  proves them all before the merge.
+
 ## [0.21.1] - 2026-12-29
 
 ### Added

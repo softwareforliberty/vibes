@@ -1,7 +1,7 @@
 """rules-bite's command: check each boundary rule in scripts/check still
 fails on the breach that proved it.
 
-    rules-bite [--staged | --changed <base>]
+    rules-bite [--staged | --changed <base> | --changed-between <old> <new>]
 
 When a builder adds a rule to scripts/check, such as that only a
 component's entry points may be imported from outside it, it proves the
@@ -35,6 +35,13 @@ only for those whose check it could change, as check_change reads it, so
 that a commit adding one check doesn't prove every other again. The
 vibe's --changed then proves them all once, which catches a change
 check_change missed.
+
+With --changed-between <old> <new>, the vibe's after a clean rebase from
+the base at <old> onto the base at <new>, it proves again only the
+breaches that the base's own changes between the two affect, by the same
+test as --changed, still on HEAD, the rebased code. The branch's own
+changes were proved by its commits' gates, and the finish's --changed
+proves them all again.
 
 scripts/check, scripts/check-file and scripts/test-one stand for the
 scripts the commit's .vibes-entry-points names, when it names others. A
@@ -125,7 +132,9 @@ TIMEOUT = 3600
 # builder's.
 MOST_JOBS = 4
 JOBS_VARIABLE = "VIBES_RULES_BITE_JOBS"
-USAGE = "usage: rules-bite [--staged | --changed <base>]"
+USAGE = (
+    "usage: rules-bite [--staged | --changed <base> | --changed-between <old> <new>]"
+)
 # Quotes a tool may print curly or straight, depending on the locale, as
 # gfortran does: compared as straight ones.
 QUOTES = str.maketrans(
@@ -449,15 +458,19 @@ def run(
     return "BITES" if plain(breach.fails) in plain(output) else "ELSEWHERE"
 
 
-def parse_args(argv: Sequence[str]) -> tuple[str, str] | None:
-    """The mode (all, staged or changed) and the base; None on misuse."""
+def parse_args(argv: Sequence[str]) -> tuple[str, str, str] | None:
+    """The mode (all, staged, changed or between) and the commits it
+    compares, empty when it has none; None on misuse.
+    """
     args = list(argv)
     if not args:
-        return "all", ""
+        return "all", "", ""
     if args == ["--staged"]:
-        return "staged", ""
+        return "staged", "", ""
     if len(args) == 2 and args[0] == "--changed":
-        return "changed", args[1]
+        return "changed", args[1], ""
+    if len(args) == 3 and args[0] == "--changed-between":
+        return "between", args[1], args[2]
     return None
 
 
@@ -653,7 +666,7 @@ def main(argv: Sequence[str]) -> int:
     if parsed is None:
         print(USAGE, file=sys.stderr)
         return 2
-    mode, base = parsed
+    mode, base, new_base = parsed
     try:
         root = Path(git("rev-parse", "--show-toplevel", cwd=Path.cwd()))
         # In a pre-commit hook, GIT_INDEX_FILE names the index being
@@ -672,9 +685,15 @@ def main(argv: Sequence[str]) -> int:
                 if succeeds("rev-parse", "--verify", f"{commit}^", cwd=root)
                 else ""
             )
+        elif mode == "between":
+            # What the rebase brought in: the base's changes, not the
+            # branch's, proved on the rebased code.
+            commit = git("rev-parse", "HEAD", cwd=root)
+            before = git("rev-parse", base, cwd=root)
         else:
             commit = git("rev-parse", "HEAD", cwd=root)
             before = git("merge-base", base, commit, cwd=root) if base else ""
+        after = git("rev-parse", new_base, cwd=root) if new_base else commit
         breaches = breaches_in(root, commit)
         if not breaches:
             print("NO BREACHES")
@@ -684,7 +703,7 @@ def main(argv: Sequence[str]) -> int:
         if mode == "all":
             proving = frozenset(breach.path for breach in breaches)
         else:
-            changed = changed_files(root, before, commit)
+            changed = changed_files(root, before, after)
             checks = (
                 checks_changed(root, before, commit, gate)
                 if mode == "staged" and gate in changed

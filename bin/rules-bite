@@ -3,7 +3,7 @@
 # Checks each boundary rule in scripts/check still fails on the breach that
 # proved it, kept in scripts/breaches/<rule>.patch:
 #
-#   rules-bite [--staged]
+#   rules-bite [--staged | --changed <base> | --changed-between <old> <new>]
 #
 # lib/rules_bite/cli.py describes the patches and what it prints. Exits 0
 # when every breach bites, 1 when any doesn't, and 2 on an error. Needs

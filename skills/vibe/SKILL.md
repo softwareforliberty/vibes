@@ -500,7 +500,8 @@ landed. Never run the full gate after a rebase that had no conflicts: on
 Solibre, 11 such runs took 4,700 seconds, and found nothing that the next
 commit's gate wouldn't have.
 
-1. **Rebase:** `git rebase <base>`. On a conflict, run
+1. **Rebase:** note the fork point, `git merge-base <base> HEAD`, then
+   `git rebase <base>`. On a conflict, run
    `git rebase --abort`, and give a fresh `vibes:builder` in `fix` mode
    the conflicting files and the task of rebasing without losing either
    side's work. Once a rebase needed conflicts resolved, run
@@ -508,7 +509,10 @@ commit's gate wouldn't have.
 2. **After a clean rebase, run only the fast checks:** the script
    `"${CLAUDE_PLUGIN_ROOT}/bin/entry-point" quick` prints, or
    `scripts/check --static` when there's none, then
-   `"${CLAUDE_PLUGIN_ROOT}/bin/rules-bite" --changed <base>`. Give any
+   `"${CLAUDE_PLUGIN_ROOT}/bin/rules-bite" --changed-between <fork point>
+   <base>`. It proves again only the breaches the base's own changes
+   could affect, on the rebased code; the branch's were proved by its
+   commits' gates, and the finish's `--changed` proves them all. Give any
    failure to a builder in `fix` mode.
 3. **Tell the next builder** in its brief that the branch was just
    rebased onto the base at `<commit>`. Its first commit's gate runs the
