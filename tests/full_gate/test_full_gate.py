@@ -150,6 +150,17 @@ class FullGateTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(self.runs()[0].startswith("handoff:"), self.runs())
 
+    def test_runs_the_gate_the_project_names_without_a_handoff_line(self) -> None:
+        self.git("mv", "scripts/check", "scripts/gate")
+        with open(
+            os.path.join(self.repo, ".vibes-entry-points"), "w", encoding="utf-8"
+        ) as stream:
+            stream.write("gate scripts/gate\n")
+        self.commit("a.txt", "Add a")
+        result = self.run_tool()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.runs()[0].startswith("gate:"), self.runs())
+
     def test_only_one_runs_at_a_time(self) -> None:
         self.commit("a.txt", "Add a")
         lock = os.path.join(self.repo, ".git", "vibes-full-gate.lock")

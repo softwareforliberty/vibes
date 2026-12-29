@@ -38,7 +38,8 @@ readonly ENTRY_POINTS_JOBS="gate file-check test-one audit cleanup quick"" gate-
 readonly ENTRY_POINTS_TREE="gate-tree"
 
 # Prints a job's default script, or nothing for quick and gate-light, which
-# have none. gate-handoff's is the gate's.
+# have none. gate-handoff's is the gate's default: entry_points::pick gives
+# it the gate's line when the file has one.
 entry_points::default() {
   case "$1" in
     gate | gate-handoff) echo scripts/check ;;
@@ -120,13 +121,19 @@ entry_points::read() {
 # Prints the script a job runs, as a path from the repository's root, from
 # lines as entry_points::lines prints them, read on stdin.
 entry_points::pick() {
-  local job="$1" line
+  local job="$1" line gate=""
   while IFS= read -r line; do
     if [[ "${line%% *}" == "${job}" ]]; then
       printf '%s\n' "${line#* }"
       return 0
     fi
+    [[ "${line%% *}" != gate ]] || gate="${line#* }"
   done
+  # Without a line of its own, the handoff gate is whatever the gate is.
+  if [[ "${job}" == gate-handoff && -n "${gate}" ]]; then
+    printf '%s\n' "${gate}"
+    return 0
+  fi
   entry_points::default "${job}"
 }
 

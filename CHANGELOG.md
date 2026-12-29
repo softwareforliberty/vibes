@@ -8,6 +8,12 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`bin/full-gate` runs the gate `.vibes-entry-points` names when there's
+  no `gate-handoff` line,** not `scripts/check`, which a project that names
+  its gate elsewhere doesn't have. It refused at Solibre's first handoff.
+
 ## [0.21.0] - 2026-12-28
 
 ### Added

@@ -144,6 +144,11 @@ class EntryPointTest(unittest.TestCase):
             self.out("--all").endswith("gate-handoff scripts/on-commit/handoff.bash\n")
         )
 
+    def test_the_handoff_gate_follows_the_gate_the_file_names(self) -> None:
+        self.script("scripts/on-commit/gate.bash")
+        self.entry_points("gate scripts/on-commit/gate.bash\n")
+        self.assertEqual(self.out("gate-handoff"), "scripts/on-commit/gate.bash\n")
+
     def test_from_another_folder(self) -> None:
         other = os.path.realpath(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, other)
