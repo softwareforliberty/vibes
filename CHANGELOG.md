@@ -21,6 +21,10 @@ guides behave, and says so under **Changed**.
   checks on each part,** not once over all of it, so a light gate can
   reuse the pass. And it fixes every finding of a full gate's failure,
   even in files it never opened.
+- **Every fixer writes a report,** `.vibes/<task>/build-fix-<n>.md`: what
+  it took, what it changed for each, what it left and why, and what it ran
+  to check. On files-app, a fixer that wrote none left only the re-audit
+  to tell which of two fixes it made.
 
 ## [0.21.2] - 2026-12-29
 

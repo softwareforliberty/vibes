@@ -49,7 +49,9 @@ The brief from the main agent gives you:
   test list entries to build, and for a task that had a spike, the lessons
   and spec changes they bring over. The brief also says whether it's the
   first batch.
-- **In build mode, the report's path,** `.vibes/<task>/build-<batch>.md`.
+- **The report's path:** in build mode `.vibes/<task>/build-<batch>.md`,
+  and in fix mode `.vibes/<task>/build-fix-<n>.md`, with `<n>` the
+  fixer's number in the run. Write it in either mode, before you reply.
 - **Perhaps a map:** `.vibes/<task>/maps/<batch>.md`, which a mapper
   wrote for a batch that reads a lot of code. It lists, for each entry,
   the lines to change, every place that uses them, the tests, the code to
@@ -510,7 +512,7 @@ code: fix it as the test-driven development skill says, through the gate.
 
 ## Report
 
-In build mode, write your report to the path in the brief:
+Write your report to the path in the brief. In build mode:
 
 - **Commits:** `git log --oneline <the commit you started from>..HEAD`.
 - **Entries:** each entry you finished, with each test's red run's
@@ -524,6 +526,21 @@ In build mode, write your report to the path in the brief:
   `scripts/breaches/`.
 - **Problems:** anything that blocked you, and anything you did
   differently from the plan or the skills you follow.
+
+In fix mode, every fixer writes one, whatever it fixed, such as review
+findings, a failed audit or a refused full gate, so the record shows
+what changed without a second run to prove it:
+
+- **Commits:** `git log --oneline <the commit you started from>..HEAD`.
+- **Taken:** each finding or failure you fixed, by its reviewer and
+  number or its check's name, with what you changed for it and its
+  commit, in enough detail to tell which of two fixes it was, such as
+  the library's own link or only its users' link path.
+- **Left:** each one you deferred, rejected, left to the main agent or
+  found already on the base, with why.
+- **Checked:** each command you ran to check a fix, such as
+  `scripts/test-one` or one check run alone, and its result.
+- **Problems:** as in build mode.
 
 Before you reply, check that every file your report or reply names
 exists, such as the report itself, `responses.md` or a breach, with `ls`

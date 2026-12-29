@@ -1094,7 +1094,9 @@ panel from [Size the task](#size-the-task), including
 `vibes:test-reviewer`. A fresh builder in `fix` mode decides on and fixes
 the findings the same way as the build: the spec first for any change in
 behavior, then a failing test, then the fix, committed together as atomic
-commits through the gate.
+commits through the gate. Every fixer's brief, in any phase, gives its
+report's path, `.vibes/<name>/build-fix-<n>.md`, numbering the run's
+fixers from 1, so its notes say what it took, changed, left and ran.
 
 Before round 1, run `scripts/check-requirements --all` with the task's
 spec and the tests, if the project has it, and have a builder in fix mode
