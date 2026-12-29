@@ -8,6 +8,8 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-29
+
 ### Added
 
 - **A project can have the full gate run once a batch,** not at every
@@ -1448,7 +1450,8 @@ The first versioned release.
 - **A worked example** of a large, unattended run, in
   [`docs/example/`](docs/example/README.md).
 
-[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.21.1...HEAD
+[0.21.1]: https://github.com/softwareforliberty/vibes/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/softwareforliberty/vibes/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/softwareforliberty/vibes/compare/v0.19.1...v0.20.0
 [0.19.1]: https://github.com/softwareforliberty/vibes/compare/v0.19.0...v0.19.1
