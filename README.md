@@ -88,6 +88,10 @@ while holding it to the standards of careful, experienced developers.
   it left its base, by the gate's rule, so the vibe can skip the slow
   tests and the audit for it. The rule is in `hooks/lib/documents.sh`,
   and its tests in `tests/docs_only/`.
+- **`bin/plugin-current`:** says whether the running copy of vibes is the
+  one Claude Code has installed, so a long vibe run can tell its user to
+  run `/reload-plugins` at a safe point. It's in `lib/plugin_current/`,
+  and its tests in `tests/plugin_current/`.
 - **`bin/remove-worktree`:** removes a worktree a skill made, such as the
   audit's, once the project's `scripts/check-cleanup` has run in it, so
   the containers and volumes its checks started don't outlive it. It's in

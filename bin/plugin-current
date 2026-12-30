@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+#
+# Says whether this copy of vibes is the one Claude Code has installed, so
+# a long run can tell its user to run /reload-plugins at a safe point:
+#
+#   plugin-current [--root <dir>]
+#
+# lib/plugin_current/cli.py describes what it prints. Exits 0 when current,
+# 1 when a newer copy is installed, 3 when it can't tell and 2 on misuse.
+# Needs Python 3.9 or later.
+
+set -euo pipefail
+
+ROOT="$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/.."
+readonly ROOT
+
+# -I ignores PYTHON* variables and the user's site directory, and -S skips
+# site, so nothing outside the plugin is imported. -I also leaves the
+# script's own directory off the path, so lib/ is added here.
+exec python3 -I -S -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); from plugin_current.cli import main; sys.exit(main(sys.argv[1:]))' \
+  "${ROOT}/lib" "${ROOT}" "$@"
