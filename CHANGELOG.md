@@ -8,6 +8,8 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-30
+
 ### Added
 
 - **`bin/watch-gate --log <file>` watches an audit's log,** and the vibe
@@ -1480,7 +1482,8 @@ The first versioned release.
 - **A worked example** of a large, unattended run, in
   [`docs/example/`](docs/example/README.md).
 
-[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.21.2...HEAD
+[Unreleased]: https://github.com/softwareforliberty/vibes/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/softwareforliberty/vibes/compare/v0.21.2...v0.22.0
 [0.21.2]: https://github.com/softwareforliberty/vibes/compare/v0.21.1...v0.21.2
 [0.21.1]: https://github.com/softwareforliberty/vibes/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/softwareforliberty/vibes/compare/v0.20.0...v0.21.0
