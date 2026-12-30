@@ -66,7 +66,9 @@ in the gate's copy, unless it's already set, so a project's checks can
 use what the checkout has already built, and VIBES_RULES_BITE is 1, so
 they can tell a copy holding a breach from the gate's. Several breaches
 are proved at once, each in a worktree of its own: as many as the
-machine has processors, at most 4, or as VIBES_RULES_BITE_JOBS says. One line is
+machine has processors, at most 4, or as VIBES_RULES_BITE_JOBS says.
+The worktrees are removed at the end, and on SIGTERM or SIGHUP; each run
+first removes those a run killed outright left, as its pid file shows. One line is
 printed for each breach, in the order of their names:
 
     BITES <patch>       the check failed, saying what the patch expects
@@ -103,6 +105,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from collections.abc import Iterable, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
@@ -559,6 +562,78 @@ class Worktrees:
             )
 
 
+# The file in a run's scratch folder naming its process, so a later run
+# can tell a folder left by one killed outright, as with SIGKILL, which
+# runs no cleanup, from a running one's.
+PID_FILE = "pid"
+# A scratch folder without a pid file, from before there was one, counts as
+# left behind once it's this old.
+LEFT_HOURS = 24
+# A run's scratch folder, and a worktree in it.
+SCRATCH = re.compile(r"rules-bite-[^/]+")
+WORK = re.compile(r"work-\d+")
+
+
+def running(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def left_behind(scratch: Path) -> bool:
+    """Whether the run that made the scratch folder is gone."""
+    try:
+        pid = int((scratch / PID_FILE).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        try:
+            age = time.time() - scratch.stat().st_mtime
+        except FileNotFoundError:
+            return True
+        return age > LEFT_HOURS * 3600
+    except (OSError, ValueError):
+        return False
+    return not running(pid)
+
+
+def remove_left_worktrees(root: Path) -> None:
+    """Remove each worktree, and its scratch folder, that a run killed
+    outright left registered in the repository.
+    """
+    listed = git("worktree", "list", "--porcelain", cwd=root)
+    paths = [
+        Path(line.removeprefix("worktree "))
+        for line in listed.splitlines()
+        if line.startswith("worktree ")
+    ]
+    left = [
+        path
+        for path in paths
+        if WORK.fullmatch(path.name)
+        and SCRATCH.fullmatch(path.parent.name)
+        and left_behind(path.parent)
+    ]
+    for work in left:
+        print(
+            f"rules-bite: removing a worktree a stopped run left: {work}",
+            file=sys.stderr,
+        )
+        subprocess.run(
+            ["git", "worktree", "remove", "--force", str(work)],
+            cwd=root,
+            capture_output=True,
+            check=False,
+        )
+        shutil.rmtree(work.parent, ignore_errors=True)
+    if left:
+        subprocess.run(
+            ["git", "worktree", "prune"], cwd=root, capture_output=True, check=False
+        )
+
+
 # A breach's verdict, after the lines with the times its run started and
 # ended, when it ran.
 Outcome = tuple[list[str], str]
@@ -605,9 +680,11 @@ def judge(
     ignore = root / ".vibes" / ".gitignore"
     if not ignore.exists():
         ignore.write_text("*\n", encoding="utf-8")
+    remove_left_worktrees(root)
     scratch = Path(tempfile.mkdtemp(prefix="rules-bite-"))
     worktrees = Worktrees(root, commit, scratch)
     try:
+        (scratch / PID_FILE).write_text(f"{os.getpid()}\n", encoding="utf-8")
         index = commit_index(root, commit, scratch)
         with ThreadPoolExecutor(max_workers=jobs(len(proving))) as pool:
             try:
@@ -650,14 +727,17 @@ def judge(
 
 
 def stop_on_term() -> None:
-    """Turn SIGTERM, as the gate sends when its checks fail, into SystemExit,
-    so the worktrees are removed on the way out, not left behind.
+    """Turn SIGTERM, as the gate sends when its checks fail, and SIGHUP, as
+    a closed terminal or session sends, into SystemExit, so the worktrees
+    are removed on the way out, not left behind. SIGKILL can't be caught:
+    the next run removes what such a run left.
     """
 
     def stop(signum: int, _frame: object) -> None:
         raise SystemExit(128 + signum)
 
     signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGHUP, stop)
 
 
 def main(argv: Sequence[str]) -> int:

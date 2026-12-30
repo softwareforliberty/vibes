@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -363,6 +365,95 @@ if grep -rn 'core/internal' src/edge; then
   exit 1
 fi
 """
+
+
+class LeftBehindTest(Project):
+    """Worktrees a rules-bite run left when it was killed outright, as with
+    SIGKILL, are removed by the next run; a running one's are kept."""
+
+    def left_run(self, pid: int, *, age_hours: float = 0) -> str:
+        """A scratch folder as a run with the pid given left it, holding a
+        registered worktree; returns the worktree's path.
+        """
+        scratch = os.path.realpath(tempfile.mkdtemp(prefix="rules-bite-"))
+        self.addCleanup(shutil.rmtree, scratch, ignore_errors=True)
+        if pid:
+            with open(os.path.join(scratch, "pid"), "w", encoding="utf-8") as stream:
+                stream.write(f"{pid}\n")
+        work = os.path.join(scratch, "work-1")
+        self.git("worktree", "add", "--detach", "--quiet", work, "HEAD")
+        if age_hours:
+            then = time.time() - age_hours * 3600
+            os.utime(scratch, (then, then))
+        return work
+
+    def worktrees(self) -> list[str]:
+        listed = subprocess.run(
+            ["git", "-C", self.repo, "worktree", "list", "--porcelain"],
+            text=True,
+            capture_output=True,
+            check=True,
+        ).stdout
+        return [
+            line.removeprefix("worktree ")
+            for line in listed.splitlines()
+            if line.startswith("worktree ")
+        ][1:]
+
+    def dead_pid(self) -> int:
+        gone = subprocess.Popen(["true"])
+        gone.wait()
+        return gone.pid
+
+    def test_removes_a_dead_run_s_worktree(self) -> None:
+        work = self.left_run(self.dead_pid())
+        result = self.bite()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.worktrees(), [])
+        self.assertFalse(os.path.exists(os.path.dirname(work)))
+        self.assertIn(f"removing a worktree a stopped run left: {work}", result.stderr)
+
+    def test_keeps_a_running_run_s_worktree(self) -> None:
+        work = self.left_run(os.getpid())
+        self.bite()
+        self.assertEqual(self.worktrees(), [work])
+
+    def test_without_a_pid_only_an_old_one_is_removed(self) -> None:
+        new = self.left_run(0)
+        old = self.left_run(0, age_hours=25)
+        self.bite()
+        self.assertEqual(self.worktrees(), [new])
+        self.assertFalse(os.path.exists(old))
+
+    def test_another_worktree_is_kept(self) -> None:
+        other = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, other, ignore_errors=True)
+        work = os.path.join(other, "work-1")
+        self.git("worktree", "add", "--detach", "--quiet", work, "HEAD")
+        self.bite()
+        self.assertEqual(self.worktrees(), [work])
+
+    def test_a_hangup_removes_its_worktrees(self) -> None:
+        self.write(
+            "scripts/check",
+            CHECK.replace("if grep", "sleep 30\nif grep", 1),
+            executable=True,
+        )
+        self.git("commit", "-qam", "A slow check")
+        biting = subprocess.Popen(
+            [SCRIPT],
+            cwd=self.repo,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        deadline = time.monotonic() + 20
+        while not self.worktrees() and time.monotonic() < deadline:
+            time.sleep(0.1)
+        self.assertTrue(self.worktrees())
+        os.killpg(biting.pid, signal.SIGHUP)
+        biting.wait(timeout=20)
+        self.assertEqual(self.worktrees(), [])
 
 
 class ParallelTest(Project):

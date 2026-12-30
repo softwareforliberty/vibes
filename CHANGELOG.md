@@ -8,6 +8,14 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`bin/rules-bite` no longer leaves worktrees behind when it's killed.**
+  It now cleans up on SIGHUP as well as SIGTERM, and each run first
+  removes the worktrees a run killed outright left, as its pid file shows.
+  On Solibre, four were left from three stopped runs, about 170 MB,
+  registered for two days.
+
 ## [0.22.0] - 2026-12-30
 
 ### Added
