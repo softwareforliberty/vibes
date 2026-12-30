@@ -8,6 +8,20 @@ guides behave, and says so under **Changed**.
 
 ## [Unreleased]
 
+### Added
+
+- **`bin/plugin-current` says whether a session runs the installed
+  vibes,** and the vibe checks it before each phase and batch, telling
+  its user to run `/reload-plugins` when a newer copy is installed. On
+  Solibre, two runs went on with 0.21.2's scripts after 0.22.0 was out.
+
+### Changed
+
+- **Two agents that write files never share a checkout:** each but one
+  gets a worker worktree of its own. On Solibre, a documents builder's
+  commit beside a code builder's work took a 550 second light gate on
+  the other's C++, and was refused twice.
+
 ### Fixed
 
 - **`bin/rules-bite` no longer leaves worktrees behind when it's killed.**

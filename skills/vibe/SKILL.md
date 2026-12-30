@@ -158,6 +158,32 @@ one you start:
    the host lets you, then delete the mark. A watch still running ends by
    itself within a minute, with `STOPPED`.
 
+## Give each agent at work its own checkout
+
+Two agents that write files never share a checkout: two builders, a
+builder and a fixer, or a builder of documents beside one of code. The
+gate refuses a commit while the checkout holds changes that aren't
+staged, and a project's quick checks read everything that differs from
+`HEAD`, so each agent's commits wait on, or are checked with, the other's
+half-done work. On Solibre, a documents-only commit beside a code
+builder's work ran its light gate for 550 seconds, on the other's C++,
+and was refused twice before it landed. Give every agent but the one in
+the main checkout a worker worktree of its own, `.vibes/workers/<k>`, on
+a branch of its own, and join its work as [parallel.md](parallel.md)
+says, whatever started it. The slow tests, `check-all` and the audit
+already run in worktrees of their own.
+
+## Run on the installed vibes
+
+A session runs the copy of vibes it loaded until its user runs
+`/reload-plugins` in it, even after a newer one is installed, by another
+session too: on Solibre, two runs went on with 0.21.2's scripts after
+0.22.0 was installed. Before each phase and each batch, run
+`"${CLAUDE_PLUGIN_ROOT}/bin/plugin-current"`. On `STALE`, tell the user,
+in the progress line and once for each newer version, that it prints and
+that `/reload-plugins` now, between agents, picks it up; the run carries
+on either way. `CURRENT` and `UNKNOWN` need nothing.
+
 ## The spec comes first
 
 The spec is the single source of truth for what the task does, and the
